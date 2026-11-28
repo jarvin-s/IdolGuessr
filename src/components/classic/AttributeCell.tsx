@@ -22,6 +22,49 @@ function formatHeight(value: string | number) {
     return `${cm}cm/${feet}'${inches}`
 }
 
+function positionWordHit(word: string, matched: string[]) {
+    const token = word.trim().toLowerCase()
+    return matched.some((part) => part.trim().toLowerCase() === token)
+}
+
+function PositionsValue({ value, matched, matchedClass }: { value: string; matched?: string[]; matchedClass: string }) {
+    const roles = (matched ?? []).map((part) => part.trim()).filter(Boolean)
+    const parts = value.split(',').map((part) => part.trim()).filter(Boolean)
+    return (
+        <span className='flex flex-col items-center gap-1'>
+            {parts.map((part) => {
+                const words = part.split(/\s+/).filter(Boolean)
+                const hits = words.filter((word) => positionWordHit(word, roles))
+                const partial = roles.length > 0 && hits.length > 0 && hits.length < words.length
+                const missed = roles.length > 0 && hits.length === 0
+                return (
+                    <span key={part} className={missed ? 'opacity-40' : ''}>
+                        {words.map((word, index) => {
+                            const correct = hits.includes(word)
+                            return (
+                                <span key={`${word}-${index}`}>
+                                    {index > 0 ? ' ' : ''}
+                                    <span
+                                        className={
+                                            correct
+                                                ? `rounded-md px-1.5 py-0.5 text-white ${matchedClass}`
+                                                : partial
+                                                  ? 'opacity-40'
+                                                  : ''
+                                        }
+                                    >
+                                        {word}
+                                    </span>
+                                </span>
+                            )
+                        })}
+                    </span>
+                )
+            })}
+        </span>
+    )
+}
+
 function NationalityValue({ value, matched, matchedClass }: { value: string; matched?: string[]; matchedClass: string }) {
     const parts = value.split(',').map((part) => part.trim()).filter(Boolean)
     const hits = new Set((matched ?? []).map((part) => part.trim().toLowerCase()))
@@ -90,6 +133,7 @@ export default function AttributeCell({
     const direction = status === 'higher' ? 'up' : status === 'lower' ? 'down' : null
     const mark = attributeIcons ? markFor(status) : null
     const showNationality = column === 'nationality' && typeof value === 'string' && value !== ''
+    const showPositions = column === 'positions' && status === 'partial' && typeof value === 'string' && value !== ''
 
     return (
         <motion.div
@@ -123,6 +167,8 @@ export default function AttributeCell({
                 <span className='relative z-10 min-w-0 leading-tight wrap-break-word'>
                     {showNationality ? (
                         <NationalityValue value={value} matched={matched} matchedClass={palette.matched} />
+                    ) : showPositions ? (
+                        <PositionsValue value={value} matched={matched} matchedClass={palette.matched} />
                     ) : (
                         formatAttribute(column, value)
                     )}
