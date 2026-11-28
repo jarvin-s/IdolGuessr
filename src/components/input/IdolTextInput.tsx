@@ -39,6 +39,7 @@ export default function IdolTextInput({
     const [showIncorrect, setShowIncorrect] = useState(false)
     const inputRef = useRef<HTMLInputElement>(null)
     const listRef = useRef<HTMLUListElement>(null)
+    const pointerMoved = useRef(false)
     const wasAnimatingRef = useRef(false)
     const incorrectTimerRef = useRef<number | null>(null)
     const restoreFocusRef = useRef(false)
@@ -61,6 +62,10 @@ export default function IdolTextInput({
 
     useEffect(() => {
         const list = listRef.current
+        if (pointerMoved.current) {
+            pointerMoved.current = false
+            return
+        }
         if (!list || activeIndex < 0) return
         const item = list.children[activeIndex] as HTMLElement | undefined
         if (!item) return
@@ -277,7 +282,10 @@ export default function IdolTextInput({
                                 e.preventDefault()
                                 selectSuggestion(name)
                             }}
-                            onMouseEnter={() => setActiveIndex(index)}
+                            onMouseEnter={() => {
+                                pointerMoved.current = true
+                                setActiveIndex(index)
+                            }}
                             className={`cursor-pointer px-4 py-2.5 text-base font-semibold uppercase text-black dark:text-zinc-100 ${
                                 index === activeIndex
                                     ? 'bg-gray-200 dark:bg-zinc-700'
