@@ -30,6 +30,13 @@ function positionWordHit(word: string, matched: string[]) {
 function PositionsValue({ value, matched, matchedClass }: { value: string; matched?: string[]; matchedClass: string }) {
     const roles = (matched ?? []).map((part) => part.trim()).filter(Boolean)
     const parts = value.split(',').map((part) => part.trim()).filter(Boolean)
+    const markWords =
+        parts.length > 1 ||
+        parts.some((part) => {
+            const words = part.split(/\s+/).filter(Boolean)
+            const hits = words.filter((word) => positionWordHit(word, roles))
+            return hits.length > 0 && hits.length < words.length
+        })
     return (
         <span className='flex flex-col items-center gap-1'>
             {parts.map((part) => {
@@ -40,7 +47,7 @@ function PositionsValue({ value, matched, matchedClass }: { value: string; match
                 return (
                     <span key={part} className={missed ? 'opacity-40' : ''}>
                         {words.map((word, index) => {
-                            const correct = hits.includes(word)
+                            const correct = markWords && hits.includes(word)
                             return (
                                 <span key={`${word}-${index}`}>
                                     {index > 0 ? ' ' : ''}
