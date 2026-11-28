@@ -39,6 +39,7 @@ export default function IdolTextInput({
     const [showIncorrect, setShowIncorrect] = useState(false)
     const inputRef = useRef<HTMLInputElement>(null)
     const listRef = useRef<HTMLUListElement>(null)
+    const pointerMoved = useRef(false)
     const wasAnimatingRef = useRef(false)
     const incorrectTimerRef = useRef<number | null>(null)
     const restoreFocusRef = useRef(false)
@@ -61,6 +62,10 @@ export default function IdolTextInput({
 
     useEffect(() => {
         const list = listRef.current
+        if (pointerMoved.current) {
+            pointerMoved.current = false
+            return
+        }
         if (!list || activeIndex < 0) return
         const item = list.children[activeIndex] as HTMLElement | undefined
         if (!item) return
@@ -175,6 +180,11 @@ export default function IdolTextInput({
         value ||
         correctAnswer
     ).trim()
+    const shownText = showingLoss
+        ? lossMessage
+        : showingCorrect
+          ? winName
+          : feedback || value
 
     const { colorblind } = useColorblind()
     const palette = feedbackPalette(colorblind)
@@ -191,14 +201,19 @@ export default function IdolTextInput({
     return (
         <div className={`relative w-full shrink-0 ${className}`}>
             <div
-                className={`flex flex-nowrap items-center rounded-md border-2 transition-colors duration-300 ${bgClass} ${borderClass} ${
+                className={`relative flex flex-nowrap items-center rounded-md border-2 transition-colors duration-300 ${bgClass} ${borderClass} ${
                     isAnimating && !gameWon ? 'shake-animation' : ''
                 }`}
             >
                 {result && (
-                    <span className='ml-3 shrink-0 text-white'>
+                    <div
+                        className={`pointer-events-none flex min-w-0 flex-1 items-center justify-center gap-2 px-4 py-3 text-lg font-bold tracking-wider text-white ${
+                            showingLoss ? 'normal-case' : 'uppercase'
+                        }`}
+                    >
                         <FeedbackIcon mark={result} className='h-5 w-5 shrink-0 text-white' />
-                    </span>
+                        <span className='truncate'>{shownText}</span>
+                    </div>
                 )}
                 <input
                     ref={inputRef}
@@ -208,13 +223,7 @@ export default function IdolTextInput({
                     autoCorrect='off'
                     autoCapitalize='characters'
                     spellCheck={false}
-                    value={
-                        showingLoss
-                            ? lossMessage
-                            : showingCorrect
-                              ? winName
-                              : feedback || value
-                    }
+                    value={shownText}
                     readOnly={!!feedback || showingCorrect || showingLoss}
                     disabled={disabled}
                     placeholder="WHAT'S YOUR GUESS?"
@@ -233,7 +242,11 @@ export default function IdolTextInput({
                     aria-controls={LISTBOX_ID}
                     aria-expanded={open && suggestions.length > 0}
                     aria-autocomplete='list'
-                    className={`min-w-0 flex-1 bg-transparent px-4 py-3 text-lg font-bold tracking-wider whitespace-nowrap outline-none ${
+                    className={`${
+                        result
+                            ? 'sr-only'
+                            : 'min-w-0 flex-1 bg-transparent px-4 py-3 text-lg font-bold tracking-wider whitespace-nowrap outline-none'
+                    } ${
                         showingLoss ? 'normal-case' : 'uppercase'
                     } ${
                         feedback || showingCorrect || showingLoss
@@ -277,7 +290,10 @@ export default function IdolTextInput({
                                 e.preventDefault()
                                 selectSuggestion(name)
                             }}
-                            onMouseEnter={() => setActiveIndex(index)}
+                            onMouseEnter={() => {
+                                pointerMoved.current = true
+                                setActiveIndex(index)
+                            }}
                             className={`cursor-pointer px-4 py-2.5 text-base font-semibold uppercase text-black dark:text-zinc-100 ${
                                 index === activeIndex
                                     ? 'bg-gray-200 dark:bg-zinc-700'
