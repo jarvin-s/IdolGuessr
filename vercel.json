@@ -3,7 +3,8 @@
         "deploymentEnabled": {
             "feature/*": false,
             "refactor-codebase": false,
-            "IT-*": false
+            "IT-*": false,
+            "IT-50-feature-idol-guessr-duels-mode": true
         }
     }
 }
