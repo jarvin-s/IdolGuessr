@@ -57,7 +57,7 @@ export default function DuelHud({
     return (
         <div className='grid grid-cols-[1fr_auto_1fr] items-start gap-3'>
             <div className='space-y-2'>
-                <HealthBar hp={myHp} side='left' tone='me' shake={shakeTeam === myTeam} />
+                <HealthBar hp={myHp} side='left' shake={shakeTeam === myTeam} />
                 {badges(mine, 'left')}
             </div>
             <div className='flex flex-col items-center gap-1 px-2'>
@@ -69,7 +69,7 @@ export default function DuelHud({
                 ) : null}
             </div>
             <div className='space-y-2'>
-                <HealthBar hp={theirHp} side='right' tone='opponent' shake={shakeTeam !== null && shakeTeam !== myTeam} />
+                <HealthBar hp={theirHp} side='right' shake={shakeTeam !== null && shakeTeam !== myTeam} />
                 <div className='flex flex-col items-end'>{badges(theirs, 'right')}</div>
             </div>
         </div>

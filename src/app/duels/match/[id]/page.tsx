@@ -59,7 +59,7 @@ export default function DuelMatchPage() {
     const showResult = match.phase === 'finished'
     const solved =
         !!selfId && !!round && round.correct_players.includes(selfId)
-    const idol = showOverlay ? match.overlayIdol ?? round?.idol : round?.idol
+    const idol = round?.idol
     const playing = match.phase === 'playing' || match.phase === 'resolving'
     const showCountdown = match.phase === 'countdown'
 
@@ -89,14 +89,14 @@ export default function DuelMatchPage() {
             />
             <div className='mx-auto flex w-full max-w-md flex-col gap-4'>
                 <div className='relative'>
-                    {idol && (playing || showOverlay) ? (
+                    {idol && playing ? (
                         <DuelRoundImage
                             idol={idol}
                             difficulty={state.config.difficulty}
                             imageMode={state.config.image_mode}
                             guessesUsed={round?.my_guesses.length ?? 0}
                             maxGuesses={round?.max_guesses ?? 6}
-                            revealed={match.phase === 'resolving' || showOverlay || solved}
+                            revealed={match.phase === 'resolving' || solved}
                         />
                     ) : (
                         <div className='aspect-square w-full rounded-lg bg-zinc-800' />
