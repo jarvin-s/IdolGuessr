@@ -206,6 +206,13 @@ export default function InfoModal({
                     >
                         <TwitterIcon />
                     </a>
+                    <a
+                        href='mailto:idolguessr@gmail.com'
+                        className='flex items-center justify-center transition-opacity hover:opacity-70'
+                        aria-label='Email us'
+                    >
+                        <MailIcon />
+                    </a>
                 </div>
             </div>
         </div>
@@ -372,6 +379,19 @@ function TwitterIcon() {
                 fill='currentColor'
                 d='M22.46 6c-.77.35-1.6.58-2.46.69c.88-.53 1.56-1.37 1.88-2.38c-.83.5-1.75.85-2.72 1.05C18.37 4.5 17.26 4 16 4c-2.35 0-4.27 1.92-4.27 4.29c0 .34.04.67.11.98C8.28 9.09 5.11 7.38 3 4.79c-.37.63-.58 1.37-.58 2.15c0 1.49.75 2.81 1.91 3.56c-.71 0-1.37-.2-1.95-.5v.03c0 2.08 1.48 3.82 3.44 4.21a4.2 4.2 0 0 1-1.93.07a4.28 4.28 0 0 0 4 2.98a8.52 8.52 0 0 1-5.33 1.84q-.51 0-1.02-.06C3.44 20.29 5.7 21 8.12 21C16 21 20.33 14.46 20.33 8.79c0-.19 0-.37-.01-.56c.84-.6 1.56-1.36 2.14-2.23'
             />
+        </svg>
+    )
+}
+
+function MailIcon() {
+    return (
+        <svg
+            className='h-6 w-6 text-gray-600 dark:text-zinc-400'
+            fill='currentColor'
+            viewBox='0 0 24 24'
+            xmlns='http://www.w3.org/2000/svg'
+        >
+            <path d='M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm8.263-7.212q.137-.038.262-.113L19.6 8.25q.2-.125.3-.312t.1-.413q0-.5-.425-.75T18.7 6.8L12 11L5.3 6.8q-.45-.275-.875-.012T4 7.525q0 .25.1.438t.3.287l7.075 4.425q.125.075.263.113t.262.037t.263-.037' />
         </svg>
     )
 }
