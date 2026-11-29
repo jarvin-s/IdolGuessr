@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import localFont from 'next/font/local'
+import SiteFooter from '@/components/layout/SiteFooter'
 
 const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
@@ -15,7 +16,15 @@ export const metadata: Metadata = {
 
 const heading = `${proximaNovaBold.className} text-xl uppercase text-black dark:text-white`
 
-function Section({ id, title, children }: { id?: string; title?: string; children: ReactNode }) {
+function Section({
+    id,
+    title,
+    children,
+}: {
+    id?: string
+    title?: string
+    children: ReactNode
+}) {
     return (
         <section id={id} className='space-y-3'>
             {title ? <h2 className={heading}>{title}</h2> : null}
@@ -59,7 +68,9 @@ export default function TermsAndConditionsPage() {
                     />
                 </div>
 
-                <h1 className={`${proximaNovaBold.className} text-4xl uppercase`}>
+                <h1
+                    className={`${proximaNovaBold.className} text-4xl uppercase`}
+                >
                     Terms and Conditions
                 </h1>
                 <p className='mt-2 text-gray-600 dark:text-zinc-400'>
@@ -78,69 +89,94 @@ export default function TermsAndConditionsPage() {
                             >
                                 https://idolguessr.fun
                             </a>
-                            . By playing, you agree to them. If you do not agree, do not use the
-                            game.
+                            . By playing, you agree to them. If you do not
+                            agree, do not use the game.
                         </p>
                     </Section>
 
                     <Section id='game' title='1. The game'>
                         <p>
-                            IdolGuessr is a free web game where you guess K-pop idols from photos.
-                            Modes include a daily puzzle, unlimited play, hangul, and challenge
-                            links. The game is for personal entertainment. There is no purchase,
-                            prize, or paid feature.
+                            IdolGuessr is a free web game where you guess K-pop
+                            idols from photos. Modes include a daily puzzle,
+                            unlimited play, hangul, and challenge links. The
+                            game is for personal entertainment. There is no
+                            purchase, prize, or paid feature.
                         </p>
                         <p>
-                            We can change modes, puzzles, scoring, and the idol list, and we can
-                            pause or stop the game.
+                            We can change modes, puzzles, scoring, and the idol
+                            list, and we can pause or stop the game.
                         </p>
                     </Section>
 
                     <Section id='accounts' title='2. Accounts'>
                         <p>
-                            Opening the game creates a guest account so progress can be saved. You
-                            can sign in with Google to keep that progress and choose a nickname.
-                            You can sign out and return to a guest account.
+                            Opening the game creates a guest account so progress
+                            can be saved. You can sign in with Google to keep
+                            that progress and choose a nickname. You can sign
+                            out and return to a guest account.
                         </p>
                         <p>
-                            You are responsible for the Google account you use. Do not sign in with
-                            an account you are not allowed to use.
+                            You are responsible for the Google account you use.
+                            Do not sign in with an account you are not allowed
+                            to use.
                         </p>
                     </Section>
 
-                    <Section id='nicknames' title='3. Nicknames and public scores'>
+                    <Section
+                        id='nicknames'
+                        title='3. Nicknames and public scores'
+                    >
                         <p>
-                            A nickname is 3 to 20 characters and can use letters, numbers, and
-                            underscores. Signed-in players with a nickname can appear on the
-                            leaderboard with their best streak. A challenge result shows the
-                            nickname and score to anyone with that challenge link.
+                            A nickname is 3 to 20 characters and can use
+                            letters, numbers, and underscores. Signed-in players
+                            with a nickname can appear on the leaderboard with
+                            their best streak. A challenge result shows the
+                            nickname and score to anyone with that challenge
+                            link.
                         </p>
                         <p>
-                            Do not use a nickname that impersonates someone else, or that is
-                            hateful, sexual, or otherwise abusive. We may remove a nickname or
-                            account that breaks this rule.
+                            Do not use a nickname that impersonates someone
+                            else, or that is hateful, sexual, or otherwise
+                            abusive. We may remove a nickname or account that
+                            breaks this rule.
                         </p>
                     </Section>
 
                     <Section id='use' title='4. Acceptable use'>
                         <p>You agree not to:</p>
                         <ul className='list-disc space-y-2 pl-5'>
-                            <li>Break the game, probe it for weaknesses, or try to access another player&apos;s account.</li>
-                            <li>Scrape the site or overload it with automated requests.</li>
-                            <li>Send feedback that is unlawful, hateful, or abusive.</li>
-                            <li>Use the game to distribute malware or to mislead other players.</li>
+                            <li>
+                                Break the game, probe it for weaknesses, or try
+                                to access another player&apos;s account.
+                            </li>
+                            <li>
+                                Scrape the site or overload it with automated
+                                requests.
+                            </li>
+                            <li>
+                                Send feedback that is unlawful, hateful, or
+                                abusive.
+                            </li>
+                            <li>
+                                Use the game to distribute malware or to mislead
+                                other players.
+                            </li>
                         </ul>
                     </Section>
 
                     <Section id='content' title='5. Idol names and photos'>
                         <p>
-                            Idol names, group names, and photos belong to their owners. IdolGuessr
-                            does not claim ownership of them. They are shown so you can play the
-                            guessing game.
+                            Idol names, group names, and photos belong to their
+                            owners. IdolGuessr does not claim ownership of them.
+                            They are shown so you can play the guessing game.
                         </p>
                         <p>
-                            If you are a rights holder and want a photo or name removed, email{' '}
-                            <a href='mailto:idolguessr@gmail.com' className='underline'>
+                            If you are a rights holder and want a photo or name
+                            removed, email{' '}
+                            <a
+                                href='mailto:idolguessr@gmail.com'
+                                className='underline'
+                            >
                                 idolguessr@gmail.com
                             </a>
                             . Tell us what to remove and where you found it.
@@ -149,22 +185,25 @@ export default function TermsAndConditionsPage() {
 
                     <Section id='feedback' title='6. Feedback'>
                         <p>
-                            If you send feedback, we can read it, reply, and use the idea to change
-                            the game. You keep ownership of the words you write. Do not send
-                            information you are not allowed to share.
+                            If you send feedback, we can read it, reply, and use
+                            the idea to change the game. You keep ownership of
+                            the words you write. Do not send information you are
+                            not allowed to share.
                         </p>
                     </Section>
 
                     <Section id='disclaimer' title='7. Disclaimer'>
                         <p>
-                            The game is provided as is. We do not promise that it will always be
-                            available, accurate, or free of mistakes. Puzzle answers, streaks, and
-                            leaderboard ranks can be lost or corrected when we fix a bug or change
-                            the game.
+                            The game is provided as is. We do not promise that
+                            it will always be available, accurate, or free of
+                            mistakes. Puzzle answers, streaks, and leaderboard
+                            ranks can be lost or corrected when we fix a bug or
+                            change the game.
                         </p>
                         <p>
-                            To the extent the law allows, we are not liable for loss of progress,
-                            data, or anything else that results from using or being unable to use
+                            To the extent the law allows, we are not liable for
+                            loss of progress, data, or anything else that
+                            results from using or being unable to use
                             IdolGuessr.
                         </p>
                     </Section>
@@ -175,22 +214,27 @@ export default function TermsAndConditionsPage() {
                             <Link href='/privacy-policy' className='underline'>
                                 privacy policy
                             </Link>{' '}
-                            explains what we collect and how we use it. The game does not ask your
-                            age and is not directed at children under 13.
+                            explains what we collect and how we use it. The game
+                            does not ask your age and is not directed at
+                            children under 13.
                         </p>
                     </Section>
 
                     <Section id='changes' title='9. Changes to these terms'>
                         <p>
-                            We can update these terms. The date at the top is the latest revision.
-                            Continuing to play after an update means you accept the revised terms.
+                            We can update these terms. The date at the top is
+                            the latest revision. Continuing to play after an
+                            update means you accept the revised terms.
                         </p>
                     </Section>
 
                     <Section id='contact' title='10. Contact'>
                         <p>
-                            Email{' '}
-                            <a href='mailto:idolguessr@gmail.com' className='underline'>
+                            Email:{' '}
+                            <a
+                                href='mailto:idolguessr@gmail.com'
+                                className='underline'
+                            >
                                 idolguessr@gmail.com
                             </a>
                             .
@@ -199,6 +243,8 @@ export default function TermsAndConditionsPage() {
                         <p>Netherlands</p>
                     </Section>
                 </div>
+
+                <SiteFooter className='mt-12 border-t border-gray-200 pt-6 dark:border-zinc-800' />
             </div>
         </main>
     )

@@ -9,10 +9,10 @@ export const COUNTRIES: Record<string, { name: string; code: string }> = {
     Australian: { name: 'Australian', code: 'au' },
     Canadian: { name: 'Canadian', code: 'ca' },
     French: { name: 'French', code: 'fr' },
-    New_Zealander: { name: 'New Zealander', code: 'nz' },
+    'New Zealander': { name: 'New Zealander', code: 'nz' },
     Filipino: { name: 'Filipino', code: 'ph' },
     German: { name: 'German', code: 'de' },
     British: { name: 'British', code: 'gb' },
-    Hong_Konger: { name: 'Hong Konger', code: 'hk' },
+    'Hong Konger': { name: 'Hong Konger', code: 'hk' },
     Indonesian: { name: 'Indonesian', code: 'id' },
 }

@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import localFont from 'next/font/local'
 import GmtPlus2Clock from '@/components/faq/GmtPlus2Clock'
+import SiteFooter from '@/components/layout/SiteFooter'
 import {
     DIFFICULTIES,
     DIFFICULTY_DESCRIPTIONS,
@@ -17,7 +18,7 @@ const proximaNovaBold = localFont({
 export const metadata: Metadata = {
     title: 'FAQ',
     description:
-        'Frequently asked questions about IdolGuessr, the daily K-pop idol guessing game.',
+        'Frequently asked questions about IdolGuessr and its Classic, Visual, Hangul, and Challenge game modes.',
 }
 
 interface FaqItem {
@@ -125,6 +126,75 @@ const sections: FaqSection[] = [
                         Infinite mode gives you one idol after another so you
                         can build a streak. You can filter by boy groups, girl
                         groups and generation.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is Classic mode?',
+                plainAnswer:
+                    'Classic mode is an attribute guessing mode. Each guess reveals tiles like group, gender, generation, agency, nationality, positions, birth year, and height to help you narrow down the correct idol.',
+                answer: (
+                    <p>
+                        Classic mode is an attribute guessing mode. Each guess
+                        reveals tiles like <strong>group</strong>,{' '}
+                        <strong>gender</strong>, <strong>generation</strong>,{' '}
+                        <strong>agency</strong>, <strong>nationality</strong>,{' '}
+                        <strong>positions</strong>, <strong>birth year</strong>,
+                        {' '}and <strong>height</strong> to help you narrow down
+                        the correct idol.
+                    </p>
+                ),
+            },
+            {
+                question: 'How does Classic mode work?',
+                plainAnswer:
+                    'Search for an idol and submit a guess. After each guess, the attribute tiles show what matches, what is partially correct, and whether values like generation, birth year, or height should be higher or lower.',
+                answer: (
+                    <p>
+                        Search for an idol and submit a guess. After each
+                        guess, the attribute tiles show what matches, what is
+                        partially correct, and whether values like generation,
+                        birth year, or height should be higher or lower.
+                    </p>
+                ),
+            },
+            {
+                question: 'What do the colors and arrows mean in Classic mode?',
+                plainAnswer:
+                    'A full match means that attribute is correct. A partial match means part of it overlaps, like a shared position, nationality, or parent agency. Arrows point you toward the correct direction for generation, birth year, and height.',
+                answer: (
+                    <p>
+                        A full match means that attribute is correct. A partial
+                        match means part of it overlaps, like a shared
+                        position, nationality, or parent agency. Arrows point
+                        you toward the correct direction for generation, birth
+                        year, and height.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is the difference between Classic daily and Classic infinite?',
+                plainAnswer:
+                    'Classic daily gives everyone the same idol for the day. Classic infinite lets you keep playing new rounds and build a streak, with optional group filters.',
+                answer: (
+                    <p>
+                        Classic daily gives everyone the same idol for the day.
+                        Classic infinite lets you keep playing new rounds and
+                        build a streak, with optional group filters.
+                    </p>
+                ),
+            },
+            {
+                question: 'Can I give up in Classic mode?',
+                plainAnswer:
+                    'Yes. In Classic daily, Give up appears after your third guess. In Classic infinite, Reveal is available above the grid. Both reveal the answer, and infinite also resets your streak.',
+                answer: (
+                    <p>
+                        Yes. In Classic daily, <strong>Give up</strong> appears
+                        after your third guess. In Classic infinite,{' '}
+                        <strong>Reveal</strong> is available above the grid.
+                        Both reveal the answer, and infinite also resets your
+                        streak.
                     </p>
                 ),
             },
@@ -332,6 +402,8 @@ export default function FaqPage() {
                         </section>
                     ))}
                 </div>
+
+                <SiteFooter className='mt-12 border-t border-gray-200 pt-6 dark:border-zinc-800' />
             </div>
         </main>
     )
