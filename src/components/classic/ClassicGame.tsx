@@ -365,7 +365,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         )}
                         {mode === 'infinite' && (
                             <div className='mt-1 flex items-center justify-center'>
-                                <p className='rounded-full bg-pink-600 px-4 py-1 text-lg font-bold text-black dark:text-white'>
+                                <p className='rounded-full bg-pink-600 px-4 py-1 text-lg font-bold text-white'>
                                     {groupLabel}
                                 </p>
                             </div>

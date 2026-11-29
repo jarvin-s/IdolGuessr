@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import ClassicModeModal from '@/components/classic/ClassicModeModal'
 import VisualModeModal from '@/components/modals/VisualModeModal'
 import UnshuffledModeModal from '@/components/unshuffled/UnshuffledModeModal'
+import SiteFooter from '@/components/layout/SiteFooter'
 import { getDailyCount } from '@/lib/supabase'
 
 interface IndexModalProps {
@@ -180,6 +181,8 @@ export default function IndexModal({
                     {todayLabel ?? '\u00A0'}
                 </h1>
                 <p className='text-lg'>Daily #{dailyCount ?? ''}</p>
+
+                <SiteFooter className='mt-10' />
             </div>
             <VisualModeModal
                 open={visualOpen}

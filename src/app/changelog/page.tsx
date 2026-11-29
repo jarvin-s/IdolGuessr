@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import localFont from 'next/font/local'
+import SiteFooter from '@/components/layout/SiteFooter'
 
 const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
@@ -173,6 +174,8 @@ export default function ChangelogPage() {
                         </div>
                     ))}
                 </div>
+
+                <SiteFooter className='mt-12 border-t border-gray-200 pt-6 dark:border-zinc-800' />
             </div>
         </main>
     )
