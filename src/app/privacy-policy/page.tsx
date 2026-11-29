@@ -236,9 +236,8 @@ export default function PrivacyPolicyPage() {
                             in a challenge.
                         </p>
                         <p>
-                            <strong>Do we sell it or use it for ads? </strong>
-                            No. We do not sell personal information, and the
-                            game does not show ads.
+                            <strong>Do we sell personal information? </strong>
+                            No. We do not sell personal information.
                         </p>
                         <p>
                             <strong>How do you exercise your rights? </strong>
