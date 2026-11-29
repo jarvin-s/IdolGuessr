@@ -5,6 +5,7 @@ import DuelConfigForm from '@/components/duels/DuelConfigForm'
 import { DIFFICULTY_LABELS, IMAGE_MODE_LABELS } from '@/utils/difficulty'
 import { formatGenFilter } from '@/utils/genFilter'
 import type { DuelConfig } from '@/lib/duels/types'
+import type { ReactNode } from 'react'
 
 const GROUP_LABELS = { both: 'Both', 'boy-group': 'Boy groups', 'girl-group': 'Girl groups' } as const
 const MODE_LABELS = { visual: 'Visual', classic: 'Classic', unshuffled: 'Unshuffled' } as const
@@ -12,10 +13,12 @@ const MODE_LABELS = { visual: 'Visual', classic: 'Classic', unshuffled: 'Unshuff
 export function DuelLobbySummary({
     config,
     isHost,
+    playerCount,
     onOpen,
 }: {
     config: DuelConfig
     isHost: boolean
+    playerCount: number
     onOpen: () => void
 }) {
     const rows: Array<[string, string]> = [
@@ -27,44 +30,75 @@ export function DuelLobbySummary({
     ]
 
     return (
-        <div className='rounded-md border border-gray-200 p-3 dark:border-zinc-700'>
-            <div className='mb-2 flex items-center justify-between'>
-                <p className='text-xs font-bold tracking-wide uppercase'>Settings</p>
-                {isHost ? (
-                    <button
-                        type='button'
-                        onClick={onOpen}
-                        className='flex cursor-pointer items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+        <>
+            {rows.map(([label, value]) => (
+                <SettingPill key={label} label={label} value={value} onClick={isHost ? onOpen : undefined} />
+            ))}
+            <SettingPill label='Players' value={String(playerCount)} icon={<PersonIcon />} />
+            {isHost ? null : <p className='w-full text-xs text-gray-400 dark:text-zinc-500'>Set by the host</p>}
+        </>
+    )
+}
+
+function SettingPill({
+    label,
+    value,
+    icon,
+    onClick,
+}: {
+    label: string
+    value: string
+    icon?: ReactNode
+    onClick?: () => void
+}) {
+    const chip = (
+        <span className='flex max-w-56 items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-bold tracking-wide text-black uppercase transition-colors group-hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:group-hover:bg-zinc-700'>
+            {icon}
+            <span className='relative block min-w-0 overflow-hidden'>
+                <AnimatePresence mode='popLayout' initial={false}>
+                    <motion.span
+                        key={value}
+                        initial={{ opacity: 0, y: 8, backgroundColor: 'rgba(236, 72, 153, 0.28)' }}
+                        animate={{ opacity: 1, y: 0, backgroundColor: 'rgba(236, 72, 153, 0)' }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.25, backgroundColor: { duration: 1.1 } }}
+                        title={value}
+                        className='block truncate rounded px-0.5'
                     >
-                        <GearIcon />
-                        Edit
-                    </button>
-                ) : (
-                    <p className='text-xs text-zinc-500'>Set by the host</p>
-                )}
-            </div>
-            <dl className='grid grid-cols-2 gap-x-4 gap-y-2 text-sm'>
-                {rows.map(([label, value]) => (
-                    <div key={label} className='min-w-0'>
-                        <dt className='text-xs text-zinc-500'>{label}</dt>
-                        <dd className='relative overflow-hidden font-semibold'>
-                            <AnimatePresence mode='popLayout' initial={false}>
-                                <motion.span
-                                    key={value}
-                                    initial={{ opacity: 0, y: 8, backgroundColor: 'rgba(236, 72, 153, 0.25)' }}
-                                    animate={{ opacity: 1, y: 0, backgroundColor: 'rgba(236, 72, 153, 0)' }}
-                                    exit={{ opacity: 0, y: -8 }}
-                                    transition={{ duration: 0.25, backgroundColor: { duration: 1.2 } }}
-                                    className='block truncate rounded px-1 -mx-1'
-                                >
-                                    {value}
-                                </motion.span>
-                            </AnimatePresence>
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-        </div>
+                        {value}
+                    </motion.span>
+                </AnimatePresence>
+            </span>
+        </span>
+    )
+
+    const body = (
+        <>
+            <span className='mb-1 block text-[10px] font-medium tracking-[0.16em] text-gray-400 uppercase dark:text-zinc-500'>{label}</span>
+            {chip}
+        </>
+    )
+
+    if (!onClick) return <div className='min-w-0 text-left'>{body}</div>
+
+    return (
+        <button
+            type='button'
+            onClick={onClick}
+            className='group min-w-0 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600'
+            aria-label={`Edit ${label}`}
+        >
+            {body}
+        </button>
+    )
+}
+
+function PersonIcon() {
+    return (
+        <svg className='h-3.5 w-3.5 shrink-0' viewBox='0 0 24 24' fill='currentColor' aria-hidden>
+            <circle cx='12' cy='7.5' r='3.1' />
+            <path d='M5.4 19.2c.7-3.3 3.3-5.1 6.6-5.1s5.9 1.8 6.6 5.1v.6H5.4z' />
+        </svg>
     )
 }
 
@@ -137,15 +171,3 @@ export default function DuelLobbySettingsModal({
     )
 }
 
-function GearIcon() {
-    return (
-        <svg className='h-3.5 w-3.5' fill='none' stroke='currentColor' strokeWidth={2} viewBox='0 0 24 24'>
-            <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                d='M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.5 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.5 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.5-1c-1.6.9-3.3-.9-2.4-2.4a1.7 1.7 0 0 0-1.1-2.6c-1.7-.5-1.7-2.9 0-3.4a1.7 1.7 0 0 0 1.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 0 0 2.5-1.1z'
-            />
-            <circle cx='12' cy='12' r='3' />
-        </svg>
-    )
-}

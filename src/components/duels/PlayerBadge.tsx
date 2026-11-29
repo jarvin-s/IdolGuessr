@@ -1,7 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { guessCaption, type GuessToast } from '@/components/duels/GuessFeed'
 import type { DuelPlayer } from '@/lib/duels/types'
 
 export default function PlayerBadge({
@@ -9,11 +10,15 @@ export default function PlayerBadge({
     online,
     done,
     correct,
+    toast,
+    align = 'left',
 }: {
     player: DuelPlayer
     online: boolean
     done: boolean
     correct: boolean
+    toast?: GuessToast
+    align?: 'left' | 'right'
 }) {
     const reduce = useReducedMotion()
     const initials = player.nickname.slice(0, 2).toUpperCase()
@@ -22,7 +27,7 @@ export default function PlayerBadge({
     return (
         <motion.div
             layout
-            className='flex min-w-0 items-center gap-2'
+            className={`flex min-w-0 items-center gap-2 ${align === 'right' ? 'flex-row-reverse' : ''}`}
             animate={{ opacity: dim ? 0.4 : 1 }}
             transition={reduce ? { duration: 0.15 } : undefined}
         >
@@ -39,7 +44,21 @@ export default function PlayerBadge({
                     {initials}
                 </span>
             )}
-            <span className='truncate text-sm font-medium'>{player.nickname}</span>
+            <span className='min-w-0 shrink truncate text-sm font-medium'>{player.nickname}</span>
+            <AnimatePresence mode='wait'>
+                {toast ? (
+                    <motion.span
+                        key={toast.id}
+                        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: reduce ? 0.15 : 0.2 }}
+                        className='min-w-0 shrink truncate text-xs font-medium text-zinc-600 dark:text-zinc-200'
+                    >
+                        {guessCaption(player.nickname, toast.text)}
+                    </motion.span>
+                ) : null}
+            </AnimatePresence>
             {correct ? (
                 <motion.span
                     initial={reduce ? { opacity: 0 } : { scale: 0, opacity: 0 }}

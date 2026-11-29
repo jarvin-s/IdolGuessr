@@ -4,6 +4,7 @@ import HealthBar from '@/components/duels/HealthBar'
 import MultiplierBadge from '@/components/duels/MultiplierBadge'
 import PlayerBadge from '@/components/duels/PlayerBadge'
 import RoundTimer from '@/components/duels/RoundTimer'
+import type { GuessToast } from '@/components/duels/GuessFeed'
 import type { DuelPlayer } from '@/lib/duels/types'
 
 export default function DuelHud({
@@ -19,6 +20,7 @@ export default function DuelHud({
     doneIds,
     pressured,
     shakeTeam,
+    toasts = {},
 }: {
     players: DuelPlayer[]
     myTeam: 1 | 2
@@ -32,13 +34,14 @@ export default function DuelHud({
     doneIds: string[]
     pressured: boolean
     shakeTeam: 1 | 2 | null
+    toasts?: Record<string, GuessToast>
 }) {
     const mine = players.filter((player) => player.team === myTeam)
     const theirs = players.filter((player) => player.team !== myTeam)
     const myHp = myTeam === 1 ? teamHp[0] : teamHp[1]
     const theirHp = myTeam === 1 ? teamHp[1] : teamHp[0]
 
-    const badges = (list: DuelPlayer[]) =>
+    const badges = (list: DuelPlayer[], align: 'left' | 'right') =>
         list.map((player) => (
             <PlayerBadge
                 key={player.user_id}
@@ -46,6 +49,8 @@ export default function DuelHud({
                 online={onlineIds.includes(player.user_id)}
                 done={doneIds.includes(player.user_id)}
                 correct={correctIds.includes(player.user_id)}
+                toast={toasts[player.user_id]}
+                align={align}
             />
         ))
 
@@ -53,7 +58,7 @@ export default function DuelHud({
         <div className='grid grid-cols-[1fr_auto_1fr] items-start gap-3'>
             <div className='space-y-2'>
                 <HealthBar hp={myHp} side='left' tone='me' shake={shakeTeam === myTeam} />
-                {badges(mine)}
+                {badges(mine, 'left')}
             </div>
             <div className='flex flex-col items-center gap-1 px-2'>
                 <p className='text-[10px] font-bold tracking-wide text-zinc-500 uppercase'>Round {roundNo}</p>
@@ -65,7 +70,7 @@ export default function DuelHud({
             </div>
             <div className='space-y-2'>
                 <HealthBar hp={theirHp} side='right' tone='opponent' shake={shakeTeam !== null && shakeTeam !== myTeam} />
-                <div className='flex flex-col items-end'>{badges(theirs)}</div>
+                <div className='flex flex-col items-end'>{badges(theirs, 'right')}</div>
             </div>
         </div>
     )

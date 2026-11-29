@@ -15,6 +15,7 @@ export default function MatchCountdown({ secondsToStart }: { secondsToStart: num
                     exit={reduce ? { opacity: 0 } : { scale: 0.5, opacity: 0 }}
                     transition={{ duration: 0.25 }}
                     className='text-8xl font-bold text-white drop-shadow-lg'
+                    style={{ color: '#ffffff' }}
                 >
                     {label}
                 </motion.span>

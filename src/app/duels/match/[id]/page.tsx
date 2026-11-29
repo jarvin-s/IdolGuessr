@@ -7,7 +7,7 @@ import DuelGuessInput from '@/components/duels/DuelGuessInput'
 import DuelHud from '@/components/duels/DuelHud'
 import DuelResultModal from '@/components/duels/DuelResultModal'
 import DuelRoundImage from '@/components/duels/DuelRoundImage'
-import GuessFeed from '@/components/duels/GuessFeed'
+import { useGuessToasts } from '@/components/duels/GuessFeed'
 import MatchCountdown from '@/components/duels/MatchCountdown'
 import RoundResultOverlay from '@/components/duels/RoundResultOverlay'
 import { ROUND_SECONDS } from '@/lib/duels/constants'
@@ -20,6 +20,7 @@ export default function DuelMatchPage() {
     const { profile } = useAuth()
     const matchId = String(params.id ?? '')
     const match = useDuelMatch(matchId)
+    const guessToasts = useGuessToasts(match.feed)
     const [confirmLeave, setConfirmLeave] = useState(false)
     const [rematchCode, setRematchCode] = useState<string | null>(null)
     const selfId = profile?.id ?? ''
@@ -84,25 +85,26 @@ export default function DuelMatchPage() {
                 doneIds={round?.players_done ?? []}
                 pressured={match.pressured}
                 shakeTeam={showOverlay ? state.last_result?.damaged_team ?? null : null}
+                toasts={guessToasts}
             />
-            <div className='relative mx-auto w-full max-w-md flex-1'>
-                {idol && (playing || showOverlay) ? (
-                    <DuelRoundImage
-                        idol={idol}
-                        difficulty={state.config.difficulty}
-                        imageMode={state.config.image_mode}
-                        guessesUsed={round?.my_guesses.length ?? 0}
-                        maxGuesses={round?.max_guesses ?? 6}
-                        revealed={match.phase === 'resolving' || showOverlay || solved}
-                    />
-                ) : (
-                    <div className='aspect-square w-full rounded-lg bg-zinc-200 dark:bg-zinc-800' />
-                )}
-                {showCountdown ? (
-                    <MatchCountdown secondsToStart={match.phase === 'countdown' ? match.secondsLeft : 0} />
-                ) : null}
-                <GuessFeed items={match.feed} />
-                {showOverlay && state.last_result ? (
+            <div className='mx-auto flex w-full max-w-md flex-col gap-4'>
+                <div className='relative'>
+                    {idol && (playing || showOverlay) ? (
+                        <DuelRoundImage
+                            idol={idol}
+                            difficulty={state.config.difficulty}
+                            imageMode={state.config.image_mode}
+                            guessesUsed={round?.my_guesses.length ?? 0}
+                            maxGuesses={round?.max_guesses ?? 6}
+                            revealed={match.phase === 'resolving' || showOverlay || solved}
+                        />
+                    ) : (
+                        <div className='aspect-square w-full rounded-lg bg-zinc-800' />
+                    )}
+                    {showCountdown ? (
+                        <MatchCountdown secondsToStart={match.phase === 'countdown' ? match.secondsLeft : 0} />
+                    ) : null}
+                    {showOverlay && state.last_result ? (
                     <RoundResultOverlay
                         result={state.last_result}
                         players={state.players}
@@ -111,8 +113,8 @@ export default function DuelMatchPage() {
                         imageMode={state.config.image_mode}
                         difficulty={state.config.difficulty}
                     />
-                ) : null}
-                {showResult ? (
+                    ) : null}
+                    {showResult ? (
                     <DuelResultModal
                         winnerTeam={state.winner_team}
                         myTeam={state.my_team}
@@ -122,22 +124,23 @@ export default function DuelMatchPage() {
                         onRematch={rematchCode ? () => router.push(`/duels/${rematchCode}`) : undefined}
                         onHome={() => router.push('/duels')}
                     />
+                    ) : null}
+                </div>
+                {round && !showResult ? (
+                    <DuelGuessInput
+                        onSubmit={async (guess) => {
+                            const result = await match.submitGuess(guess)
+                            return result ? { correct: result.correct } : undefined
+                        }}
+                        disabled={match.phase !== 'playing'}
+                        guessesLeft={Math.max(0, round.max_guesses - round.my_guesses.length)}
+                        maxGuesses={round.max_guesses}
+                        done={round.my_done}
+                        correct={round.correct_players.includes(selfId)}
+                        used={round.my_guesses.length}
+                    />
                 ) : null}
             </div>
-            {round && !showResult ? (
-                <DuelGuessInput
-                    onSubmit={async (guess) => {
-                        const result = await match.submitGuess(guess)
-                        return result ? { correct: result.correct } : undefined
-                    }}
-                    disabled={match.phase !== 'playing'}
-                    guessesLeft={Math.max(0, round.max_guesses - round.my_guesses.length)}
-                    maxGuesses={round.max_guesses}
-                    done={round.my_done}
-                    correct={round.correct_players.includes(selfId)}
-                    used={round.my_guesses.length}
-                />
-            ) : null}
             {match.error ? <p className='text-center text-sm text-red-500'>{match.error}</p> : null}
             {confirmLeave ? (
                 <div className='absolute inset-0 z-50 flex items-center justify-center bg-black/50 p-4'>

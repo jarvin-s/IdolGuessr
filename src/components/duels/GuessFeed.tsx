@@ -1,27 +1,58 @@
 'use client'
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import type { GuessFeedItem } from '@/lib/duels/types'
 
-export default function GuessFeed({ items }: { items: GuessFeedItem[] }) {
-    const reduce = useReducedMotion()
-    const shown = items.slice(-5)
-    return (
-        <ul className='pointer-events-none absolute top-24 left-3 z-10 flex w-52 flex-col gap-1'>
-            <AnimatePresence initial={false}>
-                {shown.map((item) => (
-                    <motion.li
-                        key={item.id}
-                        layout
-                        initial={reduce ? { opacity: 0 } : { opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0 }}
-                        className='rounded-md bg-black/70 px-2 py-1 text-xs text-white'
-                    >
-                        {item.text}
-                    </motion.li>
-                ))}
-            </AnimatePresence>
-        </ul>
-    )
+export interface GuessToast {
+    id: string
+    text: string
+}
+
+export function guessCaption(nickname: string, text: string) {
+    const prefix = nickname.trim()
+    if (prefix && text.toLowerCase().startsWith(prefix.toLowerCase())) {
+        return text.slice(prefix.length).trim()
+    }
+    return text
+}
+
+export function useGuessToasts(items: GuessFeedItem[]) {
+    const [toasts, setToasts] = useState<Record<string, GuessToast>>({})
+    const seen = useRef<Set<string> | null>(null)
+    const timers = useRef<Record<string, number>>({})
+
+    useEffect(() => {
+        if (seen.current === null) {
+            seen.current = new Set(items.map((item) => item.id))
+            return
+        }
+        const fresh = items.filter((item) => !seen.current?.has(item.id))
+        if (fresh.length === 0) return
+        for (const item of fresh) seen.current.add(item.id)
+        setToasts((current) => {
+            const next = { ...current }
+            for (const item of fresh) next[item.userId] = { id: item.id, text: item.text }
+            return next
+        })
+        for (const item of fresh) {
+            window.clearTimeout(timers.current[item.userId])
+            timers.current[item.userId] = window.setTimeout(() => {
+                setToasts((current) => {
+                    if (current[item.userId]?.id !== item.id) return current
+                    const next = { ...current }
+                    delete next[item.userId]
+                    return next
+                })
+            }, 3000)
+        }
+    }, [items])
+
+    useEffect(() => {
+        const pending = timers.current
+        return () => {
+            Object.values(pending).forEach((timer) => window.clearTimeout(timer))
+        }
+    }, [])
+
+    return toasts
 }

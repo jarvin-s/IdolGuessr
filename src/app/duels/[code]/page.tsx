@@ -32,9 +32,9 @@ export default function DuelLobbyPage() {
 
     if (joinError || lobby.error) {
         return (
-            <main className='mx-auto max-w-lg px-4 py-16 text-center'>
+            <main className='mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center px-4 text-center'>
                 <p>{joinError || lobby.error}</p>
-                <Link href='/duels' className='mt-4 inline-block underline'>
+                <Link href='/duels' className='mt-4 underline'>
                     Back to Duels
                 </Link>
             </main>
@@ -42,24 +42,28 @@ export default function DuelLobbyPage() {
     }
 
     if (!lobby.lobby) {
-        return <main className='px-4 py-16 text-center text-sm text-zinc-500'>Joining lobby…</main>
+        return (
+            <main className='flex min-h-dvh items-center justify-center text-sm text-gray-500 dark:text-zinc-400'>
+                Joining lobby…
+            </main>
+        )
     }
 
     return (
-        <main className='mx-auto min-h-screen max-w-lg px-4 py-8'>
+        <main className='min-h-dvh overflow-x-clip'>
             <DuelLobby
-                lobby={lobby.lobby}
-                myId={lobby.myId}
-                isHost={lobby.isHost}
-                onlineIds={lobby.onlineIds}
-                reconnecting={lobby.reconnecting}
-                canStart={lobby.canStart}
-                error={lobby.actionError}
-                onChangeConfig={(config) => void lobby.changeConfig(config)}
-                onMove={(userId, team) => void lobby.move(userId, team)}
-                onKick={(userId) => void lobby.kick(userId)}
-                onStart={() => void lobby.start()}
-                onLeave={() => void lobby.leave()}
+                    lobby={lobby.lobby}
+                    myId={lobby.myId}
+                    isHost={lobby.isHost}
+                    onlineIds={lobby.onlineIds}
+                    reconnecting={lobby.reconnecting}
+                    canStart={lobby.canStart}
+                    error={lobby.actionError}
+                    onChangeConfig={(config) => void lobby.changeConfig(config)}
+                    onMove={(userId, team) => void lobby.move(userId, team)}
+                    onKick={(userId) => void lobby.kick(userId)}
+                    onStart={() => void lobby.start()}
+                    onLeave={() => void lobby.leave()}
             />
         </main>
     )
