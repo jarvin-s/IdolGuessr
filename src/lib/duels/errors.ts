@@ -3,7 +3,7 @@ const MESSAGES: Record<string, string> = {
     not_host: 'Only the host can do that.',
     lobby_full: 'That lobby is full.',
     lobby_not_found: 'No open lobby uses that code.',
-    wrong_team_sizes: 'The teams are not the right size for this format.',
+    wrong_team_sizes: 'Each team needs at least one player.',
     not_member: 'You are not in this duel.',
     round_not_active: 'That round is not open for guesses.',
     already_done: 'You are done with this round.',

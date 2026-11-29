@@ -14,7 +14,7 @@ import {
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { subscribeDuelLobby, subscribeDuelUser } from '@/lib/duels/realtime'
 import type { DuelSocketStatus } from '@/lib/duels/socket'
-import type { DuelConfig, DuelFormat, DuelLobby } from '@/lib/duels/types'
+import type { DuelConfig, DuelLobby } from '@/lib/duels/types'
 
 export function duelRematchKey(matchId: string) {
     return `idol-guessr-duel-rematch:${matchId}`
@@ -29,9 +29,7 @@ function teamCounts(lobby: DuelLobby) {
 
 export function lobbyCanStart(lobby: DuelLobby) {
     const { one, two } = teamCounts(lobby)
-    if (lobby.format === '1v1') return one === 1 && two === 1
-    if (lobby.format === '2v2') return one === 2 && two === 2
-    return (one === 1 && two === 2) || (one === 2 && two === 1)
+    return one >= 1 && two >= 1
 }
 
 export function useDuelLobby(code: string) {
@@ -41,6 +39,7 @@ export function useDuelLobby(code: string) {
     const [onlineIds, setOnlineIds] = useState<string[]>([])
     const [connection, setConnection] = useState<DuelSocketStatus>('connecting')
     const [error, setError] = useState('')
+    const [actionError, setActionError] = useState('')
     const myId = profile?.id ?? ''
 
     const openMatch = useCallback(
@@ -106,9 +105,9 @@ export function useDuelLobby(code: string) {
     const run = useCallback(async (action: () => Promise<DuelLobby>) => {
         try {
             setLobby(await action())
-            setError('')
+            setActionError('')
         } catch (err) {
-            setError(duelErrorMessage(err))
+            setActionError(duelErrorMessage(err))
         }
     }, [])
 
@@ -122,14 +121,11 @@ export function useDuelLobby(code: string) {
         onlineIds,
         reconnecting: connection === 'reconnecting',
         error,
+        actionError,
         ready,
-        changeFormat: (format: DuelFormat) => {
-            if (!lobby) return
-            return run(() => updateDuelLobby(lobby.id, format, lobby.config))
-        },
         changeConfig: (config: DuelConfig) => {
             if (!lobby) return
-            return run(() => updateDuelLobby(lobby.id, lobby.format, config))
+            return run(() => updateDuelLobby(lobby.id, config))
         },
         move: (userId: string, team: 1 | 2) => {
             if (!lobby) return

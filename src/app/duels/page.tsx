@@ -8,15 +8,15 @@ import DuelJoinModal from '@/components/duels/DuelJoinModal'
 import DuelSetupModal from '@/components/duels/DuelSetupModal'
 import QueueScreen from '@/components/duels/QueueScreen'
 import { createDuelLobby } from '@/lib/duels/api'
+import { loadDuelConfig } from '@/lib/duels/config'
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { useDuelQueue } from '@/hooks/useDuelQueue'
-import type { DuelConfig, DuelFormat } from '@/lib/duels/types'
 
 function DuelsHub() {
     const router = useRouter()
     const params = useSearchParams()
     const queue = useDuelQueue()
-    const [step, setStep] = useState<'choice' | 'create' | 'join' | 'quick' | null>('choice')
+    const [step, setStep] = useState<'choice' | 'join' | 'quick' | null>('choice')
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const code = params.get('code')
@@ -26,11 +26,12 @@ function DuelsHub() {
         router.replace(`/duels/${code.trim().toUpperCase()}`)
     }, [code, router])
 
-    const create = async (format: DuelFormat, config: DuelConfig) => {
+    const create = async () => {
+        if (busy) return
         setBusy(true)
         setError('')
         try {
-            const lobby = await createDuelLobby(format, config)
+            const lobby = await createDuelLobby({ ...loadDuelConfig(), game_mode: 'visual' })
             router.push(`/duels/${lobby.code}`)
         } catch (err) {
             setError(duelErrorMessage(err))
@@ -57,7 +58,7 @@ function DuelsHub() {
                 />
             ) : (
                 <div className='rounded-md border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700'>
-                    <p className='text-sm text-zinc-500'>Invite a friend or jump into a 1v1.</p>
+                    <p className='text-sm text-zinc-500'>Invite friends or jump into a quick match.</p>
                     <button
                         type='button'
                         onClick={() => setStep('choice')}
@@ -74,21 +75,19 @@ function DuelsHub() {
                     setStep(null)
                     router.push('/')
                 }}
-                onCreate={() => setStep('create')}
+                onCreate={() => void create()}
                 onJoin={() => setStep('join')}
                 onQuickMatch={() => setStep('quick')}
+                creating={busy}
+                error={error}
             />
             <DuelSetupModal
-                open={(step === 'create' || step === 'quick') && !queue.searching}
-                mode={step === 'quick' ? 'quick' : 'create'}
+                open={step === 'quick' && !queue.searching}
                 onClose={() => setStep('choice')}
-                onCreate={(format, config) => void create(format, config)}
                 onQuickMatch={(config) => {
                     setStep(null)
                     void queue.join(config)
                 }}
-                busy={busy}
-                error={error}
             />
             <DuelJoinModal
                 open={step === 'join' && !queue.searching}

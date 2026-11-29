@@ -3,16 +3,9 @@
 import { motion, useReducedMotion } from 'motion/react'
 import copy from 'copy-to-clipboard'
 import { useState } from 'react'
-import DuelConfigForm from '@/components/duels/DuelConfigForm'
-import type { DuelConfig, DuelFormat, DuelLobby as Lobby, DuelPlayer } from '@/lib/duels/types'
-
-const CAPS: Record<DuelFormat, number> = { '1v1': 1, '2v2': 2, '1v2': 2 }
-
-function slots(format: DuelFormat, team: 1 | 2, members: DuelPlayer[]) {
-    const filled = members.filter((member) => member.team === team)
-    const empty = Math.max(0, CAPS[format] - filled.length)
-    return { filled, empty }
-}
+import DuelLobbySettingsModal, { DuelLobbySummary } from '@/components/duels/DuelLobbySettings'
+import { saveDuelConfig } from '@/lib/duels/config'
+import type { DuelConfig, DuelLobby as Lobby } from '@/lib/duels/types'
 
 export default function DuelLobby({
     lobby,
@@ -21,12 +14,12 @@ export default function DuelLobby({
     onlineIds,
     reconnecting = false,
     onChangeConfig,
-    onChangeFormat,
     onMove,
     onKick,
     onStart,
     onLeave,
     canStart,
+    error = '',
 }: {
     lobby: Lobby
     myId: string
@@ -34,8 +27,8 @@ export default function DuelLobby({
     onlineIds: string[]
     reconnecting?: boolean
     canStart: boolean
+    error?: string
     onChangeConfig: (config: DuelConfig) => void
-    onChangeFormat: (format: DuelFormat) => void
     onMove: (userId: string, team: 1 | 2) => void
     onKick: (userId: string) => void
     onStart: () => void
@@ -43,11 +36,17 @@ export default function DuelLobby({
 }) {
     const reduce = useReducedMotion()
     const [copied, setCopied] = useState(false)
+    const [settingsOpen, setSettingsOpen] = useState(false)
     const link = typeof window === 'undefined' ? '' : `${window.location.origin}/duels/${lobby.code}`
-    const formats: DuelFormat[] = ['1v1', '2v2', '1v2']
+
+    const changeConfig = (config: DuelConfig) => {
+        const visual = { ...config, game_mode: 'visual' as const }
+        saveDuelConfig(visual)
+        onChangeConfig(visual)
+    }
 
     const column = (team: 1 | 2) => {
-        const { filled, empty } = slots(lobby.format, team, lobby.members)
+        const filled = lobby.members.filter((member) => member.team === team)
         return (
             <div className='space-y-2 rounded-md border border-gray-200 p-3 dark:border-zinc-700'>
                 <p className='text-xs font-bold tracking-wide uppercase'>Team {team}</p>
@@ -85,14 +84,11 @@ export default function DuelLobby({
                         ) : null}
                     </motion.div>
                 ))}
-                {Array.from({ length: empty }, (_, index) => (
-                    <div
-                        key={`empty-${team}-${index}`}
-                        className='rounded-md border border-dashed border-zinc-300 px-2 py-3 text-center text-xs text-zinc-400'
-                    >
-                        Open seat
+                {filled.length === 0 ? (
+                    <div className='rounded-md border border-dashed border-zinc-300 px-2 py-3 text-center text-xs text-zinc-400'>
+                        Waiting for a player
                     </div>
-                ))}
+                ) : null}
             </div>
         )
     }
@@ -115,28 +111,23 @@ export default function DuelLobby({
                     <p className='mt-2 text-xs font-semibold text-amber-600'>Reconnecting...</p>
                 ) : null}
             </div>
-            <div className='grid grid-cols-3 gap-2'>
-                {formats.map((format) => (
-                    <button
-                        key={format}
-                        type='button'
-                        disabled={!isHost}
-                        onClick={() => onChangeFormat(format)}
-                        className={`cursor-pointer border-2 px-3 py-2 ${
-                            lobby.format === format
-                                ? 'border-pink-500 bg-pink-500 text-white'
-                                : 'border-gray-200 dark:border-zinc-700'
-                        } disabled:cursor-default`}
-                    >
-                        {format}
-                    </button>
-                ))}
-            </div>
             <div className='grid gap-3 sm:grid-cols-2'>
                 {column(1)}
                 {column(2)}
             </div>
-            <DuelConfigForm value={lobby.config} onChange={onChangeConfig} disabled={!isHost} />
+            <DuelLobbySummary
+                config={lobby.config}
+                isHost={isHost}
+                onOpen={() => setSettingsOpen(true)}
+            />
+            {error && !settingsOpen ? <p className='text-center text-sm text-red-600'>{error}</p> : null}
+            <DuelLobbySettingsModal
+                open={isHost && settingsOpen}
+                config={lobby.config}
+                error={error}
+                onClose={() => setSettingsOpen(false)}
+                onChangeConfig={changeConfig}
+            />
             <div className='flex justify-between gap-2'>
                 <button type='button' onClick={onLeave} className='cursor-pointer rounded-full border px-4 py-2'>
                     Leave

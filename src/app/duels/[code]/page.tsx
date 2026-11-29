@@ -54,8 +54,8 @@ export default function DuelLobbyPage() {
                 onlineIds={lobby.onlineIds}
                 reconnecting={lobby.reconnecting}
                 canStart={lobby.canStart}
+                error={lobby.actionError}
                 onChangeConfig={(config) => void lobby.changeConfig(config)}
-                onChangeFormat={(format) => void lobby.changeFormat(format)}
                 onMove={(userId, team) => void lobby.move(userId, team)}
                 onKick={(userId) => void lobby.kick(userId)}
                 onStart={() => void lobby.start()}

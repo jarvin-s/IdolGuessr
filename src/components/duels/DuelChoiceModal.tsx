@@ -6,12 +6,16 @@ export default function DuelChoiceModal({
     onCreate,
     onJoin,
     onQuickMatch,
+    creating = false,
+    error = '',
 }: {
     open: boolean
     onClose: () => void
     onCreate: () => void
     onJoin: () => void
     onQuickMatch: () => void
+    creating?: boolean
+    error?: string
 }) {
     if (!open) return null
 
@@ -41,10 +45,11 @@ export default function DuelChoiceModal({
                     <button
                         type='button'
                         onClick={onCreate}
-                        className='flex w-50 cursor-pointer items-center justify-center gap-2 rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
+                        disabled={creating}
+                        className='flex w-50 cursor-pointer items-center justify-center gap-2 rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700 disabled:opacity-50'
                     >
                         <CreateIcon />
-                        Create lobby
+                        {creating ? 'Creating…' : 'Create lobby'}
                     </button>
                     <button
                         type='button'
@@ -62,6 +67,7 @@ export default function DuelChoiceModal({
                         Quick match
                     </button>
                 </div>
+                {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}
             </div>
         </div>
     )

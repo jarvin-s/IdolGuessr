@@ -1,7 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import type {
     DuelConfig,
-    DuelFormat,
     DuelGuessResult,
     DuelLeaderboardMe,
     DuelLeaderboardRow,
@@ -15,8 +14,8 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
     return data as T
 }
 
-export function createDuelLobby(format: DuelFormat, config: DuelConfig) {
-    return rpc<DuelLobby>('create_duel_lobby', { p_format: format, p_config: config })
+export function createDuelLobby(config: DuelConfig) {
+    return rpc<DuelLobby>('create_duel_lobby', { p_config: config })
 }
 
 export function joinDuelLobby(code: string) {
@@ -27,10 +26,9 @@ export function leaveDuelLobby(lobbyId: string) {
     return rpc<DuelLobby>('leave_duel_lobby', { p_lobby: lobbyId })
 }
 
-export function updateDuelLobby(lobbyId: string, format: DuelFormat, config: DuelConfig) {
+export function updateDuelLobby(lobbyId: string, config: DuelConfig) {
     return rpc<DuelLobby>('update_duel_lobby', {
         p_lobby: lobbyId,
-        p_format: format,
         p_config: config,
     })
 }

@@ -1,6 +1,5 @@
 import type { ImageMode, InfiniteDifficulty } from '@/utils/difficulty'
 
-export type DuelFormat = '1v1' | '2v2' | '1v2'
 export type DuelGameMode = 'visual' | 'classic' | 'unshuffled'
 export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
 
@@ -24,7 +23,6 @@ export interface DuelLobby {
     id: string
     code: string
     host_id: string
-    format: DuelFormat
     config: DuelConfig
     status: 'open' | 'in_match' | 'closed'
     match_id: string | null
@@ -68,7 +66,6 @@ export interface DuelRoundResult {
 export interface DuelState {
     match_id: string
     status: 'active' | 'finished' | 'abandoned'
-    format: DuelFormat
     config: DuelConfig
     my_team: 1 | 2
     players: DuelPlayer[]

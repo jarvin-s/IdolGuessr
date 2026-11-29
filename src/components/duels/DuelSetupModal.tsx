@@ -3,28 +3,21 @@
 import { useState } from 'react'
 import DuelConfigForm from '@/components/duels/DuelConfigForm'
 import { loadDuelConfig, saveDuelConfig } from '@/lib/duels/config'
-import type { DuelConfig, DuelFormat } from '@/lib/duels/types'
-
-const FORMATS: DuelFormat[] = ['1v1', '2v2', '1v2']
+import type { DuelConfig } from '@/lib/duels/types'
 
 export default function DuelSetupModal({
     open,
-    mode,
     onClose,
-    onCreate,
     onQuickMatch,
     busy = false,
     error = '',
 }: {
     open: boolean
-    mode: 'create' | 'quick'
     onClose: () => void
-    onCreate: (format: DuelFormat, config: DuelConfig) => void
     onQuickMatch: (config: DuelConfig) => void
     busy?: boolean
     error?: string
 }) {
-    const [format, setFormat] = useState<DuelFormat>('1v1')
     const [config, setConfig] = useState<DuelConfig>(() => loadDuelConfig())
 
     if (!open) return null
@@ -34,8 +27,6 @@ export default function DuelSetupModal({
         setConfig(visual)
         saveDuelConfig(visual)
     }
-
-    const visualConfig = { ...config, game_mode: 'visual' as const }
 
     return (
         <div className='fixed inset-0 z-600 overflow-y-auto bg-black/40 px-4'>
@@ -55,46 +46,21 @@ export default function DuelSetupModal({
                         <CloseIcon />
                     </button>
                     <h2 id='duel-setup-title' className='text-2xl font-bold'>
-                        {mode === 'create' ? 'Create lobby' : 'Quick match'}
+                        Quick match
                     </h2>
                     <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
-                        {mode === 'create'
-                            ? 'Pick a format and the idols you want to play'
-                            : 'Pick the idols, then wait for an opponent'}
+                        Pick the idols, then wait for an opponent
                     </p>
                     <div className='mt-6 text-left'>
-                        {mode === 'create' ? (
-                            <>
-                                <p className='mb-1 text-sm font-medium text-gray-700 dark:text-zinc-300'>Format</p>
-                                <div className='mb-4 grid grid-cols-3 gap-2'>
-                                    {FORMATS.map((item) => (
-                                        <button
-                                            key={item}
-                                            type='button'
-                                            onClick={() => setFormat(item)}
-                                            className={`cursor-pointer border-2 px-3 py-2 font-medium ${
-                                                format === item
-                                                    ? 'border-pink-500 bg-pink-500 text-white'
-                                                    : 'border-gray-200 dark:border-zinc-700'
-                                            }`}
-                                        >
-                                            {item}
-                                        </button>
-                                    ))}
-                                </div>
-                            </>
-                        ) : null}
                         <DuelConfigForm value={config} onChange={update} />
                     </div>
                     <button
                         type='button'
                         disabled={busy}
-                        onClick={() =>
-                            mode === 'create' ? onCreate(format, visualConfig) : onQuickMatch(visualConfig)
-                        }
+                        onClick={() => onQuickMatch({ ...config, game_mode: 'visual' })}
                         className='mt-5 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700 disabled:opacity-50'
                     >
-                        {mode === 'create' ? 'Create lobby' : 'Find opponent'}
+                        Find opponent
                     </button>
                     {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}
                 </div>
