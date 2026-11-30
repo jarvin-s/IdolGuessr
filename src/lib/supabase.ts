@@ -646,7 +646,30 @@ export async function adminClearAnnouncement(): Promise<void> {
     if (error) throw error
 }
 
-function publicImageUrl(objectPath: string): string {
+function dailyCdnKey(
+    groupType: string,
+    imgBucket: string,
+    fileName: string
+): string {
+    const match = /^(\d{2})(\d{2})(\d{2})$/.exec(imgBucket)
+    if (!match) return `daily/${groupType}/${imgBucket}/${fileName}`
+    const day = Number(match[1])
+    const month = Number(match[2])
+    const year = 2000 + Number(match[3])
+    const date = new Date(Date.UTC(year, month - 1, day))
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return `daily/${groupType}/${imgBucket}/${fileName}`
+    }
+    const monthText = String(month).padStart(2, '0')
+    const dayText = String(day).padStart(2, '0')
+    return `daily/${groupType}/${year}/${monthText}/${dayText}/${fileName}`
+}
+
+function publicImageUrl(objectPath: string, cdnKey?: string): string {
     const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
     const onTest = vercelEnv
         ? vercelEnv !== 'production'
@@ -654,7 +677,7 @@ function publicImageUrl(objectPath: string): string {
     if (onTest) {
         const cdn = imageCdnUrl()
         if (cdn) {
-            const key = objectPath.replace(/^images\//, '')
+            const key = cdnKey ?? objectPath.replace(/^images\//, '')
             return `${cdn}/${key}`
         }
     }
@@ -694,7 +717,8 @@ export function getImageUrl(
     }
 
     return publicImageUrl(
-        `images/${mode}/${groupType}/${imgBucket}/${fileName}`
+        `images/daily/${groupType}/${imgBucket}/${fileName}`,
+        dailyCdnKey(groupType, imgBucket, fileName)
     )
 }
 
