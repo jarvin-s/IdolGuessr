@@ -11,7 +11,7 @@ import {
     rememberBrowserSession,
     withBackupAccessToken,
 } from '@/lib/browserSession'
-import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
+import { imageCdnUrl, supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
 import { randomId } from '@/utils/randomId'
 import {
     loadCurrentDaily,
@@ -647,6 +647,17 @@ export async function adminClearAnnouncement(): Promise<void> {
 }
 
 function publicImageUrl(objectPath: string): string {
+    const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
+    const onTest = vercelEnv
+        ? vercelEnv !== 'production'
+        : process.env.NODE_ENV !== 'production'
+    if (onTest) {
+        const cdn = imageCdnUrl()
+        if (cdn) {
+            const key = objectPath.replace(/^images\//, '')
+            return `${cdn}/${key}`
+        }
+    }
     const normalizedUrl = supabaseUrl().replace(/\/+$/, '')
     return `${normalizedUrl}/storage/v1/object/public/${objectPath}`
 }
