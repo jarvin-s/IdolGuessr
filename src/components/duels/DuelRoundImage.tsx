@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import Image from 'next/image'
 import { useCallback, useMemo, useState } from 'react'
 import { getImageUrl } from '@/lib/supabase'
-import { getZoomScale, type ImageMode, type InfiniteDifficulty } from '@/utils/difficulty'
+import { getZoomScale, type ImageMode } from '@/utils/difficulty'
+import { MAX_GUESSES } from '@/lib/duels/constants'
 import type { DuelPublicIdol } from '@/lib/duels/types'
 
 function slotsFor(maxGuesses: number, revealed: boolean): Array<number | 'clear'> {
@@ -25,21 +26,19 @@ function targetSlot(
 
 export default function DuelRoundImage({
     idol,
-    difficulty,
     imageMode,
     guessesUsed,
-    maxGuesses,
+    maxGuesses = MAX_GUESSES,
     revealed,
 }: {
     idol: DuelPublicIdol
-    difficulty: InfiniteDifficulty
     imageMode: ImageMode
     guessesUsed: number
-    maxGuesses: number
+    maxGuesses?: number
     revealed: boolean
 }) {
     const reduce = useReducedMotion()
-    const limit = maxGuesses > 0 ? maxGuesses : difficulty === 'challenger' ? 3 : 6
+    const limit = maxGuesses > 0 ? maxGuesses : MAX_GUESSES
     const slots = useMemo(() => slotsFor(limit, revealed), [limit, revealed])
     const urls = useMemo(
         () =>

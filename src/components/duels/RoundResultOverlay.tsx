@@ -2,8 +2,9 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import DuelRoundImage from '@/components/duels/DuelRoundImage'
+import { MAX_GUESSES } from '@/lib/duels/constants'
 import type { DuelPlayer, DuelPublicIdol, DuelRoundResult } from '@/lib/duels/types'
-import type { ImageMode, InfiniteDifficulty } from '@/utils/difficulty'
+import type { ImageMode } from '@/utils/difficulty'
 
 export default function RoundResultOverlay({
     result,
@@ -11,14 +12,12 @@ export default function RoundResultOverlay({
     myTeam,
     idol,
     imageMode,
-    difficulty,
 }: {
     result: DuelRoundResult
     players: DuelPlayer[]
     myTeam: 1 | 2
     idol: DuelPublicIdol | null
     imageMode: ImageMode
-    difficulty: InfiniteDifficulty
 }) {
     const reduce = useReducedMotion()
     const best = (team: 1 | 2) => {
@@ -50,10 +49,9 @@ export default function RoundResultOverlay({
                 {idol ? (
                     <DuelRoundImage
                         idol={idol}
-                        difficulty={difficulty}
                         imageMode={imageMode}
                         guessesUsed={0}
-                        maxGuesses={difficulty === 'challenger' ? 3 : 6}
+                        maxGuesses={MAX_GUESSES}
                         revealed
                     />
                 ) : null}

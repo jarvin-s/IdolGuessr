@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import DuelConfigForm from '@/components/duels/DuelConfigForm'
-import { DIFFICULTY_LABELS, IMAGE_MODE_LABELS } from '@/utils/difficulty'
+import { IMAGE_MODE_LABELS } from '@/utils/difficulty'
 import { formatGenFilter } from '@/utils/genFilter'
 import type { DuelConfig } from '@/lib/duels/types'
 import type { ReactNode } from 'react'
@@ -26,7 +26,6 @@ export function DuelLobbySummary({
         ['Group', GROUP_LABELS[config.group]],
         ['Image style', IMAGE_MODE_LABELS[config.image_mode]],
         ['Generation', formatGenFilter(config.gens)],
-        ['Difficulty', DIFFICULTY_LABELS[config.difficulty]],
     ]
 
     return (

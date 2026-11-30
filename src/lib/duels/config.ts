@@ -1,10 +1,5 @@
 import { INFINITE_GEN_VALUES } from '@/utils/genFilter'
-import {
-    isImageMode,
-    isInfiniteDifficulty,
-    type ImageMode,
-    type InfiniteDifficulty,
-} from '@/utils/difficulty'
+import { isImageMode, type ImageMode } from '@/utils/difficulty'
 import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
 
 export const DUEL_CONFIG_KEY = 'idol-guessr-duel-config'
@@ -12,7 +7,6 @@ export const DUEL_CONFIG_KEY = 'idol-guessr-duel-config'
 export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     game_mode: 'visual',
     image_mode: 'pixelated',
-    difficulty: 'normal',
     group: 'both',
     gens: [...INFINITE_GEN_VALUES],
 }
@@ -36,7 +30,6 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
     return {
         game_mode: isGameMode(raw.game_mode) ? raw.game_mode : 'visual',
         image_mode: isImageMode(raw.image_mode) ? raw.image_mode : 'pixelated',
-        difficulty: isInfiniteDifficulty(raw.difficulty) ? raw.difficulty : 'normal',
         group: isGroup(raw.group) ? raw.group : 'both',
         gens: gens.length > 0 ? gens : [...INFINITE_GEN_VALUES],
     }
@@ -67,7 +60,7 @@ export function duelConfigSummary(config: DuelConfig): string {
               ? 'Boy groups'
               : 'Girl groups'
     const image = config.image_mode === 'zoom' ? 'Zoomed' : 'Pixelated'
-    return `${group} · ${image} · ${gens} · ${config.difficulty}`
+    return `${group} · ${image} · ${gens}`
 }
 
-export type { ImageMode, InfiniteDifficulty }
+export type { ImageMode }

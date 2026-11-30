@@ -1,4 +1,4 @@
-import type { ImageMode, InfiniteDifficulty } from '@/utils/difficulty'
+import type { ImageMode } from '@/utils/difficulty'
 
 export type DuelGameMode = 'visual' | 'classic' | 'unshuffled'
 export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
@@ -6,7 +6,6 @@ export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
 export interface DuelConfig {
     game_mode: DuelGameMode
     image_mode: ImageMode
-    difficulty: InfiniteDifficulty
     group: DuelGroup
     gens: number[]
 }

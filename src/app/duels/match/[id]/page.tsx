@@ -10,7 +10,7 @@ import DuelRoundImage from '@/components/duels/DuelRoundImage'
 import { useGuessToasts } from '@/components/duels/GuessFeed'
 import MatchCountdown from '@/components/duels/MatchCountdown'
 import RoundResultOverlay from '@/components/duels/RoundResultOverlay'
-import { ROUND_SECONDS } from '@/lib/duels/constants'
+import { MAX_GUESSES, ROUND_SECONDS } from '@/lib/duels/constants'
 import { duelRematchKey } from '@/hooks/useDuelLobby'
 import { useDuelMatch } from '@/hooks/useDuelMatch'
 
@@ -92,10 +92,9 @@ export default function DuelMatchPage() {
                     {idol && playing ? (
                         <DuelRoundImage
                             idol={idol}
-                            difficulty={state.config.difficulty}
                             imageMode={state.config.image_mode}
                             guessesUsed={round?.my_guesses.length ?? 0}
-                            maxGuesses={round?.max_guesses ?? 6}
+                            maxGuesses={round?.max_guesses ?? MAX_GUESSES}
                             revealed={match.phase === 'resolving' || solved}
                         />
                     ) : (
@@ -111,7 +110,6 @@ export default function DuelMatchPage() {
                         myTeam={state.my_team}
                         idol={match.overlayIdol}
                         imageMode={state.config.image_mode}
-                        difficulty={state.config.difficulty}
                     />
                     ) : null}
                     {showResult ? (

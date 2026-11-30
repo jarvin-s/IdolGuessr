@@ -1,13 +1,7 @@
 'use client'
 
 import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
-import {
-    DIFFICULTIES,
-    DIFFICULTY_LABELS,
-    IMAGE_MODE_LABELS,
-    type ImageMode,
-    type InfiniteDifficulty,
-} from '@/utils/difficulty'
+import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
 import { formatGenFilter, INFINITE_GEN_OPTIONS } from '@/utils/genFilter'
 import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
 
@@ -26,11 +20,6 @@ const MODES: DropdownOption<DuelGameMode>[] = [
 const IMAGE_MODES: DropdownOption<ImageMode>[] = (['pixelated', 'zoom'] as ImageMode[]).map((mode) => ({
     value: mode,
     label: IMAGE_MODE_LABELS[mode],
-}))
-
-const DIFFICULTY_OPTIONS: DropdownOption<InfiniteDifficulty>[] = DIFFICULTIES.map((difficulty) => ({
-    value: difficulty,
-    label: DIFFICULTY_LABELS[difficulty],
 }))
 
 export default function DuelConfigForm({
@@ -75,16 +64,9 @@ export default function DuelConfigForm({
                     onChange={(gens) => onChange({ ...value, gens: [...gens].sort((a, b) => a - b) })}
                     disabled={disabled}
                 />
-                <Dropdown
-                    label='Difficulty'
-                    options={DIFFICULTY_OPTIONS}
-                    value={value.difficulty}
-                    onChange={(difficulty) => onChange({ ...value, difficulty })}
-                    disabled={disabled}
-                />
             </div>
             <p className='text-xs text-gray-500 dark:text-zinc-400'>
-                Duels has no hints or skips. Difficulty only changes guesses and how fast the image clears.
+                Each round has 6 guesses. Duels has no hints or skips.
             </p>
         </div>
     )
