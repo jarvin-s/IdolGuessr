@@ -2,16 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { useServerClock } from '@/hooks/useServerClock'
 import {
     forfeitDuel,
     getDuelState,
+    markDuelReady,
     resolveDuelRound,
     submitDuelGuess,
 } from '@/lib/duels/api'
 import { COUNTDOWN_SECONDS, ROUND_SECONDS } from '@/lib/duels/constants'
 import { duelErrorCode, duelErrorMessage } from '@/lib/duels/errors'
-import { subscribeDuelMatch } from '@/lib/duels/realtime'
+import { subscribeDuelMatch, whenDuelSocketReady } from '@/lib/duels/realtime'
 import type { DuelSocketStatus } from '@/lib/duels/socket'
+import { getImageUrl } from '@/lib/supabase'
 import type {
     DuelGuessResult,
     DuelMatchEvent,
@@ -19,20 +22,31 @@ import type {
     DuelState,
     GuessFeedItem,
 } from '@/lib/duels/types'
-import { useServerClock } from '@/hooks/useServerClock'
+import type { ImageMode } from '@/utils/difficulty'
 
-export type DuelPhase = 'loading' | 'countdown' | 'playing' | 'resolving' | 'intermission' | 'finished'
+export type DuelPhase =
+    | 'loading'
+    | 'waiting'
+    | 'countdown'
+    | 'playing'
+    | 'resolving'
+    | 'intermission'
+    | 'final_result'
+    | 'finished'
+
+const FINAL_RESULT_MS = 3500
+const READY_WAIT_MS = 4000
 
 interface Model {
     duel: DuelState | null
     feed: GuessFeedItem[]
     onlineIds: string[]
     error: string | null
-    overlayIdol: DuelPublicIdol | null
+    holdUntil: number
 }
 
 type Action =
-    | { type: 'snapshot'; duel: DuelState; keepOverlay?: boolean }
+    | { type: 'snapshot'; duel: DuelState }
     | { type: 'event'; event: DuelMatchEvent; selfId: string }
     | { type: 'guess_result'; guess: string; result: DuelGuessResult; selfId: string }
     | { type: 'presence'; ids: string[] }
@@ -57,7 +71,7 @@ function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelG
         if (result.resolved_state) return result.resolved_state
     }
     if (!round) return result.resolved_state ?? duel
-    const guesses = round.my_guesses.includes(guess) ? round.my_guesses : [...round.my_guesses, guess]
+    const guesses = [...round.my_guesses, guess]
     const correctPlayers = result.correct
         ? [...new Set([...round.correct_players, selfId])]
         : round.correct_players
@@ -73,6 +87,16 @@ function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelG
             players_done: playersDone,
         },
     }
+}
+
+function holdFor(previous: DuelState | null, next: DuelState, currentHold: number) {
+    if (currentHold > Date.now()) return currentHold
+    if (!previous || previous.status !== 'active') return currentHold
+    const previousNo = previous.last_result?.round_no ?? 0
+    const nextNo = next.last_result?.round_no ?? 0
+    if (nextNo <= previousNo) return currentHold
+    const ended = next.status !== 'active' || !next.current_round
+    return ended ? Date.now() + FINAL_RESULT_MS : currentHold
 }
 
 function reduce(model: Model, action: Action): Model {
@@ -94,7 +118,7 @@ function reduce(model: Model, action: Action): Model {
             ...model,
             duel: action.duel,
             error: null,
-            overlayIdol: action.keepOverlay ? model.overlayIdol : model.overlayIdol,
+            holdUntil: holdFor(current, action.duel, model.holdUntil),
         }
     }
     if (action.type === 'guess_result') {
@@ -102,16 +126,10 @@ function reduce(model: Model, action: Action): Model {
         if (!duel) return model
         if (action.result.resolved_state) {
             const resolved = action.result.resolved_state
-            const finishedNo = resolved.last_result?.round_no
-            const current = duel.current_round
-            const overlay =
-                current && (finishedNo == null || current.round_no === finishedNo)
-                    ? current.idol
-                    : model.overlayIdol ?? current?.idol ?? null
             return {
                 ...model,
                 duel: resolved,
-                overlayIdol: overlay,
+                holdUntil: holdFor(duel, resolved, model.holdUntil),
                 error: null,
             }
         }
@@ -163,19 +181,23 @@ function reduce(model: Model, action: Action): Model {
         }
     }
     if (event.type === 'round_resolved') {
-        const nextNo = event.next_round?.round_no
-        const current = duel.current_round
-        const alreadyAdvanced = current?.round_no === nextNo
+        const resolvedNo = event.result.round_no
+        if ((duel.last_result?.round_no ?? 0) >= resolvedNo) return model
+        const currentNo = duel.current_round?.round_no ?? 0
+        const next = event.next_round
+        const nextNo = next?.round_no ?? 0
+        if (next && currentNo > nextNo) return model
+        if (!next && currentNo > resolvedNo) return model
+        const ended = !next
+        const alreadyOnNext = next != null && currentNo === nextNo
         return {
             ...model,
-            overlayIdol: alreadyAdvanced
-                ? model.overlayIdol
-                : current?.idol ?? model.overlayIdol,
+            holdUntil: ended ? Date.now() + FINAL_RESULT_MS : model.holdUntil,
             duel: {
                 ...duel,
                 team_hp: event.result.team_hp,
                 last_result: event.result,
-                current_round: event.next_round,
+                current_round: alreadyOnNext ? duel.current_round : next,
             },
         }
     }
@@ -191,19 +213,76 @@ function reduce(model: Model, action: Action): Model {
             },
         }
     }
-    return {
-        ...model,
-        duel: {
-            ...duel,
-            players: duel.players.map((player) =>
-                player.user_id === event.user_id ? { ...player, left: true } : player
-            ),
-        },
+    if (event.type === 'player_ready') {
+        return {
+            ...model,
+            duel: {
+                ...duel,
+                players: duel.players.map((player) =>
+                    player.user_id === event.user_id ? { ...player, ready: true } : player
+                ),
+            },
+        }
     }
+    if (event.type === 'match_ready') {
+        const round = duel.current_round
+        if (!round || round.round_no !== event.round_no || !event.starts_at || !event.deadline) {
+            return model
+        }
+        if (Date.parse(event.starts_at) >= Date.parse(round.starts_at)) return model
+        return {
+            ...model,
+            duel: {
+                ...duel,
+                current_round: {
+                    ...round,
+                    starts_at: event.starts_at,
+                    deadline: event.deadline,
+                },
+            },
+        }
+    }
+    if (event.type === 'player_left') {
+        return {
+            ...model,
+            duel: {
+                ...duel,
+                players: duel.players.map((player) =>
+                    player.user_id === event.user_id ? { ...player, left: true } : player
+                ),
+            },
+        }
+    }
+    return model
 }
 
 function initial(): Model {
-    return { duel: null, feed: [], onlineIds: [], error: null, overlayIdol: null }
+    return { duel: null, feed: [], onlineIds: [], error: null, holdUntil: 0 }
+}
+
+function sleep(ms: number) {
+    return new Promise((resolve) => window.setTimeout(resolve, ms))
+}
+
+function preloadFrame(url: string) {
+    if (!url) return Promise.resolve()
+    return new Promise<void>((resolve) => {
+        const image = new window.Image()
+        image.onload = () => resolve()
+        image.onerror = () => resolve()
+        image.src = url
+    })
+}
+
+function firstFrameUrl(idol: DuelPublicIdol, imageMode: ImageMode) {
+    return getImageUrl(
+        idol.group_type,
+        idol.img_bucket,
+        imageMode === 'zoom' ? 'clear' : 1,
+        'unlimited',
+        idol.group_category,
+        idol.base64_group
+    )
 }
 
 export function useDuelMatch(matchId: string) {
@@ -219,6 +298,8 @@ export function useDuelMatch(matchId: string) {
     const nowRef = useRef(now)
     nowRef.current = now
     const resolveKey = useRef('')
+    const readyFor = useRef('')
+    const syncedStart = useRef('')
     const selfId = profile?.id ?? ''
 
     const applySnapshot = useCallback((duel: DuelState) => {
@@ -263,6 +344,67 @@ export function useDuelMatch(matchId: string) {
         }
     }, [ready, selfId, matchId, applySnapshot])
 
+    const roundOneId =
+        model.duel?.status === 'active' && model.duel.current_round?.round_no === 1
+            ? model.duel.current_round.idol.id
+            : 0
+    const roundOneStart =
+        model.duel?.current_round?.round_no === 1 ? model.duel.current_round.starts_at : ''
+    const hasResult = (model.duel?.last_result?.round_no ?? 0) > 0
+    const readyCount = model.duel?.players.filter((player) => !player.left && player.ready).length ?? 0
+    const playerCount = model.duel?.players.filter((player) => !player.left).length ?? 0
+
+    useEffect(() => {
+        if (!ready || !selfId || !matchId || !roundOneId || hasResult) return
+        const start = modelRef.current.duel?.current_round?.starts_at
+        if (start && nowRef.current() >= Date.parse(start)) return
+        if (readyFor.current === matchId) return
+        readyFor.current = matchId
+        const duel = modelRef.current.duel
+        const idol = duel?.current_round?.idol
+        const imageMode = duel?.config.image_mode
+        if (!idol || !imageMode) {
+            readyFor.current = ''
+            return
+        }
+        let cancelled = false
+        void (async () => {
+            await Promise.race([
+                Promise.all([
+                    whenDuelSocketReady(`duel:${matchId}`).catch(() => undefined),
+                    preloadFrame(firstFrameUrl(idol, imageMode)),
+                ]),
+                sleep(READY_WAIT_MS),
+            ])
+            if (cancelled) return
+            try {
+                const next = await markDuelReady(matchId)
+                if (!cancelled) applySnapshot(next)
+            } catch (error) {
+                if (readyFor.current === matchId) readyFor.current = ''
+                if (!cancelled) dispatch({ type: 'error', error: duelErrorMessage(error) })
+            }
+        })()
+        return () => {
+            cancelled = true
+            if (readyFor.current === matchId) readyFor.current = ''
+        }
+    }, [ready, selfId, matchId, roundOneId, hasResult, applySnapshot])
+
+    useEffect(() => {
+        if (!matchId || !roundOneStart || hasResult || playerCount === 0) return
+        if (readyCount < playerCount) return
+        if (Date.parse(roundOneStart) - nowRef.current() <= (COUNTDOWN_SECONDS + 2) * 1000) return
+        const key = `${matchId}:${roundOneStart}`
+        if (syncedStart.current === key) return
+        syncedStart.current = key
+        void getDuelState(matchId)
+            .then(applySnapshot)
+            .catch(() => {
+                syncedStart.current = ''
+            })
+    }, [matchId, roundOneStart, hasResult, readyCount, playerCount, applySnapshot])
+
     useEffect(() => {
         const timer = window.setInterval(() => {
             const nowMs = nowRef.current()
@@ -293,7 +435,15 @@ export function useDuelMatch(matchId: string) {
         if (!duel) {
             return { phase: 'loading' as DuelPhase, secondsLeft: 0, pressured: false }
         }
+        const holding = model.holdUntil > Date.now() && !!duel.last_result
         if (duel.status !== 'active' || !round) {
+            if (holding) {
+                return {
+                    phase: 'final_result' as DuelPhase,
+                    secondsLeft: Math.max(0, (model.holdUntil - Date.now()) / 1000),
+                    pressured: false,
+                }
+            }
             return { phase: 'finished' as DuelPhase, secondsLeft: 0, pressured: false }
         }
         const starts = Date.parse(round.starts_at)
@@ -301,7 +451,14 @@ export function useDuelMatch(matchId: string) {
         const countdownAt = starts - COUNTDOWN_SECONDS * 1000
         const fullDeadline = starts + ROUND_SECONDS * 1000
         const pressured = deadline < fullDeadline - 250
-        if (tick < countdownAt && duel.last_result) {
+        if (tick < countdownAt) {
+            if (!duel.last_result && round.round_no === 1) {
+                return {
+                    phase: 'waiting' as DuelPhase,
+                    secondsLeft: Math.max(0, (countdownAt - tick) / 1000),
+                    pressured: false,
+                }
+            }
             return {
                 phase: 'intermission' as DuelPhase,
                 secondsLeft: Math.max(0, (countdownAt - tick) / 1000),
@@ -327,7 +484,7 @@ export function useDuelMatch(matchId: string) {
             secondsLeft: 0,
             pressured,
         }
-    }, [model.duel, tick])
+    }, [model.duel, model.holdUntil, tick])
 
     const submitGuess = useCallback(
         async (guess: string) => {
@@ -363,7 +520,6 @@ export function useDuelMatch(matchId: string) {
         feed: model.feed,
         onlineIds: model.onlineIds,
         reconnecting: connection === 'reconnecting',
-        overlayIdol: model.overlayIdol,
         submitGuess,
         forfeit,
         error: model.error,

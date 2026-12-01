@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import copy from 'copy-to-clipboard'
 import { useEffect, useState } from 'react'
+import DuelButton from '@/components/duels/DuelButton'
 import DuelLobbySettingsModal, {
     DuelLobbySummary,
 } from '@/components/duels/DuelLobbySettings'
@@ -25,6 +26,7 @@ export default function DuelLobby({
     onStart,
     onLeave,
     canStart,
+    starting = false,
     error = '',
 }: {
     lobby: Lobby
@@ -39,6 +41,7 @@ export default function DuelLobby({
     onKick: (userId: string) => void
     onStart: () => void
     onLeave: () => void
+    starting?: boolean
 }) {
     const reduce = useReducedMotion()
     const [copied, setCopied] = useState(false)
@@ -241,18 +244,20 @@ export default function DuelLobby({
                     </p>
                 ) : null}
                 {isHost && canStart ? (
-                    <button
-                        type='button'
+                    <DuelButton
                         onClick={onStart}
-                        className='cursor-pointer rounded-full bg-linear-to-r from-pink-500 to-pink-600 px-10 py-2.5 text-sm font-bold tracking-[0.18em] text-white uppercase shadow-[0_8px_24px_rgba(236,72,153,0.35)] transition-colors hover:from-pink-600 hover:to-pink-700'
+                        disabled={starting}
+                        className='px-10 py-2.5 tracking-[0.18em]'
                     >
-                        Start
-                    </button>
+                        {starting ? 'Starting...' : 'Start'}
+                    </DuelButton>
                 ) : (
                     <p className='text-lg font-bold tracking-[0.14em] text-black uppercase italic sm:text-xl dark:text-zinc-100'>
-                        {canStart
-                            ? 'Waiting for the host'
-                            : 'Invite players to start...'}
+                        {starting
+                            ? 'Starting...'
+                            : canStart
+                              ? 'Waiting for the host'
+                              : 'Invite players to start...'}
                     </p>
                 )}
             </footer>

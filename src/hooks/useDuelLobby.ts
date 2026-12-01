@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
 import {
@@ -40,6 +40,8 @@ export function useDuelLobby(code: string) {
     const [connection, setConnection] = useState<DuelSocketStatus>('connecting')
     const [error, setError] = useState('')
     const [actionError, setActionError] = useState('')
+    const [starting, setStarting] = useState(false)
+    const startingRef = useRef(false)
     const myId = profile?.id ?? ''
 
     const openMatch = useCallback(
@@ -78,7 +80,10 @@ export function useDuelLobby(code: string) {
             }
             unsubscribe = subscribeDuelLobby(snapshot.id, myId, {
                 onLobby: setLobby,
-                onMatchStarted: (matchId) => openMatch(matchId, snapshot.code),
+                onMatchStarted: (matchId) => {
+                    setStarting(true)
+                    openMatch(matchId, snapshot.code)
+                },
                 onPresence: setOnlineIds,
                 onStatus,
             })
@@ -122,6 +127,7 @@ export function useDuelLobby(code: string) {
         reconnecting: connection === 'reconnecting',
         error,
         actionError,
+        starting,
         ready,
         changeConfig: (config: DuelConfig) => {
             if (!lobby) return
@@ -136,11 +142,15 @@ export function useDuelLobby(code: string) {
             return run(() => kickDuelMember(lobby.id, userId))
         },
         start: async () => {
-            if (!lobby) return
+            if (!lobby || startingRef.current) return
+            startingRef.current = true
+            setStarting(true)
             try {
                 const { match_id: matchId } = await startDuelLobby(lobby.id)
                 openMatch(matchId, lobby.code)
             } catch (err) {
+                startingRef.current = false
+                setStarting(false)
                 setError(duelErrorMessage(err))
             }
         },

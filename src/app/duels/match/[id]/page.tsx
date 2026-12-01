@@ -1,8 +1,9 @@
 'use client'
 
 import { useParams, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
+import DuelButton from '@/components/duels/DuelButton'
 import DuelGuessInput from '@/components/duels/DuelGuessInput'
 import DuelHud from '@/components/duels/DuelHud'
 import DuelResultModal from '@/components/duels/DuelResultModal'
@@ -13,6 +14,73 @@ import RoundResultOverlay from '@/components/duels/RoundResultOverlay'
 import { MAX_GUESSES, ROUND_SECONDS } from '@/lib/duels/constants'
 import { duelRematchKey } from '@/hooks/useDuelLobby'
 import { useDuelMatch } from '@/hooks/useDuelMatch'
+import type { DuelPlayer, DuelRoundResult } from '@/lib/duels/types'
+
+const HP_DELAY_MS = 1300
+
+function useDisplayedHp(teamHp: [number, number] | null, result: DuelRoundResult | null) {
+    const [shown, setShown] = useState<[number, number]>(teamHp ?? [0, 0])
+    const [hit, setHit] = useState<{ key: number; damage: number; team: 1 | 2 } | null>(null)
+    const seen = useRef<number | null>(null)
+    const hpRef = useRef(teamHp)
+    hpRef.current = teamHp
+    const hpKey = teamHp ? `${teamHp[0]}:${teamHp[1]}` : ''
+    const resultNo = result?.round_no ?? 0
+    const damage = result?.damage ?? 0
+    const damagedTeam = result?.damaged_team ?? null
+
+    useEffect(() => {
+        const nextHp = hpRef.current
+        if (!nextHp) return
+        if (seen.current === null) {
+            seen.current = resultNo
+            setShown(nextHp)
+            return
+        }
+        if (resultNo <= seen.current) {
+            setShown(nextHp)
+            return
+        }
+        if (damage <= 0 || damagedTeam == null) {
+            seen.current = resultNo
+            setShown(nextHp)
+            return
+        }
+        const timer = window.setTimeout(() => {
+            seen.current = resultNo
+            setShown(nextHp)
+            setHit({ key: resultNo, damage, team: damagedTeam })
+        }, HP_DELAY_MS)
+        return () => window.clearTimeout(timer)
+    }, [hpKey, resultNo, damage, damagedTeam])
+
+    return { shown, hit }
+}
+
+function WaitingForPlayers({ players }: { players: DuelPlayer[] }) {
+    const active = players.filter((player) => !player.left)
+    const ready = active.filter((player) => player.ready).length
+    return (
+        <div className='absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/60 p-4 text-center text-white'>
+            <p className='text-lg font-bold tracking-[0.14em] uppercase'>Waiting for players</p>
+            <p className='text-sm text-white/80'>
+                {ready}/{active.length} ready
+            </p>
+            <ul className='space-y-1.5'>
+                {active.map((player) => (
+                    <li key={player.user_id} className='flex items-center justify-center gap-2 text-sm'>
+                        <span
+                            className={`h-2 w-2 rounded-full ${player.ready ? 'bg-emerald-400' : 'bg-white/40'}`}
+                            aria-hidden
+                        />
+                        <span>{player.nickname}</span>
+                        <span className='sr-only'>{player.ready ? 'ready' : 'loading'}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    )
+}
 
 export default function DuelMatchPage() {
     const params = useParams()
@@ -24,6 +92,10 @@ export default function DuelMatchPage() {
     const [confirmLeave, setConfirmLeave] = useState(false)
     const [rematchCode, setRematchCode] = useState<string | null>(null)
     const selfId = profile?.id ?? ''
+    const displayed = useDisplayedHp(
+        match.state?.team_hp ?? null,
+        match.state?.last_result ?? null
+    )
 
     useEffect(() => {
         setRematchCode(window.sessionStorage.getItem(duelRematchKey(matchId)))
@@ -42,11 +114,11 @@ export default function DuelMatchPage() {
     const state = match.state
     if (match.error && !state) {
         return (
-            <main className='px-4 py-16 text-center'>
+            <main className='flex flex-col items-center px-4 py-16 text-center'>
                 <p>{match.error}</p>
-                <button type='button' className='mt-4 underline' onClick={() => router.push('/duels')}>
+                <DuelButton onClick={() => router.push('/duels')} className='mt-4'>
                     Back to Duels
-                </button>
+                </DuelButton>
             </main>
         )
     }
@@ -55,27 +127,30 @@ export default function DuelMatchPage() {
     }
 
     const round = state.current_round
-    const showOverlay = match.phase === 'intermission' && !!state.last_result
+    const showOverlay =
+        (match.phase === 'intermission' || match.phase === 'final_result') && !!state.last_result
     const showResult = match.phase === 'finished'
-    const solved =
-        !!selfId && !!round && round.correct_players.includes(selfId)
+    const solved = !!selfId && !!round && round.correct_players.includes(selfId)
     const idol = round?.idol
     const playing = match.phase === 'playing' || match.phase === 'resolving'
     const showCountdown = match.phase === 'countdown'
+    const showWaiting = match.phase === 'waiting'
+    const showLiveImage = !!idol && (playing || showCountdown)
+    const preloadNext = !!idol && (showWaiting || match.phase === 'intermission')
 
     return (
         <main className='relative mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 py-4'>
-            <button
-                type='button'
-                onClick={() => setConfirmLeave(true)}
-                className='absolute top-3 right-3 z-10 cursor-pointer text-xs underline'
-            >
-                Forfeit
-            </button>
+            {state.status === 'active' ? (
+                <div className='flex justify-end'>
+                    <DuelButton onClick={() => setConfirmLeave(true)} className='px-5 py-1.5 text-xs'>
+                        Forfeit
+                    </DuelButton>
+                </div>
+            ) : null}
             <DuelHud
                 players={state.players}
                 myTeam={state.my_team}
-                teamHp={state.team_hp}
+                teamHp={displayed.shown}
                 secondsLeft={playing ? match.secondsLeft : ROUND_SECONDS}
                 multiplier={round?.multiplier ?? 1}
                 roundNo={round?.round_no ?? state.last_result?.round_no ?? 1}
@@ -85,11 +160,12 @@ export default function DuelMatchPage() {
                 doneIds={round?.players_done ?? []}
                 pressured={match.pressured}
                 shakeTeam={showOverlay ? state.last_result?.damaged_team ?? null : null}
+                hit={displayed.hit}
                 toasts={guessToasts}
             />
             <div className='mx-auto flex w-full max-w-md flex-col gap-4'>
                 <div className='relative'>
-                    {idol && playing ? (
+                    {showLiveImage && idol ? (
                         <DuelRoundImage
                             idol={idol}
                             imageMode={state.config.image_mode}
@@ -100,31 +176,45 @@ export default function DuelMatchPage() {
                     ) : (
                         <div className='aspect-square w-full rounded-lg bg-zinc-800' />
                     )}
+                    {preloadNext && idol ? (
+                        <div className='pointer-events-none absolute h-px w-px overflow-hidden opacity-0' aria-hidden>
+                            <DuelRoundImage
+                                idol={idol}
+                                imageMode={state.config.image_mode}
+                                guessesUsed={0}
+                                maxGuesses={round?.max_guesses ?? MAX_GUESSES}
+                                revealed={false}
+                            />
+                        </div>
+                    ) : null}
+                    {showWaiting ? <WaitingForPlayers players={state.players} /> : null}
                     {showCountdown ? (
-                        <MatchCountdown secondsToStart={match.phase === 'countdown' ? match.secondsLeft : 0} />
+                        <MatchCountdown
+                            secondsToStart={match.secondsLeft}
+                            multiplier={round?.multiplier ?? 1}
+                        />
                     ) : null}
                     {showOverlay && state.last_result ? (
-                    <RoundResultOverlay
-                        result={state.last_result}
-                        players={state.players}
-                        myTeam={state.my_team}
-                        idol={match.overlayIdol}
-                        imageMode={state.config.image_mode}
-                    />
+                        <RoundResultOverlay
+                            result={state.last_result}
+                            players={state.players}
+                            myTeam={state.my_team}
+                            imageMode={state.config.image_mode}
+                        />
                     ) : null}
                     {showResult ? (
-                    <DuelResultModal
-                        winnerTeam={state.winner_team}
-                        myTeam={state.my_team}
-                        players={state.players}
-                        teamHp={state.team_hp}
-                        abandoned={state.status === 'abandoned'}
-                        onRematch={rematchCode ? () => router.push(`/duels/${rematchCode}`) : undefined}
-                        onHome={() => router.push('/duels')}
-                    />
+                        <DuelResultModal
+                            winnerTeam={state.winner_team}
+                            myTeam={state.my_team}
+                            players={state.players}
+                            teamHp={state.team_hp}
+                            abandoned={state.status === 'abandoned'}
+                            onRematch={rematchCode ? () => router.push(`/duels/${rematchCode}`) : undefined}
+                            onHome={() => router.push('/duels')}
+                        />
                     ) : null}
                 </div>
-                {round && !showResult ? (
+                {round && !showResult && match.phase !== 'final_result' ? (
                     <DuelGuessInput
                         onSubmit={async (guess) => {
                             const result = await match.submitGuess(guess)
@@ -146,23 +236,17 @@ export default function DuelMatchPage() {
                         <p className='font-medium'>Leave this duel?</p>
                         <p className='mt-1 text-sm text-zinc-500'>If your whole team leaves, the other team wins.</p>
                         <div className='mt-4 flex justify-center gap-2'>
-                            <button
-                                type='button'
-                                className='cursor-pointer rounded-full border px-3 py-1'
-                                onClick={() => setConfirmLeave(false)}
-                            >
+                            <DuelButton variant='ghost' onClick={() => setConfirmLeave(false)}>
                                 Stay
-                            </button>
-                            <button
-                                type='button'
-                                className='cursor-pointer rounded-full bg-red-500 px-3 py-1 text-white'
+                            </DuelButton>
+                            <DuelButton
                                 onClick={() => {
                                     setConfirmLeave(false)
                                     void match.forfeit()
                                 }}
                             >
                                 Forfeit
-                            </button>
+                            </DuelButton>
                         </div>
                     </div>
                 </div>

@@ -20,6 +20,7 @@ export default function DuelHud({
     doneIds,
     pressured,
     shakeTeam,
+    hit = null,
     toasts = {},
 }: {
     players: DuelPlayer[]
@@ -34,6 +35,7 @@ export default function DuelHud({
     doneIds: string[]
     pressured: boolean
     shakeTeam: 1 | 2 | null
+    hit?: { key: number; damage: number; team: 1 | 2 } | null
     toasts?: Record<string, GuessToast>
 }) {
     const mine = players.filter((player) => player.team === myTeam)
@@ -57,7 +59,13 @@ export default function DuelHud({
     return (
         <div className='grid grid-cols-[1fr_auto_1fr] items-start gap-3'>
             <div className='space-y-2'>
-                <HealthBar hp={myHp} side='left' shake={shakeTeam === myTeam} />
+                <HealthBar
+                    hp={myHp}
+                    side='left'
+                    shake={shakeTeam === myTeam}
+                    hitKey={hit?.team === myTeam ? hit.key : 0}
+                    damage={hit?.team === myTeam ? hit.damage : 0}
+                />
                 {badges(mine, 'left')}
             </div>
             <div className='flex flex-col items-center gap-1 px-2'>
@@ -69,7 +77,13 @@ export default function DuelHud({
                 ) : null}
             </div>
             <div className='space-y-2'>
-                <HealthBar hp={theirHp} side='right' shake={shakeTeam !== null && shakeTeam !== myTeam} />
+                <HealthBar
+                    hp={theirHp}
+                    side='right'
+                    shake={shakeTeam !== null && shakeTeam !== myTeam}
+                    hitKey={hit && hit.team !== myTeam ? hit.key : 0}
+                    damage={hit && hit.team !== myTeam ? hit.damage : 0}
+                />
                 <div className='flex flex-col items-end'>{badges(theirs, 'right')}</div>
             </div>
         </div>

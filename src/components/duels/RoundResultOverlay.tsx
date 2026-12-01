@@ -2,21 +2,20 @@
 
 import { motion, useReducedMotion } from 'motion/react'
 import DuelRoundImage from '@/components/duels/DuelRoundImage'
+import { formatMultiplier } from '@/components/duels/MultiplierBadge'
 import { MAX_GUESSES } from '@/lib/duels/constants'
-import type { DuelPlayer, DuelPublicIdol, DuelRoundResult } from '@/lib/duels/types'
+import type { DuelPlayer, DuelRoundResult } from '@/lib/duels/types'
 import type { ImageMode } from '@/utils/difficulty'
 
 export default function RoundResultOverlay({
     result,
     players,
     myTeam,
-    idol,
     imageMode,
 }: {
     result: DuelRoundResult
     players: DuelPlayer[]
     myTeam: 1 | 2
-    idol: DuelPublicIdol | null
     imageMode: ImageMode
 }) {
     const reduce = useReducedMotion()
@@ -29,10 +28,8 @@ export default function RoundResultOverlay({
     const left = best(myTeam)
     const right = best(myTeam === 1 ? 2 : 1)
     const damagedIsMine = result.damaged_team === myTeam
-    const multiplier =
-        result.team_scores[0] === result.team_scores[1] || result.damage === 0
-            ? 1
-            : result.damage / Math.abs(result.team_scores[0] - result.team_scores[1])
+    const multiplier = Number(result.multiplier) || 1
+    const idol = result.idol
 
     return (
         <motion.div
@@ -46,7 +43,7 @@ export default function RoundResultOverlay({
                 animate={reduce ? { opacity: 1 } : { y: 0, opacity: 1 }}
                 className='w-full max-w-sm rounded-md bg-white p-4 text-center dark:bg-zinc-900'
             >
-                {idol ? (
+                {idol?.img_bucket ? (
                     <DuelRoundImage
                         idol={idol}
                         imageMode={imageMode}
@@ -68,21 +65,30 @@ export default function RoundResultOverlay({
                 </div>
                 {result.damage > 0 && result.damaged_team ? (
                     <motion.p
-                        className='mt-3 text-xl font-bold text-red-500'
-                        initial={reduce ? { opacity: 0 } : { y: 0, x: 0, opacity: 1 }}
+                        className='mt-3 flex flex-wrap items-center justify-center gap-2 text-4xl font-black text-red-500'
+                        initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0, x: 0, y: 0 }}
                         animate={
                             reduce
-                                ? { opacity: 1 }
+                                ? { opacity: 1, x: 0, y: 0 }
                                 : {
-                                      y: -40,
-                                      x: damagedIsMine ? -80 : 80,
-                                      opacity: 0,
+                                      scale: 1,
+                                      opacity: [0, 1, 1, 0],
+                                      x: damagedIsMine ? -90 : 90,
+                                      y: -120,
                                   }
                         }
-                        transition={{ duration: 1.1, delay: 0.6 }}
+                        transition={
+                            reduce
+                                ? { duration: 0.15 }
+                                : { duration: 1.3, times: [0, 0.18, 0.55, 1] }
+                        }
                     >
-                        -{result.damage}
-                        {multiplier > 1 ? ` x${Number(multiplier.toFixed(1))}` : ''}
+                        <span>-{result.damage.toLocaleString()}</span>
+                        {multiplier > 1 ? (
+                            <span className='rounded-full bg-amber-300 px-2.5 py-1 text-2xl font-black text-amber-950'>
+                                {formatMultiplier(multiplier)}
+                            </span>
+                        ) : null}
                     </motion.p>
                 ) : (
                     <p className='mt-3 text-sm text-zinc-500'>No damage</p>

@@ -16,6 +16,7 @@ export interface DuelPlayer {
     nickname: string
     avatar_url: string | null
     left: boolean
+    ready?: boolean
 }
 
 export interface DuelLobby {
@@ -60,6 +61,8 @@ export interface DuelRoundResult {
     damage: number
     damaged_team: 1 | 2 | null
     team_hp: [number, number]
+    multiplier: number
+    idol: DuelPublicIdol | null
 }
 
 export interface DuelState {
@@ -132,6 +135,14 @@ export type DuelMatchEvent =
           server_now: string
       }
     | { type: 'player_left'; user_id: string }
+    | { type: 'player_ready'; user_id: string; server_now?: string }
+    | {
+          type: 'match_ready'
+          round_no: number
+          starts_at: string
+          deadline: string
+          server_now?: string
+      }
 
 export interface GuessFeedItem {
     id: string

@@ -80,6 +80,20 @@ export function subscribeDuelMatch(
                 handlers.onEvent({ type: 'match_finished', ...data } as DuelMatchEvent)
             } else if (event === 'player_left') {
                 handlers.onEvent({ type: 'player_left', ...data } as DuelMatchEvent)
+            } else if (event === 'player_ready') {
+                handlers.onEvent({
+                    type: 'player_ready',
+                    user_id: String(data.user_id ?? ''),
+                    server_now: typeof data.server_now === 'string' ? data.server_now : undefined,
+                })
+            } else if (event === 'match_ready') {
+                handlers.onEvent({
+                    type: 'match_ready',
+                    round_no: Number(data.round_no ?? 0),
+                    starts_at: String(data.starts_at ?? ''),
+                    deadline: String(data.deadline ?? ''),
+                    server_now: typeof data.server_now === 'string' ? data.server_now : undefined,
+                })
             }
         },
     })

@@ -87,6 +87,10 @@ export function forfeitDuel(matchId: string) {
     return rpc<DuelState>('forfeit_duel', { p_match: matchId })
 }
 
+export function markDuelReady(matchId: string) {
+    return rpc<DuelState>('mark_duel_ready', { p_match: matchId })
+}
+
 export function fetchDuelLeaderboard(limit = 50, minMatches = 10) {
     return rpc<{ rows: DuelLeaderboardRow[]; me: DuelLeaderboardMe | null }>(
         'get_duel_leaderboard',

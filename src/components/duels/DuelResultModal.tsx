@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import Confetti from 'react-confetti'
+import DuelButton from '@/components/duels/DuelButton'
 import type { DuelPlayer } from '@/lib/duels/types'
 
 export default function DuelResultModal({
@@ -71,22 +72,8 @@ export default function DuelResultModal({
                         .join(', ') || 'Your team'}
                 </p>
                 <div className='mt-5 flex justify-center gap-2'>
-                    {onRematch ? (
-                        <button
-                            type='button'
-                            onClick={onRematch}
-                            className='cursor-pointer rounded-full bg-pink-500 px-4 py-2 text-white'
-                        >
-                            Rematch
-                        </button>
-                    ) : null}
-                    <button
-                        type='button'
-                        onClick={onHome}
-                        className='cursor-pointer rounded-full border-2 border-gray-200 px-4 py-2 dark:border-zinc-700'
-                    >
-                        Home
-                    </button>
+                    {onRematch ? <DuelButton onClick={onRematch}>Rematch</DuelButton> : null}
+                    <DuelButton onClick={onHome}>Back to Duels</DuelButton>
                 </div>
             </motion.div>
         </div>

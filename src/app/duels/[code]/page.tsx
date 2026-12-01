@@ -1,8 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import DuelButton from '@/components/duels/DuelButton'
 import DuelLobby from '@/components/duels/DuelLobby'
 import { joinDuelLobby } from '@/lib/duels/api'
 import { duelErrorMessage } from '@/lib/duels/errors'
@@ -34,9 +34,9 @@ export default function DuelLobbyPage() {
         return (
             <main className='mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center px-4 text-center'>
                 <p>{joinError || lobby.error}</p>
-                <Link href='/duels' className='mt-4 underline'>
+                <DuelButton href='/duels' className='mt-4'>
                     Back to Duels
-                </Link>
+                </DuelButton>
             </main>
         )
     }
@@ -64,6 +64,7 @@ export default function DuelLobbyPage() {
                     onKick={(userId) => void lobby.kick(userId)}
                     onStart={() => void lobby.start()}
                     onLeave={() => void lobby.leave()}
+                    starting={lobby.starting}
             />
         </main>
     )
