@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import localFont from 'next/font/local'
+import SiteFooter from '@/components/layout/SiteFooter'
 
 const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
@@ -235,9 +236,8 @@ export default function PrivacyPolicyPage() {
                             in a challenge.
                         </p>
                         <p>
-                            <strong>Do we sell it or use it for ads? </strong>
-                            No. We do not sell personal information, and the
-                            game does not show ads.
+                            <strong>Do we sell personal information? </strong>
+                            No. We do not sell personal information.
                         </p>
                         <p>
                             <strong>How do you exercise your rights? </strong>
@@ -913,6 +913,8 @@ export default function PrivacyPolicyPage() {
                         </p>
                     </Section>
                 </div>
+
+                <SiteFooter className='mt-12 border-t border-gray-200 pt-6 dark:border-zinc-800' />
             </div>
         </main>
     )

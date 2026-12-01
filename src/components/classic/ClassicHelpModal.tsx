@@ -44,6 +44,26 @@ function NationalityFlags({ value, matched, matchedClass }: { value: string; mat
     )
 }
 
+function PositionsHelp({ value, matched, matchedClass }: { value: string; matched?: string[]; matchedClass: string }) {
+    const hits = new Set((matched ?? []).map((part) => part.trim().toLowerCase()))
+    const parts = value.split(',').map((part) => part.trim()).filter(Boolean)
+    return (
+        <span className='flex flex-col items-center gap-1'>
+            {parts.map((part) => {
+                const correct = hits.has(part.toLowerCase())
+                return (
+                    <span
+                        key={part}
+                        className={correct ? `rounded-md px-1.5 py-0.5 text-white ${matchedClass}` : 'opacity-40'}
+                    >
+                        {part}
+                    </span>
+                )
+            })}
+        </span>
+    )
+}
+
 function Tile({
     label,
     value,
@@ -82,6 +102,10 @@ function Tile({
             {label === 'Nationality' ? (
                 <span className='relative z-10 mt-1'>
                     <NationalityFlags value={value} matched={matched} matchedClass={palette.matched} />
+                </span>
+            ) : label === 'Positions' && tone === 'partial' ? (
+                <span className='relative z-10 mt-1 text-sm leading-tight font-bold'>
+                    <PositionsHelp value={value} matched={matched} matchedClass={palette.matched} />
                 </span>
             ) : (
                 <span className='relative z-10 mt-1 text-sm leading-tight font-bold'>{value}</span>
@@ -181,10 +205,11 @@ const ATTRIBUTES: Array<{
     },
     {
         name: 'Gender',
-        text: 'A check when the idol has the same gender.',
+        text: 'A check when the idol has the same gender. Co-ed groups show Mixed.',
         tiles: [
             { label: 'Gender', value: 'Female', tone: 'correct' },
             { label: 'Gender', value: 'Male', tone: 'wrong' },
+            { label: 'Gender', value: 'Mixed', tone: 'wrong' },
         ],
     },
     {
@@ -216,10 +241,10 @@ const ATTRIBUTES: Array<{
     },
     {
         name: 'Positions',
-        text: 'A check when the idol has the same positions. A half-mark when at least one position is shared.',
+        text: 'A check when the idol has the same positions. A half-mark when at least one position is shared, including Vocalist inside Lead Vocalist. A matching position stays bright.',
         tiles: [
             { label: 'Positions', value: 'Vocalist', tone: 'correct' },
-            { label: 'Positions', value: 'Rapper', tone: 'partial' },
+            { label: 'Positions', value: 'Vocalist, Rapper', tone: 'partial', matched: ['Vocalist'] },
             { label: 'Positions', value: 'Dancer', tone: 'wrong' },
         ],
     },
@@ -309,7 +334,7 @@ export default function ClassicHelpModal({
                                     Each guess reveals the idol&apos;s attributes, and the tiles show how close you are.
                                 </p>
                                 <p className='mt-2 text-sm leading-relaxed text-gray-600 dark:text-zinc-300'>
-                                    In the daily, Give up appears after your 3rd guess. It reveals the answer and ends the round.
+                                    In the daily, Give up appears after your 3rd guess. It reveals the answer and ends the round. In infinite, Reveal sits above the grid. It shows the answer and resets your streak. A correct guess keeps the streak and updates your average guesses.
                                 </p>
                             </div>
 

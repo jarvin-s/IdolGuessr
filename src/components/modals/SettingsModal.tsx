@@ -113,9 +113,15 @@ const proximaNovaBold = localFont({
 interface SettingsModalProps {
     isOpen: boolean
     onClose: () => void
+    gameMode?: 'daily' | 'unlimited' | 'hangul' | 'classic'
 }
 
-export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
+export default function SettingsModal({
+    isOpen,
+    onClose,
+    gameMode,
+}: SettingsModalProps) {
+    const classic = gameMode === 'classic'
     const [inputMode, setInputMode] = useInputMode()
     const { colorblind, setColorblind, attributeIcons, setAttributeIcons } =
         useColorblind()
@@ -168,10 +174,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                             </p>
                             <NewBadge />
                             <SettingInfo label='About colorblind colors'>
-                                Replaces green, yellow and red attribute colors
-                                with blue, orange and gray. If these are still
-                                hard to see, consider enabling &quot;Attribute
-                                icons&quot; below.
+                                {classic
+                                    ? 'Replaces green, yellow and red attribute colors with blue, orange and gray. If these are still hard to see, consider enabling "Attribute icons" below.'
+                                    : 'Replaces green, yellow and red attribute colors with blue, orange and gray.'}
                             </SettingInfo>
                         </div>
                         <SettingSwitch
@@ -180,6 +185,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                             onToggle={() => setColorblind(!colorblind)}
                         />
                     </div>
+                    {classic ? (
                     <div className='mt-4 flex items-center justify-between gap-4'>
                         <div className='flex min-w-0 items-center gap-2'>
                             <p className='text-sm font-semibold text-black md:text-lg dark:text-zinc-100'>
@@ -198,8 +204,10 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                             onToggle={() => setAttributeIcons(!attributeIcons)}
                         />
                     </div>
+                    ) : null}
                 </div>
 
+                {classic ? null : (
                 <div className='mt-6 border-t border-gray-200 pt-4 dark:border-zinc-700'>
                     <div className='flex items-center justify-between gap-4'>
                         <div className='flex items-center gap-2'>
@@ -225,6 +233,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         />
                     </div>
                 </div>
+                )}
             </div>
         </div>
     )

@@ -213,6 +213,7 @@ export default function GameHeader({
             <SettingsModal
                 isOpen={showSettings}
                 onClose={() => setShowSettings(false)}
+                gameMode={gameMode}
             />
 
             {showModeToggle && (

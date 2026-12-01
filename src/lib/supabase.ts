@@ -11,7 +11,7 @@ import {
     rememberBrowserSession,
     withBackupAccessToken,
 } from '@/lib/browserSession'
-import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
+import { imageCdnUrl, supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
 import { randomId } from '@/utils/randomId'
 import {
     loadCurrentDaily,
@@ -298,6 +298,14 @@ async function fetchUnseen<T extends { img_bucket?: string }>(
     return second.data ?? []
 }
 
+export function matchesVisualGroupFilter(
+    category: string | null | undefined,
+    filter: string | null | undefined
+) {
+    if (!filter || filter === 'both') return true
+    return category === filter || category === 'mixed-group'
+}
+
 export async function getMultipleRandomHangulImages(
     count: number,
     groupFilter?: 'boy-group' | 'girl-group' | null,
@@ -363,7 +371,7 @@ export async function getMultipleRandomUnlimitedImages(
     if (!data) return []
     const rows = withoutAnswer(data).filter((img) => {
         if (!img.group_category || !img.base64_group) return false
-        if (!bind && groupFilter && img.group_category !== groupFilter)
+        if (!bind && !matchesVisualGroupFilter(img.group_category, groupFilter))
             return false
         return true
     })
@@ -638,7 +646,41 @@ export async function adminClearAnnouncement(): Promise<void> {
     if (error) throw error
 }
 
-function publicImageUrl(objectPath: string): string {
+function dailyCdnKey(
+    groupType: string,
+    imgBucket: string,
+    fileName: string
+): string {
+    const match = /^(\d{2})(\d{2})(\d{2})$/.exec(imgBucket)
+    if (!match) return `daily/${groupType}/${imgBucket}/${fileName}`
+    const day = Number(match[1])
+    const month = Number(match[2])
+    const year = 2000 + Number(match[3])
+    const date = new Date(Date.UTC(year, month - 1, day))
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return `daily/${groupType}/${imgBucket}/${fileName}`
+    }
+    const monthText = String(month).padStart(2, '0')
+    const dayText = String(day).padStart(2, '0')
+    return `daily/${groupType}/${year}/${monthText}/${dayText}/${fileName}`
+}
+
+function publicImageUrl(objectPath: string, cdnKey?: string): string {
+    const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
+    const onTest = vercelEnv
+        ? vercelEnv !== 'production'
+        : process.env.NODE_ENV !== 'production'
+    if (onTest) {
+        const cdn = imageCdnUrl()
+        if (cdn) {
+            const key = cdnKey ?? objectPath.replace(/^images\//, '')
+            return `${cdn}/${key}`
+        }
+    }
     const normalizedUrl = supabaseUrl().replace(/\/+$/, '')
     return `${normalizedUrl}/storage/v1/object/public/${objectPath}`
 }
@@ -675,7 +717,8 @@ export function getImageUrl(
     }
 
     return publicImageUrl(
-        `images/${mode}/${groupType}/${imgBucket}/${fileName}`
+        `images/daily/${groupType}/${imgBucket}/${fileName}`,
+        dailyCdnKey(groupType, imgBucket, fileName)
     )
 }
 
