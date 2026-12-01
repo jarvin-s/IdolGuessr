@@ -13,6 +13,7 @@ export default function IdolSearchInput({
     success = false,
     keepGuess = false,
     lockedName = '',
+    onOpen,
     onPick,
 }: {
     pool: ClassicCandidate[]
@@ -22,6 +23,7 @@ export default function IdolSearchInput({
     success?: boolean
     keepGuess?: boolean
     lockedName?: string
+    onOpen?: () => void
     onPick: (idol: ClassicCandidate) => void
 }) {
     const [query, setQuery] = useState('')
@@ -246,8 +248,10 @@ export default function IdolSearchInput({
                         setKeyboardPick(false)
                         setQuery(event.target.value)
                         setOpen(true)
+                        onOpen?.()
                     }}
                     onFocus={() => {
+                        onOpen?.()
                         if (skipOpen.current) {
                             skipOpen.current = false
                             return

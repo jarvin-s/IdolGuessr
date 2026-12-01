@@ -18,7 +18,9 @@ import FeedbackModal from '@/components/modals/FeedbackModal'
 import ClassicHelpModal from '@/components/classic/ClassicHelpModal'
 import InfoModal from '@/components/modals/InfoModal'
 import {
+    classicPoolVersion,
     getClassicPool,
+    syncClassicPool,
     giveUpClassic,
     loadClassicDaily,
     startClassicRound,
@@ -161,19 +163,33 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             setLoading(true)
             setError('')
             try {
-                const idols = await getClassicPool()
-                if (cancel) return
-                setPool(idols)
                 if (mode === 'daily') {
-                    const daily = await loadClassicDaily()
+                    const [idols, daily] = await Promise.all([
+                        getClassicPool(),
+                        loadClassicDaily(),
+                    ])
                     if (cancel) return
+                    let list =
+                        daily.poolVersion &&
+                        classicPoolVersion(idols) !== daily.poolVersion
+                            ? await getClassicPool(daily.poolVersion)
+                            : idols
+                    if (cancel) return
+                    const fresh = await syncClassicPool(true)
+                    if (cancel) return
+                    if (fresh) list = fresh
+                    setPool(list)
                     setEndAt(daily.endAt)
                     setServerOffset(
                         new Date(daily.serverNow).getTime() - Date.now()
                     )
                     setWinCount(daily.winCount)
-                } else if (!getClassicGame('infinite')?.status) {
-                    setFilterOpen(true)
+                } else {
+                    const fresh = await syncClassicPool(true)
+                    const idols = fresh ?? (await getClassicPool())
+                    if (cancel) return
+                    setPool(idols)
+                    if (!getClassicGame('infinite')?.status) setFilterOpen(true)
                 }
             } catch (err) {
                 if (!cancel) setError(friendly(err))
@@ -186,6 +202,24 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             cancel = true
         }
     }, [mode])
+
+    const syncPool = useCallback((force = false) => {
+        void syncClassicPool(force).then((idols) => {
+            if (idols) setPool(idols)
+        })
+    }, [])
+
+    useEffect(() => {
+        const refresh = () => {
+            if (document.visibilityState === 'visible') syncPool(true)
+        }
+        document.addEventListener('visibilitychange', refresh)
+        window.addEventListener('focus', refresh)
+        return () => {
+            document.removeEventListener('visibilitychange', refresh)
+            window.removeEventListener('focus', refresh)
+        }
+    }, [syncPool])
 
     useEffect(() => {
         if (mode !== 'daily' || !endAt) return
@@ -207,7 +241,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             return
         rolled.current = true
         void loadClassicDaily()
-            .then((daily) => {
+            .then(async (daily) => {
                 const offset = new Date(daily.serverNow).getTime() - Date.now()
                 setEndAt(daily.endAt)
                 setServerOffset(offset)
@@ -215,6 +249,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                 setResultOpen(true)
                 rolled.current =
                     new Date(daily.endAt).getTime() - (Date.now() + offset) <= 0
+                setPool(await getClassicPool(daily.poolVersion || undefined))
             })
             .catch((err) => setError(friendly(err)))
     }, [mode, remaining])
@@ -305,7 +340,8 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         setBusy(true)
         setError('')
         try {
-            await startClassicRound(group)
+            const round = await startClassicRound(group)
+            setPool(await getClassicPool(round.poolVersion || undefined))
             setNewestId(null)
             setEndedStreak(null)
             setConfirmGiveUp(false)
@@ -414,6 +450,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             lockedName={
                                 finished ? (game?.answer?.name ?? '') : ''
                             }
+                            onOpen={() => syncPool()}
                             onPick={(idol) => void pick(idol)}
                         />
                     )}
