@@ -66,12 +66,25 @@ export interface ClassicDaily {
     endAt: string
     serverNow: string
     winCount: number
+    poolVersion: string
     game: ClassicGame
 }
 
 const COLUMNS = ['group', 'gender', 'gen', 'agency', 'nationality', 'positions', 'birth_year', 'height'] as const
 
 let poolPromise: Promise<ClassicCandidate[]> | null = null
+let poolVersion: string | null = null
+let poolGeneration = 0
+let poolSync: Promise<ClassicCandidate[] | null> | null = null
+let poolSyncedAt = 0
+
+export function classicPoolVersion(pool: ClassicCandidate[]) {
+    let maxId = 0
+    for (const idol of pool) {
+        if (idol.id > maxId) maxId = idol.id
+    }
+    return `${pool.length}:${maxId}`
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -185,31 +198,67 @@ export function idolPortrait(idol: {
     )
 }
 
-export function getClassicPool(): Promise<ClassicCandidate[]> {
-    if (!poolPromise) {
-        poolPromise = (async () => {
-            const { data, error } = await supabase.rpc('get_classic_pool')
-            if (error) throw new Error(error.message)
-            return ((data ?? []) as Array<Record<string, unknown>>).flatMap((row): ClassicCandidate[] => {
-                const id = typeof row.id === 'number' ? row.id : Number(row.id)
-                if (!Number.isFinite(id) || typeof row.name !== 'string') return []
-                return [
-                    {
-                        id,
-                        name: row.name,
-                        groupName: typeof row.group_name === 'string' ? row.group_name : '',
-                        groupCategory: typeof row.group_category === 'string' ? row.group_category : '',
-                        base64Group: typeof row.base64_group === 'string' ? row.base64_group : '',
-                        imgBucket: typeof row.img_bucket === 'string' ? row.img_bucket : '',
-                    },
-                ]
-            })
-        })().catch((error: unknown) => {
-            poolPromise = null
-            throw error
+function fetchClassicPool() {
+    const generation = ++poolGeneration
+    const run = (async () => {
+        const { data, error } = await supabase.rpc('get_classic_pool')
+        if (error) throw new Error(error.message)
+        const idols = ((data ?? []) as Array<Record<string, unknown>>).flatMap((row): ClassicCandidate[] => {
+            const id = typeof row.id === 'number' ? row.id : Number(row.id)
+            if (!Number.isFinite(id) || typeof row.name !== 'string') return []
+            return [
+                {
+                    id,
+                    name: row.name,
+                    groupName: typeof row.group_name === 'string' ? row.group_name : '',
+                    groupCategory: typeof row.group_category === 'string' ? row.group_category : '',
+                    base64Group: typeof row.base64_group === 'string' ? row.base64_group : '',
+                    imgBucket: typeof row.img_bucket === 'string' ? row.img_bucket : '',
+                },
+            ]
         })
+        if (generation === poolGeneration) poolVersion = classicPoolVersion(idols)
+        return idols
+    })().catch((error: unknown) => {
+        if (generation === poolGeneration) {
+            poolPromise = null
+            poolVersion = null
+        }
+        throw error
+    })
+    poolPromise = run
+    return run
+}
+
+export async function getClassicPool(expectedVersion?: string): Promise<ClassicCandidate[]> {
+    if (expectedVersion && poolVersion !== null && expectedVersion !== poolVersion) {
+        poolPromise = null
+        poolVersion = null
     }
-    return poolPromise
+    const idols = await (poolPromise ?? fetchClassicPool())
+    if (!expectedVersion || classicPoolVersion(idols) === expectedVersion) return idols
+    poolPromise = null
+    poolVersion = null
+    return fetchClassicPool()
+}
+
+export function syncClassicPool(force = false): Promise<ClassicCandidate[] | null> {
+    if (poolSync) return poolSync
+    if (!force && Date.now() - poolSyncedAt < 1000) return Promise.resolve(null)
+    poolSync = (async () => {
+        try {
+            const { data, error } = await supabase.rpc('classic_pool_version')
+            if (error || typeof data !== 'string' || data.length === 0) return null
+            if (data === poolVersion) return null
+            return await getClassicPool(data)
+        } catch {
+            return null
+        }
+    })().finally(() => {
+        poolSync = null
+        poolSyncedAt = Date.now()
+    })
+    return poolSync
 }
 
 export async function loadClassicDaily(): Promise<ClassicDaily> {
@@ -223,6 +272,7 @@ export async function loadClassicDaily(): Promise<ClassicDaily> {
         endAt: typeof data.end_at === 'string' ? data.end_at : '',
         serverNow: typeof data.server_now === 'string' ? data.server_now : new Date().toISOString(),
         winCount: Number.isFinite(winCount) ? winCount : 0,
+        poolVersion: typeof data.pool_version === 'string' ? data.pool_version : '',
         game: getClassicGame('daily') ?? {
             guesses: [],
             status: 'in_progress',
@@ -237,7 +287,10 @@ export async function startClassicRound(group: ClassicGroup = 'both') {
     const { data, error } = await supabase.rpc('start_classic_round', { p_group: group })
     if (error || !isRecord(data)) throw new Error(error?.message ?? 'Could not start a round')
     remember('infinite', data, { groupFilter: group, dailyId: null })
-    return getClassicGame('infinite')
+    return {
+        game: getClassicGame('infinite'),
+        poolVersion: typeof data.pool_version === 'string' ? data.pool_version : '',
+    }
 }
 
 export async function submitClassic(mode: ClassicMode, guessId: number) {
