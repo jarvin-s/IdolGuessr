@@ -79,27 +79,24 @@ export default function DuelLobby({
         const filled = lobby.members.filter((member) => member.team === team)
         return (
             <div
-                className='flex flex-col items-center'
+                className='flex w-full max-w-xs flex-col items-center rounded-3xl bg-gray-100 px-5 py-6 dark:bg-zinc-900'
                 role='list'
                 aria-label={`Team ${team}`}
             >
-                <p className='mb-5 text-[11px] font-bold tracking-[0.22em] text-gray-400 uppercase dark:text-zinc-500'>
+                <p className='mb-4 text-[11px] font-bold tracking-[0.22em] text-gray-400 uppercase dark:text-zinc-500'>
                     Team {team}
                 </p>
-                <div className='flex w-full flex-wrap items-end justify-center gap-x-4 gap-y-6'>
+                <div className='flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-3'>
                     {filled.length === 0 ? (
-                        <Pad team={team} empty>
-                            <span className='sr-only'>
-                                Waiting for a player
-                            </span>
-                        </Pad>
+                        <p className='text-sm text-gray-400 dark:text-zinc-500'>
+                            Waiting
+                        </p>
                     ) : (
                         filled.map((member) => (
                             <PlayerSeat
                                 key={member.user_id}
                                 member={member}
                                 team={team}
-                                mine={member.user_id === myId}
                                 host={member.user_id === lobby.host_id}
                                 online={onlineIds.includes(member.user_id)}
                                 canManage={isHost && member.user_id !== myId}
@@ -194,9 +191,9 @@ export default function DuelLobby({
             </header>
 
             <div className='relative flex flex-1 items-center py-8 sm:py-6'>
-                <div className='relative grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-1 sm:gap-6'>
+                <div className='relative grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 sm:gap-6'>
                     {seats(1)}
-                    <div className='z-10 flex flex-col items-center pb-8'>
+                    <div className='z-10 flex flex-col items-center'>
                         <motion.p
                             initial={
                                 reduce
@@ -223,9 +220,9 @@ export default function DuelLobby({
                                 onClick={() =>
                                     onMove(myId, me.team === 1 ? 2 : 1)
                                 }
-                                className='mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1.5 text-[10px] font-bold tracking-[0.12em] whitespace-nowrap text-black uppercase transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:mt-4 sm:px-3 sm:text-[11px] sm:tracking-[0.14em] dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                                className='mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-xs font-bold tracking-[0.14em] whitespace-nowrap text-black uppercase transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:text-sm dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
                             >
-                                <SwapIcon />
+                                <SwapIcon className='h-4 w-4' />
                                 Swap team
                             </button>
                         ) : null}
@@ -276,7 +273,6 @@ export default function DuelLobby({
 function PlayerSeat({
     member,
     team,
-    mine,
     host,
     online,
     canManage,
@@ -286,7 +282,6 @@ function PlayerSeat({
 }: {
     member: DuelPlayer
     team: 1 | 2
-    mine: boolean
     host: boolean
     online: boolean
     canManage: boolean
@@ -302,83 +297,43 @@ function PlayerSeat({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0.15 : 0.28 }}
         >
-            <Pad team={team} mine={mine} hostBadge={host}>
-                <span className='flex max-w-full items-center justify-center gap-1'>
-                    <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
-                        title={online ? 'Online' : 'Offline'}
-                    />
-                    <span className='truncate text-sm font-bold text-black sm:text-base dark:text-zinc-100'>
-                        {member.nickname}
-                    </span>
-                    {canManage ? (
-                        <>
-                            <button
-                                type='button'
-                                onClick={onMove}
-                                aria-label={`Move ${member.nickname} to team ${team === 1 ? 2 : 1}`}
-                                className='flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-black dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white'
-                            >
-                                <SwapIcon />
-                            </button>
-                            <button
-                                type='button'
-                                onClick={onKick}
-                                aria-label={`Kick ${member.nickname}`}
-                                className='flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-white/10'
-                            >
-                                <KickIcon />
-                            </button>
-                        </>
-                    ) : null}
+            <span className='flex max-w-full items-center justify-center gap-2'>
+                <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
+                    title={online ? 'Online' : 'Offline'}
+                />
+                <span className='sr-only'>{online ? 'Online' : 'Offline'}</span>
+                <span className='truncate text-lg font-bold text-black sm:text-xl dark:text-zinc-100'>
+                    {member.nickname}
                 </span>
-            </Pad>
-        </motion.div>
-    )
-}
-
-function Pad({
-    team,
-    empty = false,
-    mine = false,
-    hostBadge = false,
-    children,
-}: {
-    team: 1 | 2
-    empty?: boolean
-    mine?: boolean
-    hostBadge?: boolean
-    children?: React.ReactNode
-}) {
-    const glow = team === 1 ? 'bg-pink-500/55' : 'bg-pink-600/50'
-
-    return (
-        <div className='flex w-24 shrink-0 flex-col items-center sm:w-40'>
-            <div className='relative h-16 w-full'>
-                <div
-                    className={`absolute inset-x-0 bottom-1 h-7 rounded-[50%] blur-md ${glow} ${empty ? 'opacity-45' : ''}`}
-                />
-                <div
-                    className={`absolute inset-x-0 bottom-0 h-12 rounded-[50%] border-2 border-dashed shadow-[inset_0_7px_10px_rgba(255,255,255,0.28),inset_0_-8px_12px_rgba(80,0,40,0.35)] ${
-                        empty
-                            ? 'border-pink-200/40 bg-[radial-gradient(ellipse_at_center,#be185d_0%,#9d174d_70%)]'
-                            : mine
-                              ? 'border-white/80 bg-[radial-gradient(ellipse_at_center,#f9a8d4_0%,#ec4899_58%,#be185d_100%)]'
-                              : 'border-white/50 bg-[radial-gradient(ellipse_at_center,#f472b6_0%,#db2777_58%,#9d174d_100%)]'
-                    }`}
-                />
-                <div className='absolute inset-x-[22%] bottom-7 h-3 rounded-[50%] bg-white/25' />
-                {hostBadge ? (
-                    <span className='absolute bottom-0 left-1/2 z-10 inline-flex -translate-x-1/2 translate-y-1/2 items-center gap-1 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-bold tracking-wide text-zinc-950'>
+                {host ? (
+                    <span className='inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-bold tracking-wide text-zinc-950'>
                         <CrownIcon />
                         HOST
                     </span>
                 ) : null}
-            </div>
-            <div className='mt-4 flex min-h-8 w-full items-center justify-center px-1 text-center'>
-                {children}
-            </div>
-        </div>
+                {canManage ? (
+                    <>
+                        <button
+                            type='button'
+                            onClick={onMove}
+                            aria-label={`Move ${member.nickname} to team ${team === 1 ? 2 : 1}`}
+                            className='flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-black dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white'
+                        >
+                            <SwapIcon className='h-5 w-5' />
+                        </button>
+                        <button
+                            type='button'
+                            onClick={onKick}
+                            aria-label={`Kick ${member.nickname}`}
+                            className='flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-white/10'
+                        >
+                            <KickIcon className='h-5 w-5' />
+                        </button>
+                    </>
+                ) : null}
+            </span>
+        </motion.div>
     )
 }
 
@@ -471,10 +426,10 @@ function ExitIcon() {
     )
 }
 
-function SwapIcon() {
+function SwapIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
     return (
         <svg
-            className='h-3.5 w-3.5'
+            className={className}
             viewBox='0 0 24 24'
             fill='none'
             stroke='currentColor'
@@ -490,10 +445,10 @@ function SwapIcon() {
     )
 }
 
-function KickIcon() {
+function KickIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
     return (
         <svg
-            className='h-3.5 w-3.5'
+            className={className}
             viewBox='0 0 24 24'
             fill='none'
             stroke='currentColor'

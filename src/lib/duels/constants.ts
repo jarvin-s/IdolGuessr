@@ -1,9 +1,9 @@
-export const START_HP = 6000
+export const START_HP = 5000
 export const ROUND_SECONDS = 30
 export const COUNTDOWN_SECONDS = 3
 export const INTERMISSION_SECONDS = 5
 export const PRESSURE_SECONDS = 10
-export const MAX_SCORE = 5000
+export const MAX_SCORE = 1000
 export const MIN_CORRECT_SCORE = 500
 export const MAX_GUESSES = 6
 export const MAX_ROUNDS = 15

@@ -16,45 +16,50 @@ import { duelRematchKey } from '@/hooks/useDuelLobby'
 import { useDuelMatch } from '@/hooks/useDuelMatch'
 import type { DuelPlayer, DuelRoundResult } from '@/lib/duels/types'
 
-const HP_DELAY_MS = 1300
+const HP_FALLBACK_MS = 3200
 
 function useDisplayedHp(teamHp: [number, number] | null, result: DuelRoundResult | null) {
     const [shown, setShown] = useState<[number, number]>(teamHp ?? [0, 0])
-    const [hit, setHit] = useState<{ key: number; damage: number; team: 1 | 2 } | null>(null)
+    const [hitting, setHitting] = useState(false)
     const seen = useRef<number | null>(null)
+    const appliedRound = useRef<number | null>(null)
     const hpRef = useRef(teamHp)
     hpRef.current = teamHp
-    const hpKey = teamHp ? `${teamHp[0]}:${teamHp[1]}` : ''
     const resultNo = result?.round_no ?? 0
     const damage = result?.damage ?? 0
-    const damagedTeam = result?.damaged_team ?? null
+    const resultNoRef = useRef(resultNo)
+    const damageRef = useRef(damage)
+    resultNoRef.current = resultNo
+    damageRef.current = damage
+    const hpKey = teamHp ? `${teamHp[0]}:${teamHp[1]}` : ''
+
+    const apply = useRef(() => {})
+    apply.current = () => {
+        const nextHp = hpRef.current
+        const round = resultNoRef.current
+        if (!nextHp || appliedRound.current === round) return
+        appliedRound.current = round
+        seen.current = round
+        setShown(nextHp)
+        if (damageRef.current <= 0) return
+        setHitting(true)
+        window.setTimeout(() => setHitting(false), 600)
+    }
 
     useEffect(() => {
         const nextHp = hpRef.current
         if (!nextHp) return
-        if (seen.current === null) {
+        if (seen.current === null || resultNo <= seen.current || damage <= 0) {
             seen.current = resultNo
+            appliedRound.current = resultNo
             setShown(nextHp)
             return
         }
-        if (resultNo <= seen.current) {
-            setShown(nextHp)
-            return
-        }
-        if (damage <= 0 || damagedTeam == null) {
-            seen.current = resultNo
-            setShown(nextHp)
-            return
-        }
-        const timer = window.setTimeout(() => {
-            seen.current = resultNo
-            setShown(nextHp)
-            setHit({ key: resultNo, damage, team: damagedTeam })
-        }, HP_DELAY_MS)
+        const timer = window.setTimeout(() => apply.current(), HP_FALLBACK_MS)
         return () => window.clearTimeout(timer)
-    }, [hpKey, resultNo, damage, damagedTeam])
+    }, [hpKey, resultNo, damage])
 
-    return { shown, hit }
+    return { shown, hitting, apply: () => apply.current() }
 }
 
 function WaitingForPlayers({ players }: { players: DuelPlayer[] }) {
@@ -159,8 +164,7 @@ export default function DuelMatchPage() {
                 correctIds={round?.correct_players ?? []}
                 doneIds={round?.players_done ?? []}
                 pressured={match.pressured}
-                shakeTeam={showOverlay ? state.last_result?.damaged_team ?? null : null}
-                hit={displayed.hit}
+                shakeTeam={displayed.hitting ? state.last_result?.damaged_team ?? null : null}
                 toasts={guessToasts}
             />
             <div className='mx-auto flex w-full max-w-md flex-col gap-4'>
@@ -200,6 +204,7 @@ export default function DuelMatchPage() {
                             players={state.players}
                             myTeam={state.my_team}
                             imageMode={state.config.image_mode}
+                            onDamageApplied={displayed.apply}
                         />
                     ) : null}
                     {showResult ? (
