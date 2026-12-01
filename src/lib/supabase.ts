@@ -670,16 +670,10 @@ function dailyCdnKey(
 }
 
 function publicImageUrl(objectPath: string, cdnKey?: string): string {
-    const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
-    const onTest = vercelEnv
-        ? vercelEnv !== 'production'
-        : process.env.NODE_ENV !== 'production'
-    if (onTest) {
-        const cdn = imageCdnUrl()
-        if (cdn) {
-            const key = cdnKey ?? objectPath.replace(/^images\//, '')
-            return `${cdn}/${key}`
-        }
+    const cdn = imageCdnUrl()
+    if (cdn) {
+        const key = cdnKey ?? objectPath.replace(/^images\//, '')
+        return `${cdn}/${key}`
     }
     const normalizedUrl = supabaseUrl().replace(/\/+$/, '')
     return `${normalizedUrl}/storage/v1/object/public/${objectPath}`
