@@ -13,6 +13,7 @@ import {
     type ImageMode,
     type InfiniteDifficulty,
 } from '@/utils/difficulty'
+import VisualGroupField from '@/components/filters/VisualGroupField'
 import {
     DEFAULT_INFINITE_GEN_FILTER,
     INFINITE_GEN_OPTIONS,
@@ -69,6 +70,7 @@ export default function FilterModal({
     const [difficultyDropdownOpen, setDifficultyDropdownOpen] = useState(false)
     const [imageModeDropdownOpen, setImageModeDropdownOpen] = useState(false)
     const [showZoomedNotice, setShowZoomedNotice] = useState(false)
+    const [specificGroups, setSpecificGroups] = useState(false)
 
     const groupDropdownRef = useRef<HTMLDivElement>(null)
     const genDropdownRef = useRef<HTMLDivElement>(null)
@@ -147,6 +149,12 @@ export default function FilterModal({
         return () =>
             document.removeEventListener('mousedown', handleClickOutside)
     }, [])
+
+    useEffect(() => {
+        if (!specificGroups) return
+        setGroupDropdownOpen(false)
+        setGenDropdownOpen(false)
+    }, [specificGroups])
 
     if (!isOpen) return null
 
@@ -338,21 +346,40 @@ export default function FilterModal({
                     </div>
                 </div>
 
+                <VisualGroupField
+                    category={selectedGroupFilter}
+                    onChange={(groups) => setSpecificGroups(groups.length > 0)}
+                />
+                {specificGroups && (
+                    <p
+                        id='filter-group-lock-note'
+                        className='-mt-2 mb-4 text-xs text-gray-500 dark:text-zinc-400'
+                    >
+                        Select All groups to enable group type and generation.
+                    </p>
+                )}
+
                 {/* Group Type Dropdown */}
                 <div className='mb-4'>
-                    <label className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
+                    <label
+                        className={`mb-1 block text-sm font-medium ${specificGroups ? 'text-gray-400 dark:text-zinc-500' : 'text-gray-700 dark:text-zinc-300'}`}
+                    >
                         Group Type
                     </label>
                     <div ref={groupDropdownRef} className='relative'>
                         <button
                             type='button'
+                            disabled={specificGroups}
+                            aria-describedby={
+                                specificGroups ? 'filter-group-lock-note' : undefined
+                            }
                             onClick={() => {
                                 setGroupDropdownOpen(!groupDropdownOpen)
                                 setGenDropdownOpen(false)
                                 setDifficultyDropdownOpen(false)
                                 setImageModeDropdownOpen(false)
                             }}
-                            className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-left font-medium transition-all hover:border-gray-300 dark:hover:border-zinc-500'
+                            className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
                         >
                             <span>{getGroupDisplayText()}</span>
                             <ChevronDownIcon
@@ -385,19 +412,25 @@ export default function FilterModal({
 
                 {/* Gen Multi-Select Dropdown */}
                 <div className='mb-6'>
-                    <label className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
+                    <label
+                        className={`mb-1 block text-sm font-medium ${specificGroups ? 'text-gray-400 dark:text-zinc-500' : 'text-gray-700 dark:text-zinc-300'}`}
+                    >
                         Generation
                     </label>
                     <div ref={genDropdownRef} className='relative'>
                         <button
                             type='button'
+                            disabled={specificGroups}
+                            aria-describedby={
+                                specificGroups ? 'filter-group-lock-note' : undefined
+                            }
                             onClick={() => {
                                 setGenDropdownOpen(!genDropdownOpen)
                                 setGroupDropdownOpen(false)
                                 setDifficultyDropdownOpen(false)
                                 setImageModeDropdownOpen(false)
                             }}
-                            className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-left font-medium transition-all hover:border-gray-300 dark:hover:border-zinc-500'
+                            className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
                         >
                             <span>{getGenDisplayText()}</span>
                             <ChevronDownIcon

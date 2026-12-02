@@ -18,6 +18,7 @@ import {
     startHangulRound,
     startInfiniteRound,
 } from '@/lib/game/actions'
+import { loadVisualGroups } from '@/utils/visualGroups'
 
 let cookieHealStarted = false
 
@@ -345,7 +346,9 @@ export async function getMultipleRandomUnlimitedImages(
     genFilter?: number[],
     options?: { difficulty?: string; imageMode?: string; bind?: boolean }
 ): Promise<DailyImage[]> {
-    const isFilteringByGen = isActiveInfiniteGenFilter(genFilter)
+    const selectedGroups = loadVisualGroups()
+    const specificGroups = selectedGroups.length > 0
+    const isFilteringByGen = !specificGroups && isActiveInfiniteGenFilter(genFilter)
     const bind = options?.bind ?? false
     const data = await fetchUnseen<DailyImage>(
         getSeenIdols(),
@@ -355,8 +358,9 @@ export async function getMultipleRandomUnlimitedImages(
             const result = await startInfiniteRound({
                 difficulty: options?.difficulty || 'normal',
                 imageMode: options?.imageMode || 'pixelated',
-                group: groupFilter ?? null,
+                group: specificGroups ? null : (groupFilter ?? null),
                 gens: isFilteringByGen ? (genFilter ?? null) : null,
+                groups: specificGroups ? selectedGroups : null,
                 count,
                 exclude,
                 bind,
@@ -371,7 +375,11 @@ export async function getMultipleRandomUnlimitedImages(
     if (!data) return []
     const rows = withoutAnswer(data).filter((img) => {
         if (!img.group_category || !img.base64_group) return false
-        if (!bind && !matchesVisualGroupFilter(img.group_category, groupFilter))
+        if (
+            !bind &&
+            !specificGroups &&
+            !matchesVisualGroupFilter(img.group_category, groupFilter)
+        )
             return false
         return true
     })
