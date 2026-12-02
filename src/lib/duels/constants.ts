@@ -1,5 +1,5 @@
 export const MATCHMAKING_ENABLED = false
-export const START_HP = 5000
+export const START_HP = 6000
 export const ROUND_SECONDS = 30
 export const COUNTDOWN_SECONDS = 3
 export const INTERMISSION_SECONDS = 5

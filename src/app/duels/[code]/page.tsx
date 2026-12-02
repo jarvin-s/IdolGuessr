@@ -60,7 +60,7 @@ export default function DuelLobbyPage() {
                     canStart={lobby.canStart}
                     error={lobby.actionError}
                     onChangeConfig={(config) => void lobby.changeConfig(config)}
-                    onMove={(userId, team) => void lobby.move(userId, team)}
+                    onMove={(userId, team) => lobby.move(userId, team)}
                     onKick={(userId) => void lobby.kick(userId)}
                     onStart={() => void lobby.start()}
                     onLeave={() => void lobby.leave()}

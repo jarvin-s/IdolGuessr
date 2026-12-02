@@ -117,7 +117,7 @@ export default function DuelResultModal({
                 <div className='mt-5 flex flex-col gap-3'>
                     {onRematch ? (
                         <button type='button' onClick={onRematch} className={primaryButton}>
-                            Rematch
+                            Back to lobby
                         </button>
                     ) : null}
                     <button type='button' onClick={onHome} className={onRematch ? secondaryButton : primaryButton}>

@@ -79,20 +79,22 @@ export default function PlayerBadge({
             )}
             <span className='min-w-0'>
                 <span className='block truncate text-xs font-medium sm:text-sm'>{player.nickname}</span>
-                <AnimatePresence mode='wait'>
-                    {toast ? (
-                        <motion.span
-                            key={toast.id}
-                            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: reduce ? 0.15 : 0.2 }}
-                            className='block truncate text-[10px] font-medium text-zinc-600 sm:text-xs dark:text-zinc-200'
-                        >
-                            {guessCaption(player.nickname, toast.text)}
-                        </motion.span>
-                    ) : null}
-                </AnimatePresence>
+                <span className='block h-3.5 overflow-hidden sm:h-4'>
+                    <AnimatePresence mode='wait'>
+                        {toast ? (
+                            <motion.span
+                                key={toast.id}
+                                initial={reduce ? { opacity: 0 } : { opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: reduce ? 0.15 : 0.2 }}
+                                className='block truncate text-[10px] font-medium text-zinc-600 sm:text-xs dark:text-zinc-200'
+                            >
+                                {guessCaption(player.nickname, toast.text)}
+                            </motion.span>
+                        ) : null}
+                    </AnimatePresence>
+                </span>
             </span>
             {mark}
         </motion.div>

@@ -110,7 +110,7 @@ export default function DuelRoundImage({
                 <motion.div
                     key={`${idol.id}-zoom`}
                     className='absolute inset-0'
-                    initial={{ opacity: 0 }}
+                    initial={{ opacity: 0, scale }}
                     animate={{ opacity: 1, scale }}
                     transition={reduce ? { duration: 0.15 } : { duration: 0.35 }}
                     style={{ transformOrigin: origin }}

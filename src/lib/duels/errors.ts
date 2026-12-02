@@ -1,6 +1,7 @@
 const MESSAGES: Record<string, string> = {
     not_authenticated: 'Still signing you in. Try again in a moment.',
     not_host: 'Only the host can do that.',
+    swap_cooldown: 'You can swap teams again in a few seconds.',
     lobby_full: 'That lobby is full.',
     lobby_not_found: 'No open lobby uses that code.',
     wrong_team_sizes: 'Each team needs at least one player.',

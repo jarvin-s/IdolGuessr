@@ -111,8 +111,10 @@ export function useDuelLobby(code: string) {
         try {
             setLobby(await action())
             setActionError('')
+            return true
         } catch (err) {
             setActionError(duelErrorMessage(err))
+            return false
         }
     }, [])
 

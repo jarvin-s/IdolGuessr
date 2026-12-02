@@ -38,7 +38,7 @@ export default function DuelLobby({
     canStart: boolean
     error?: string
     onChangeConfig: (config: DuelConfig) => void
-    onMove: (userId: string, team: 1 | 2) => void
+    onMove: (userId: string, team: 1 | 2) => void | Promise<boolean | void>
     onKick: (userId: string) => void
     onStart: () => void
     onLeave: () => void
@@ -48,11 +48,19 @@ export default function DuelLobby({
     const [copied, setCopied] = useState(false)
     const [copiedCode, setCopiedCode] = useState(false)
     const [settingsOpen, setSettingsOpen] = useState(false)
+    const [swapUntil, setSwapUntil] = useState(0)
+    const [now, setNow] = useState(() => Date.now())
     const [joinLabel, setJoinLabel] = useState('idolguessr.fun/join')
 
     useEffect(() => {
         setJoinLabel(`${window.location.host}/join`)
     }, [])
+
+    useEffect(() => {
+        if (swapUntil <= Date.now()) return
+        const timer = window.setInterval(() => setNow(Date.now()), 250)
+        return () => window.clearInterval(timer)
+    }, [swapUntil])
 
     useEffect(() => {
         if (!copied) return
@@ -244,16 +252,24 @@ export default function DuelLobby({
                         >
                             VS
                         </motion.p>
-                        {isHost && me ? (
+                        {me ? (
                             <button
                                 type='button'
-                                onClick={() =>
-                                    onMove(myId, me.team === 1 ? 2 : 1)
-                                }
-                                className='relative mt-4 flex h-11 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-pink-500 px-10 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:mt-5 sm:w-auto sm:px-12 dark:text-pink-400'
+                                disabled={Math.max(0, swapUntil - now) > 0}
+                                onClick={() => {
+                                    if (Math.max(0, swapUntil - now) > 0) return
+                                    void Promise.resolve(
+                                        onMove(myId, me.team === 1 ? 2 : 1)
+                                    ).then((ok) => {
+                                        if (ok !== false) setSwapUntil(Date.now() + 5000)
+                                    })
+                                }}
+                                className='relative mt-4 flex h-11 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-pink-500 px-10 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 disabled:cursor-not-allowed disabled:opacity-40 sm:mt-5 sm:w-auto sm:px-12 dark:text-pink-400'
                             >
                                 <SwapIcon className='h-4 w-4' />
-                                Swap team
+                                {Math.max(0, swapUntil - now) > 0
+                                    ? `Swap team (${Math.ceil((swapUntil - now) / 1000)}s)`
+                                    : 'Swap team'}
                             </button>
                         ) : null}
                     </div>
