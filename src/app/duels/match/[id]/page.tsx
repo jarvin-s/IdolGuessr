@@ -3,7 +3,6 @@
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
-import DuelButton from '@/components/duels/DuelButton'
 import DuelGuessInput from '@/components/duels/DuelGuessInput'
 import DuelHud from '@/components/duels/DuelHud'
 import DuelResultModal from '@/components/duels/DuelResultModal'
@@ -121,9 +120,9 @@ export default function DuelMatchPage() {
         return (
             <main className='flex flex-col items-center px-4 py-16 text-center'>
                 <p>{match.error}</p>
-                <DuelButton onClick={() => router.push('/duels')} className='mt-4'>
+                <button type='button' onClick={() => router.push('/duels')} className={`${primaryButton} mt-4`}>
                     Back to Duels
-                </DuelButton>
+                </button>
             </main>
         )
     }
@@ -147,9 +146,9 @@ export default function DuelMatchPage() {
         <main className='relative mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 py-4'>
             {state.status === 'active' ? (
                 <div className='flex justify-end'>
-                    <DuelButton onClick={() => setConfirmLeave(true)} className='px-5 py-1.5 text-xs'>
+                    <button type='button' onClick={() => setConfirmLeave(true)} className={primaryButton}>
                         Forfeit
-                    </DuelButton>
+                    </button>
                 </div>
             ) : null}
             <DuelHud
@@ -242,17 +241,19 @@ export default function DuelMatchPage() {
                         <p className='font-medium'>Leave this duel?</p>
                         <p className='mt-1 text-sm text-zinc-500'>If your whole team leaves, the other team wins.</p>
                         <div className='mt-4 flex justify-center gap-2'>
-                            <DuelButton variant='ghost' onClick={() => setConfirmLeave(false)}>
+                            <button type='button' onClick={() => setConfirmLeave(false)} className={secondaryButton}>
                                 Stay
-                            </DuelButton>
-                            <DuelButton
+                            </button>
+                            <button
+                                type='button'
                                 onClick={() => {
                                     setConfirmLeave(false)
                                     void match.forfeit()
                                 }}
+                                className={primaryButton}
                             >
                                 Forfeit
-                            </DuelButton>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -260,3 +261,8 @@ export default function DuelMatchPage() {
         </main>
     )
 }
+
+const primaryButton =
+    'cursor-pointer rounded-full bg-pink-500 px-5 py-1.5 font-semibold text-white transition-colors hover:bg-pink-600'
+const secondaryButton =
+    'cursor-pointer rounded-full border-2 border-pink-500 px-5 py-1.5 font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 dark:text-pink-400'

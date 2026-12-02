@@ -51,7 +51,7 @@ function SettingPill({
     onClick?: () => void
 }) {
     const chip = (
-        <span className='flex max-w-56 items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-sm font-bold tracking-wide text-black uppercase transition-colors group-hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:group-hover:bg-zinc-700'>
+        <span className='flex max-w-56 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-bold tracking-wide text-black uppercase transition-colors group-hover:bg-gray-50 dark:bg-zinc-800 dark:text-zinc-100 dark:group-hover:bg-zinc-700'>
             {icon}
             <span className='relative block min-w-0 overflow-hidden'>
                 <AnimatePresence mode='popLayout' initial={false}>

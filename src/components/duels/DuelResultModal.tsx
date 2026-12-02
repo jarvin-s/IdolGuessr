@@ -3,7 +3,6 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import Confetti from 'react-confetti'
-import DuelButton from '@/components/duels/DuelButton'
 import type { DuelPlayer } from '@/lib/duels/types'
 
 export default function DuelResultModal({
@@ -63,7 +62,7 @@ export default function DuelResultModal({
                         : title}
                 </h2>
                 <p className='mt-3 text-sm text-zinc-500'>
-                    Final HP {teamHp[0].toLocaleString()} – {teamHp[1].toLocaleString()}
+                    Final HP {teamHp[0].toLocaleString()} - {teamHp[1].toLocaleString()}
                 </p>
                 <p className='mt-1 text-sm'>
                     {players
@@ -71,11 +70,22 @@ export default function DuelResultModal({
                         .map((player) => player.nickname)
                         .join(', ') || 'Your team'}
                 </p>
-                <div className='mt-5 flex justify-center gap-2'>
-                    {onRematch ? <DuelButton onClick={onRematch}>Rematch</DuelButton> : null}
-                    <DuelButton onClick={onHome}>Back to Duels</DuelButton>
+                <div className='mt-5 flex flex-col gap-3'>
+                    {onRematch ? (
+                        <button type='button' onClick={onRematch} className={primaryButton}>
+                            Rematch
+                        </button>
+                    ) : null}
+                    <button type='button' onClick={onHome} className={onRematch ? secondaryButton : primaryButton}>
+                        Back to Duels
+                    </button>
                 </div>
             </motion.div>
         </div>
     )
 }
+
+const primaryButton =
+    'w-full cursor-pointer rounded-full bg-pink-500 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-600'
+const secondaryButton =
+    'w-full cursor-pointer rounded-full border-2 border-pink-500 px-4 py-1.5 font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 dark:text-pink-400'

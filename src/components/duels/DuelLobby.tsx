@@ -79,7 +79,9 @@ export default function DuelLobby({
         const filled = lobby.members.filter((member) => member.team === team)
         return (
             <div
-                className='flex w-full max-w-xs flex-col items-center rounded-3xl bg-gray-100 px-5 py-6 dark:bg-zinc-900'
+                className={`flex w-full max-w-xs flex-col items-center rounded-3xl bg-gray-100 px-5 py-6 dark:bg-zinc-900 ${
+                    team === 1 ? 'justify-self-start' : 'justify-self-end'
+                }`}
                 role='list'
                 aria-label={`Team ${team}`}
             >
@@ -120,9 +122,9 @@ export default function DuelLobby({
             transition={{ duration: reduce ? 0.15 : 0.35 }}
             className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pt-5 pb-8 sm:px-8 sm:pt-7'
         >
-            <header>
-                <div className='flex items-start justify-between gap-3'>
-                    <div className='min-w-0 flex-1'>
+            <header className='flex items-start gap-3'>
+                <div className='min-w-0 rounded-md bg-gray-100 px-4 py-4 sm:px-5 dark:bg-zinc-900'>
+                    <div className='min-w-0'>
                         <p className='truncate text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
                             {partyTitle}
                         </p>
@@ -151,7 +153,7 @@ export default function DuelLobby({
                                     {lobby.code.split('').map((char, index) => (
                                         <span
                                             key={`${char}-${index}`}
-                                            className='flex h-8 w-7 items-center justify-center rounded-md bg-gray-100 text-[15px] font-bold text-black dark:bg-zinc-800 dark:text-zinc-100'
+                                            className='flex h-8 w-7 items-center justify-center rounded-md bg-white text-[15px] font-bold text-black dark:bg-zinc-800 dark:text-zinc-100'
                                         >
                                             {char}
                                         </span>
@@ -160,40 +162,40 @@ export default function DuelLobby({
                             </div>
                         </div>
                     </div>
-                    <div className='flex shrink-0 gap-2'>
-                        {isHost ? (
-                            <RoundButton
-                                label='Lobby settings'
-                                accent
-                                onClick={() => setSettingsOpen(true)}
-                            >
-                                <SlidersIcon />
-                            </RoundButton>
-                        ) : null}
-                        <RoundButton label='Leave lobby' onClick={onLeave}>
-                            <ExitIcon />
-                        </RoundButton>
+                    <div className='mt-5 flex flex-wrap items-end gap-3'>
+                        <DuelLobbySummary
+                            config={lobby.config}
+                            isHost={isHost}
+                            playerCount={lobby.members.length}
+                            onOpen={() => setSettingsOpen(true)}
+                        />
                     </div>
+                    {reconnecting ? (
+                        <p className='mt-3 text-xs font-semibold text-amber-600 dark:text-amber-300'>
+                            Reconnecting...
+                        </p>
+                    ) : null}
                 </div>
-                <div className='mt-5 flex flex-wrap items-end gap-3'>
-                    <DuelLobbySummary
-                        config={lobby.config}
-                        isHost={isHost}
-                        playerCount={lobby.members.length}
-                        onOpen={() => setSettingsOpen(true)}
-                    />
+                <div className='flex shrink-0 gap-2'>
+                    {isHost ? (
+                        <RoundButton
+                            label='Lobby settings'
+                            accent
+                            onClick={() => setSettingsOpen(true)}
+                        >
+                            <SlidersIcon />
+                        </RoundButton>
+                    ) : null}
+                    <RoundButton label='Leave lobby' onClick={onLeave}>
+                        <ExitIcon />
+                    </RoundButton>
                 </div>
-                {reconnecting ? (
-                    <p className='mt-3 text-xs font-semibold text-amber-600 dark:text-amber-300'>
-                        Reconnecting...
-                    </p>
-                ) : null}
             </header>
 
             <div className='relative flex flex-1 items-center py-8 sm:py-6'>
                 <div className='relative grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 sm:gap-6'>
                     {seats(1)}
-                    <div className='z-10 flex flex-col items-center'>
+                    <div className='z-10 flex w-max flex-col items-center justify-self-center text-center'>
                         <motion.p
                             initial={
                                 reduce
@@ -210,7 +212,7 @@ export default function DuelLobby({
                                           damping: 18,
                                       }
                             }
-                            className='text-6xl leading-none font-black text-black italic sm:text-8xl dark:text-zinc-100'
+                            className='w-full text-center text-6xl leading-none font-black text-black italic sm:text-8xl dark:text-zinc-100'
                         >
                             VS
                         </motion.p>
@@ -220,9 +222,9 @@ export default function DuelLobby({
                                 onClick={() =>
                                     onMove(myId, me.team === 1 ? 2 : 1)
                                 }
-                                className='mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-gray-100 px-4 py-2.5 text-xs font-bold tracking-[0.14em] whitespace-nowrap text-black uppercase transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:text-sm dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                                className='relative mt-4 inline-flex cursor-pointer items-center justify-center rounded-full bg-gray-100 px-10 py-2.5 text-xs font-bold tracking-[0.14em] whitespace-nowrap text-black uppercase transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:text-sm dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
                             >
-                                <SwapIcon className='h-4 w-4' />
+                                <SwapIcon className='absolute left-3 h-4 w-4' />
                                 Swap team
                             </button>
                         ) : null}
