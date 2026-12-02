@@ -22,7 +22,7 @@ export default function MatchCountdown({
                     animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
                     exit={reduce ? { opacity: 0 } : { scale: 0.5, opacity: 0 }}
                     transition={{ duration: 0.25 }}
-                    className='text-8xl font-bold text-white drop-shadow-lg'
+                    className='text-6xl font-bold text-white drop-shadow-lg sm:text-8xl'
                     style={{ color: '#ffffff' }}
                 >
                     {label}

@@ -55,16 +55,16 @@ function DuelsHub() {
     }
 
     return (
-        <main className='mx-auto min-h-screen max-w-lg px-4 py-8'>
-            <div className='mb-6 grid grid-cols-[1fr_auto_1fr] items-center gap-2'>
-                <Link href='/' className={`${navButton} justify-self-start`}>
+        <main className='mx-auto min-h-dvh max-w-lg px-3 py-4 sm:px-4 sm:py-8'>
+            <div className='mb-6 flex items-center justify-between gap-2'>
+                <Link href='/' className={navButton}>
                     <BackIcon />
                     Back
                 </Link>
-                <h1 className='text-xl font-bold uppercase'>Duels</h1>
-                <Link href='/leaderboard?tab=duels' className={`${navButton} justify-self-end`}>
+                <h1 className='text-lg font-bold uppercase sm:text-xl'>Duels</h1>
+                <Link href='/leaderboard?tab=duels' className={navButton} aria-label='Leaderboard'>
                     <LeaderboardIcon />
-                    Leaderboard
+                    <span className='hidden sm:inline'>Leaderboard</span>
                 </Link>
             </div>
             {queue.searching && queue.config ? (
@@ -116,7 +116,7 @@ function DuelsHub() {
 }
 
 const navButton =
-    'inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900'
+    'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 px-2.5 py-1.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 sm:px-3 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900'
 
 function BackIcon() {
     return (

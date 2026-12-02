@@ -171,7 +171,7 @@ export default function RoundResultOverlay({
 
     return (
         <motion.div
-            className='absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4'
+            className='absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/55 p-2 sm:p-4'
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -179,18 +179,20 @@ export default function RoundResultOverlay({
             <motion.div
                 initial={reduce ? { opacity: 0 } : { y: 16, opacity: 0 }}
                 animate={reduce ? { opacity: 1 } : { y: 0, opacity: 1 }}
-                className='w-full max-w-sm rounded-md bg-white p-4 text-center dark:bg-zinc-900'
+                className='w-full max-w-sm rounded-md bg-white p-3 text-center sm:p-4 dark:bg-zinc-900'
             >
                 {idol?.img_bucket ? (
-                    <DuelRoundImage
-                        idol={idol}
-                        imageMode={imageMode}
-                        guessesUsed={0}
-                        maxGuesses={MAX_GUESSES}
-                        revealed
-                    />
+                    <div className='mx-auto w-full max-w-36 sm:max-w-48'>
+                        <DuelRoundImage
+                            idol={idol}
+                            imageMode={imageMode}
+                            guessesUsed={0}
+                            maxGuesses={MAX_GUESSES}
+                            revealed
+                        />
+                    </div>
                 ) : null}
-                <p className='mt-3 text-2xl font-bold tracking-wide uppercase'>{result.answer}</p>
+                <p className='mt-3 text-xl font-bold tracking-wide break-words uppercase sm:text-2xl'>{result.answer}</p>
                 <div className='mt-3 grid grid-cols-2 gap-3'>
                     <div>
                         <motion.span
@@ -200,7 +202,7 @@ export default function RoundResultOverlay({
                         >
                             {leftText}
                         </motion.span>
-                        <span className='text-sm'>{left.name}</span>
+                        <span className='block truncate text-xs sm:text-sm'>{left.name}</span>
                     </div>
                     <div>
                         <motion.span
@@ -210,7 +212,7 @@ export default function RoundResultOverlay({
                         >
                             {rightText}
                         </motion.span>
-                        <span className='text-sm'>{right.name}</span>
+                        <span className='block truncate text-xs sm:text-sm'>{right.name}</span>
                     </div>
                 </div>
                 {result.damage <= 0 || !damagedSide ? (

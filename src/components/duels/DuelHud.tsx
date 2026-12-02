@@ -57,7 +57,7 @@ export default function DuelHud({
         ))
 
     return (
-        <div className='grid grid-cols-[1fr_auto_1fr] items-start gap-3'>
+        <div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-3'>
             <div className='space-y-2'>
                 <HealthBar
                     hp={myHp}
@@ -68,7 +68,7 @@ export default function DuelHud({
                 />
                 {badges(mine, 'left')}
             </div>
-            <div className='flex flex-col items-center gap-1 px-2'>
+            <div className='flex flex-col items-center gap-1 px-1 sm:px-2'>
                 <p className='text-[10px] font-bold tracking-wide text-zinc-500 uppercase'>Round {roundNo}</p>
                 <RoundTimer secondsLeft={secondsLeft} pressured={pressured} />
                 <MultiplierBadge multiplier={multiplier} />

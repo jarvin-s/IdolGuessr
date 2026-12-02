@@ -27,7 +27,7 @@ export default function PlayerBadge({
     return (
         <motion.div
             layout
-            className={`flex min-w-0 items-center gap-2 ${align === 'right' ? 'flex-row-reverse' : ''}`}
+            className={`flex min-w-0 items-center gap-1.5 sm:gap-2 ${align === 'right' ? 'flex-row-reverse text-right' : ''}`}
             animate={{ opacity: dim ? 0.4 : 1 }}
             transition={reduce ? { duration: 0.15 } : undefined}
         >
@@ -37,28 +37,30 @@ export default function PlayerBadge({
                     alt=''
                     width={36}
                     height={36}
-                    className='h-9 w-9 rounded-full object-cover'
+                    className='h-7 w-7 shrink-0 rounded-full object-cover sm:h-9 sm:w-9'
                 />
             ) : (
-                <span className='flex h-9 w-9 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold dark:bg-zinc-700'>
+                <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold sm:h-9 sm:w-9 sm:text-xs dark:bg-zinc-700'>
                     {initials}
                 </span>
             )}
-            <span className='min-w-0 shrink truncate text-sm font-medium'>{player.nickname}</span>
-            <AnimatePresence mode='wait'>
-                {toast ? (
-                    <motion.span
-                        key={toast.id}
-                        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: reduce ? 0.15 : 0.2 }}
-                        className='min-w-0 shrink truncate text-xs font-medium text-zinc-600 dark:text-zinc-200'
-                    >
-                        {guessCaption(player.nickname, toast.text)}
-                    </motion.span>
-                ) : null}
-            </AnimatePresence>
+            <span className='min-w-0'>
+                <span className='block truncate text-xs font-medium sm:text-sm'>{player.nickname}</span>
+                <AnimatePresence mode='wait'>
+                    {toast ? (
+                        <motion.span
+                            key={toast.id}
+                            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: reduce ? 0.15 : 0.2 }}
+                            className='block truncate text-[10px] font-medium text-zinc-600 sm:text-xs dark:text-zinc-200'
+                        >
+                            {guessCaption(player.nickname, toast.text)}
+                        </motion.span>
+                    ) : null}
+                </AnimatePresence>
+            </span>
             {correct ? (
                 <motion.span
                     initial={reduce ? { opacity: 0 } : { scale: 0, opacity: 0 }}

@@ -34,7 +34,9 @@ export function DuelLobbySummary({
                 <SettingPill key={label} label={label} value={value} onClick={isHost ? onOpen : undefined} />
             ))}
             <SettingPill label='Players' value={String(playerCount)} icon={<PersonIcon />} />
-            {isHost ? null : <p className='w-full text-xs text-gray-400 dark:text-zinc-500'>Set by the host</p>}
+            {isHost ? null : (
+                <p className='col-span-2 w-full text-xs text-gray-400 dark:text-zinc-500'>Set by the host</p>
+            )}
         </>
     )
 }
@@ -51,7 +53,7 @@ function SettingPill({
     onClick?: () => void
 }) {
     const chip = (
-        <span className='flex max-w-56 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-bold tracking-wide text-black uppercase transition-colors group-hover:bg-gray-50 dark:bg-zinc-800 dark:text-zinc-100 dark:group-hover:bg-zinc-700'>
+        <span className='flex max-w-full items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold tracking-wide text-black uppercase transition-colors group-hover:bg-gray-50 sm:px-3 sm:text-sm dark:bg-zinc-800 dark:text-zinc-100 dark:group-hover:bg-zinc-700'>
             {icon}
             <span className='relative block min-w-0 overflow-hidden'>
                 <AnimatePresence mode='popLayout' initial={false}>
@@ -130,7 +132,7 @@ export default function DuelLobbySettingsModal({
                             animate={{ scale: 1, y: 0 }}
                             exit={{ scale: 0.96, y: 8 }}
                             transition={{ duration: 0.15 }}
-                            className='relative w-full max-w-lg rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
+                            className='relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 text-center shadow-xl sm:p-6 dark:bg-zinc-900'
                             role='dialog'
                             aria-modal='true'
                             aria-labelledby='duel-lobby-settings-title'

@@ -35,7 +35,7 @@ export default function DuelResultModal({
     const letters = title.split('')
 
     return (
-        <div className='absolute inset-0 z-40 flex items-center justify-center bg-black/60 p-4'>
+        <div className='absolute inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-4'>
             {victory && size.width > 0 ? (
                 <div className='pointer-events-none fixed inset-0 z-60'>
                     <Confetti width={size.width} height={size.height} recycle={false} numberOfPieces={220} />
@@ -45,9 +45,9 @@ export default function DuelResultModal({
                 initial={reduce ? { opacity: 0 } : { scale: 0.85, opacity: 0 }}
                 animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
                 transition={reduce ? { duration: 0.15 } : { type: 'spring', stiffness: 180, damping: 18 }}
-                className='w-full max-w-sm rounded-md bg-white p-6 text-center dark:bg-zinc-900'
+                className='w-full max-w-sm rounded-md bg-white p-4 text-center sm:p-6 dark:bg-zinc-900'
             >
-                <h2 className='text-4xl font-bold uppercase'>
+                <h2 className='text-3xl font-bold uppercase sm:text-4xl'>
                     {victory && !reduce
                         ? letters.map((letter, index) => (
                               <motion.span

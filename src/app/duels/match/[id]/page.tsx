@@ -143,10 +143,10 @@ export default function DuelMatchPage() {
     const preloadNext = !!idol && (showWaiting || match.phase === 'intermission')
 
     return (
-        <main className='relative mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 py-4'>
+        <main className='relative mx-auto flex min-h-dvh max-w-3xl flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4'>
             {state.status === 'active' ? (
                 <div className='flex justify-end'>
-                    <button type='button' onClick={() => setConfirmLeave(true)} className={primaryButton}>
+                    <button type='button' onClick={() => setConfirmLeave(true)} className={`${primaryButton} px-4 py-1 text-sm`}>
                         Forfeit
                     </button>
                 </div>
@@ -166,8 +166,8 @@ export default function DuelMatchPage() {
                 shakeTeam={displayed.hitting ? state.last_result?.damaged_team ?? null : null}
                 toasts={guessToasts}
             />
-            <div className='mx-auto flex w-full max-w-md flex-col gap-4'>
-                <div className='relative'>
+            <div className='mx-auto flex w-full max-w-md min-w-0 flex-1 flex-col gap-3 sm:gap-4'>
+                <div className='relative mx-auto aspect-square w-full max-w-[min(100%,calc(100svh-16rem))]'>
                     {showLiveImage && idol ? (
                         <DuelRoundImage
                             idol={idol}

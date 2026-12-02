@@ -32,7 +32,7 @@ export default function RoundTimer({
                       : { scale: pulse && urgent ? [1, 1.08, 1] : 1 }
             }
             transition={{ duration: 0.35 }}
-            className={`text-center text-3xl font-bold tabular-nums ${urgent ? 'text-red-500' : ''}`}
+            className={`text-center text-2xl font-bold tabular-nums sm:text-3xl ${urgent ? 'text-red-500' : ''}`}
         >
             {label}
         </motion.div>

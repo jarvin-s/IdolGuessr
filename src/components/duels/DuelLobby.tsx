@@ -79,8 +79,8 @@ export default function DuelLobby({
         const filled = lobby.members.filter((member) => member.team === team)
         return (
             <div
-                className={`flex w-full max-w-xs flex-col items-center rounded-3xl bg-gray-100 px-5 py-6 dark:bg-zinc-900 ${
-                    team === 1 ? 'justify-self-start' : 'justify-self-end'
+                className={`flex w-full flex-col items-center rounded-2xl bg-gray-100 px-4 py-4 sm:max-w-xs sm:rounded-3xl sm:px-5 sm:py-6 dark:bg-zinc-900 ${
+                    team === 1 ? 'sm:justify-self-start' : 'sm:justify-self-end'
                 }`}
                 role='list'
                 aria-label={`Team ${team}`}
@@ -120,10 +120,10 @@ export default function DuelLobby({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: reduce ? 0.15 : 0.35 }}
-            className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pt-5 pb-8 sm:px-8 sm:pt-7'
+            className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-3 pt-3 pb-6 sm:px-8 sm:pt-7 sm:pb-8'
         >
-            <header className='flex items-start gap-3'>
-                <div className='min-w-0 rounded-md bg-gray-100 px-4 py-4 sm:px-5 dark:bg-zinc-900'>
+            <header className='flex w-full flex-col gap-3 sm:flex-row sm:items-start'>
+                <div className='order-2 min-w-0 flex-1 rounded-md bg-gray-100 px-3 py-3 sm:order-1 sm:px-5 sm:py-4 dark:bg-zinc-900'>
                     <div className='min-w-0'>
                         <p className='truncate text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
                             {partyTitle}
@@ -138,14 +138,14 @@ export default function DuelLobby({
                                         ? 'Invite link copied'
                                         : 'Copy invite link'
                                 }
-                                className='flex max-w-full cursor-pointer items-center gap-2 text-left text-black transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 dark:text-zinc-100'
+                                className='flex min-w-0 max-w-full cursor-pointer items-center gap-2 text-left text-black transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 dark:text-zinc-100'
                             >
                                 <LinkIcon />
-                                <span className='truncate text-lg font-bold tracking-tight sm:text-2xl'>
+                                <span className='truncate text-base font-bold tracking-tight sm:text-2xl'>
                                     {copied ? 'Copied' : joinLabel}
                                 </span>
                             </button>
-                            <div className='flex items-center gap-2'>
+                            <div className='flex min-w-0 items-center gap-2'>
                                 <span className='text-[10px] font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
                                     Party code
                                 </span>
@@ -153,7 +153,7 @@ export default function DuelLobby({
                                     {lobby.code.split('').map((char, index) => (
                                         <span
                                             key={`${char}-${index}`}
-                                            className='flex h-8 w-7 items-center justify-center rounded-md bg-white text-[15px] font-bold text-black dark:bg-zinc-800 dark:text-zinc-100'
+                                            className='flex h-7 w-6 items-center justify-center rounded-md bg-white text-sm font-bold text-black sm:h-8 sm:w-7 sm:text-[15px] dark:bg-zinc-800 dark:text-zinc-100'
                                         >
                                             {char}
                                         </span>
@@ -162,7 +162,7 @@ export default function DuelLobby({
                             </div>
                         </div>
                     </div>
-                    <div className='mt-5 flex flex-wrap items-end gap-3'>
+                    <div className='mt-4 grid grid-cols-2 gap-x-3 gap-y-2 sm:mt-5 sm:flex sm:flex-wrap sm:items-end sm:gap-3'>
                         <DuelLobbySummary
                             config={lobby.config}
                             isHost={isHost}
@@ -176,7 +176,7 @@ export default function DuelLobby({
                         </p>
                     ) : null}
                 </div>
-                <div className='flex shrink-0 gap-2'>
+                <div className='order-1 ml-auto flex shrink-0 items-center gap-2 sm:order-2'>
                     {isHost ? (
                         <RoundButton
                             label='Lobby settings'
@@ -192,10 +192,10 @@ export default function DuelLobby({
                 </div>
             </header>
 
-            <div className='relative flex flex-1 items-center py-8 sm:py-6'>
-                <div className='relative grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 sm:gap-6'>
+            <div className='relative flex flex-1 items-center py-5 sm:py-6'>
+                <div className='relative flex w-full flex-col items-stretch gap-4 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:gap-6'>
                     {seats(1)}
-                    <div className='z-10 flex w-max flex-col items-center justify-self-center text-center'>
+                    <div className='z-10 flex w-full flex-col items-center justify-self-center text-center sm:w-max'>
                         <motion.p
                             initial={
                                 reduce
@@ -212,7 +212,7 @@ export default function DuelLobby({
                                           damping: 18,
                                       }
                             }
-                            className='w-full text-center text-6xl leading-none font-black text-black italic sm:text-8xl dark:text-zinc-100'
+                            className='bg-linear-to-b from-zinc-900 to-pink-500 bg-clip-text text-5xl leading-none font-black tracking-[0.08em] text-transparent italic drop-shadow-[0_10px_28px_rgba(236,72,153,0.35)] sm:text-8xl dark:from-white dark:to-pink-300 dark:drop-shadow-[0_10px_28px_rgba(236,72,153,0.45)]'
                         >
                             VS
                         </motion.p>
@@ -222,9 +222,11 @@ export default function DuelLobby({
                                 onClick={() =>
                                     onMove(myId, me.team === 1 ? 2 : 1)
                                 }
-                                className='relative mt-4 inline-flex cursor-pointer items-center justify-center rounded-full bg-gray-100 px-10 py-2.5 text-xs font-bold tracking-[0.14em] whitespace-nowrap text-black uppercase transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:text-sm dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                                className='relative mt-4 inline-flex h-11 w-full max-w-xs cursor-pointer items-center justify-center rounded-full border-2 border-pink-500 px-10 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:mt-5 sm:w-auto sm:px-12 dark:text-pink-400'
                             >
-                                <SwapIcon className='absolute left-3 h-4 w-4' />
+                                <span className='absolute left-4 flex h-5 w-5 items-center justify-center'>
+                                    <SwapIcon className='h-4 w-4' />
+                                </span>
                                 Swap team
                             </button>
                         ) : null}
@@ -251,7 +253,7 @@ export default function DuelLobby({
                         {starting ? 'Starting...' : 'Start'}
                     </DuelButton>
                 ) : (
-                    <p className='text-lg font-bold tracking-[0.14em] text-black uppercase italic sm:text-xl dark:text-zinc-100'>
+                    <p className='max-w-full text-base leading-snug font-bold tracking-[0.08em] text-black uppercase italic sm:text-xl sm:tracking-[0.14em] dark:text-zinc-100'>
                         {starting
                             ? 'Starting...'
                             : canStart
@@ -299,13 +301,13 @@ function PlayerSeat({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0.15 : 0.28 }}
         >
-            <span className='flex max-w-full items-center justify-center gap-2'>
+            <span className='flex min-w-0 max-w-full items-center justify-center gap-2'>
                 <span
                     className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
                     title={online ? 'Online' : 'Offline'}
                 />
                 <span className='sr-only'>{online ? 'Online' : 'Offline'}</span>
-                <span className='truncate text-lg font-bold text-black sm:text-xl dark:text-zinc-100'>
+                <span className='min-w-0 truncate text-base font-bold text-black sm:text-xl dark:text-zinc-100'>
                     {member.nickname}
                 </span>
                 {host ? (

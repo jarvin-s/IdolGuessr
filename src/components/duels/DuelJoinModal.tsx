@@ -64,9 +64,9 @@ export default function DuelJoinModal({
     }
 
     return (
-        <div className='fixed inset-0 z-600 flex items-center justify-center bg-black/40 px-4'>
+        <div className='fixed inset-0 z-600 flex items-center justify-center overflow-y-auto bg-black/40 px-3 py-4 sm:px-4'>
             <div
-                className='modal-fade-in relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
+                className='modal-fade-in relative my-auto w-full max-w-sm rounded-2xl bg-white p-4 text-center shadow-xl sm:p-6 dark:bg-zinc-900'
                 role='dialog'
                 aria-modal='true'
                 aria-labelledby='duel-join-title'
@@ -85,7 +85,7 @@ export default function DuelJoinModal({
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
                     Enter the 6 character code from your friend
                 </p>
-                <div className='mt-6 grid grid-cols-6 gap-2' role='group' aria-label='Lobby code'>
+                <div className='mt-6 grid grid-cols-6 gap-1.5 sm:gap-2' role='group' aria-label='Lobby code'>
                     {chars.map((char, index) => (
                         <input
                             key={index}
@@ -99,7 +99,7 @@ export default function DuelJoinModal({
                             inputMode='text'
                             aria-label={`Character ${index + 1} of ${CODE_LENGTH}`}
                             maxLength={1}
-                            className='aspect-square w-full min-w-0 rounded-lg border border-gray-300 bg-white text-center text-xl text-black outline-none focus:border-gray-900 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white dark:focus:border-zinc-300'
+                            className='aspect-square w-full min-w-0 rounded-lg border border-gray-300 bg-white text-center text-lg text-black outline-none focus:border-gray-900 sm:text-xl dark:border-zinc-600 dark:bg-zinc-950 dark:text-white dark:focus:border-zinc-300'
                             onFocus={(event) => event.target.select()}
                             onChange={(event) => writeFrom(index, event.target.value)}
                             onPaste={(event) => {

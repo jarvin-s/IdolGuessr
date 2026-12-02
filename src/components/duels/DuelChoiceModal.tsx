@@ -22,9 +22,9 @@ export default function DuelChoiceModal({
     if (!open) return null
 
     return (
-        <div className='fixed inset-0 z-600 flex items-center justify-center bg-black/40 px-4'>
+        <div className='fixed inset-0 z-600 flex items-center justify-center overflow-y-auto bg-black/40 px-3 py-4 sm:px-4'>
             <div
-                className='modal-fade-in relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
+                className='modal-fade-in relative my-auto w-full max-w-sm rounded-2xl bg-white p-4 text-center shadow-xl sm:p-6 dark:bg-zinc-900'
                 role='dialog'
                 aria-modal='true'
                 aria-labelledby='duel-choice-title'
