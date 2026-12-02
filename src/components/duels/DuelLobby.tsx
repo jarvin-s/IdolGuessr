@@ -156,13 +156,13 @@ export default function DuelLobby({
                                 ? 'Invite link copied'
                                 : `Copy invite link for party ${lobby.code.toUpperCase()}`
                         }
-                        className='group flex w-full min-w-0 cursor-pointer items-start justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 sm:gap-6'
+                        className='group flex w-full min-w-0 cursor-pointer flex-col items-stretch gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 md:flex-row md:items-start md:justify-between md:gap-6'
                     >
                         <span className='flex min-w-0 flex-1 flex-col'>
                             <span className='truncate text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-400'>
                                 {partyTitle}
                             </span>
-                            <span className='mt-1 flex min-h-8 min-w-0 items-center gap-2 sm:min-h-12 sm:gap-2.5'>
+                            <span className='mt-1 flex min-h-8 min-w-0 items-center gap-2 md:min-h-12 md:gap-2.5'>
                                 <LinkIcon className='text-gray-400 transition-colors duration-150 group-hover:text-black dark:text-white/65 dark:group-hover:text-white' />
                                 <AnimatePresence mode='popLayout' initial={false}>
                                     <motion.span
@@ -181,7 +181,7 @@ export default function DuelLobby({
                                         transition={{
                                             duration: reduce ? 0.12 : 0.18,
                                         }}
-                                        className={`${proximaNovaBold.className} min-w-0 flex-1 truncate bg-gradient-to-b from-zinc-800 to-zinc-500 bg-clip-text text-3xl leading-none tracking-tight text-transparent italic transition-[background] duration-150 group-hover:from-black group-hover:to-zinc-700 sm:text-5xl dark:from-white dark:to-[#c5c0ef] dark:group-hover:from-white dark:group-hover:to-white`}
+                                        className={`${proximaNovaBold.className} min-w-0 flex-1 truncate bg-gradient-to-b from-zinc-800 to-zinc-500 bg-clip-text text-2xl leading-none tracking-tight text-transparent italic transition-[background] duration-150 group-hover:from-black group-hover:to-zinc-700 md:text-4xl lg:text-5xl dark:from-white dark:to-[#c5c0ef] dark:group-hover:from-white dark:group-hover:to-white`}
                                     >
                                         {copied
                                             ? 'COPIED'
@@ -192,7 +192,7 @@ export default function DuelLobby({
                         </span>
                         <span className='flex shrink-0 flex-col items-start'>
                             <span className='text-[11px] font-bold tracking-[0.16em] text-[#e6b01e] uppercase'>
-                                Party code
+                                Party code:
                             </span>
                             <span className='mt-1 flex gap-1 sm:gap-1.5'>
                                 {lobby.code
@@ -437,7 +437,7 @@ function RoundButton({
 function LinkIcon({ className = '' }: { className?: string }) {
     return (
         <svg
-            className={`h-5 w-5 shrink-0 sm:h-7 sm:w-7 ${className}`}
+            className={`h-5 w-5 shrink-0 md:h-6 md:w-6 lg:h-7 lg:w-7 ${className}`}
             viewBox='0 0 24 24'
             fill='none'
             stroke='currentColor'
