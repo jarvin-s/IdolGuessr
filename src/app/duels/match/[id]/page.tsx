@@ -139,8 +139,8 @@ export default function DuelMatchPage() {
     const playing = match.phase === 'playing' || match.phase === 'resolving'
     const showCountdown = match.phase === 'countdown'
     const showWaiting = match.phase === 'waiting'
-    const showLiveImage = !!idol && (playing || showCountdown)
-    const preloadNext = !!idol && (showWaiting || match.phase === 'intermission')
+    const showLiveImage = !!idol && playing
+    const preloadNext = !!idol && (showWaiting || showCountdown || match.phase === 'intermission')
 
     return (
         <main className='relative mx-auto flex min-h-dvh max-w-3xl flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4'>
@@ -212,6 +212,8 @@ export default function DuelMatchPage() {
                             myTeam={state.my_team}
                             players={state.players}
                             teamHp={state.team_hp}
+                            selfId={selfId}
+                            stats={state.player_stats}
                             abandoned={state.status === 'abandoned'}
                             onRematch={rematchCode ? () => router.push(`/duels/${rematchCode}`) : undefined}
                             onHome={() => router.push('/duels')}

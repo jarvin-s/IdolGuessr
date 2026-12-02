@@ -344,6 +344,24 @@ export function useDuelMatch(matchId: string) {
         }
     }, [ready, selfId, matchId, applySnapshot])
 
+    const matchStatus = model.duel?.status ?? ''
+    const needsStats =
+        (matchStatus === 'finished' || matchStatus === 'abandoned') &&
+        model.duel?.player_stats == null
+
+    useEffect(() => {
+        if (!matchId || !needsStats) return
+        let cancelled = false
+        void getDuelState(matchId)
+            .then((duel) => {
+                if (!cancelled) applySnapshot(duel)
+            })
+            .catch(() => undefined)
+        return () => {
+            cancelled = true
+        }
+    }, [matchId, needsStats, applySnapshot])
+
     const roundOneId =
         model.duel?.status === 'active' && model.duel.current_round?.round_no === 1
             ? model.duel.current_round.idol.id

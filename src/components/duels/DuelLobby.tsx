@@ -7,6 +7,7 @@ import DuelButton from '@/components/duels/DuelButton'
 import DuelLobbySettingsModal, {
     DuelLobbySummary,
 } from '@/components/duels/DuelLobbySettings'
+import SeatBadge from '@/components/duels/SeatBadge'
 import { saveDuelConfig } from '@/lib/duels/config'
 import type {
     DuelConfig,
@@ -45,6 +46,7 @@ export default function DuelLobby({
 }) {
     const reduce = useReducedMotion()
     const [copied, setCopied] = useState(false)
+    const [copiedCode, setCopiedCode] = useState(false)
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [joinLabel, setJoinLabel] = useState('idolguessr.fun/join')
 
@@ -57,6 +59,12 @@ export default function DuelLobby({
         const timeout = window.setTimeout(() => setCopied(false), 1600)
         return () => window.clearTimeout(timeout)
     }, [copied])
+
+    useEffect(() => {
+        if (!copiedCode) return
+        const timeout = window.setTimeout(() => setCopiedCode(false), 1600)
+        return () => window.clearTimeout(timeout)
+    }, [copiedCode])
 
     const host = lobby.members.find(
         (member) => member.user_id === lobby.host_id
@@ -75,20 +83,32 @@ export default function DuelLobby({
         setCopied(true)
     }
 
+    const copyCode = () => {
+        copy(lobby.code)
+        setCopiedCode(true)
+    }
+
     const seats = (team: 1 | 2) => {
         const filled = lobby.members.filter((member) => member.team === team)
+        const compact = filled.length > 2
         return (
             <div
                 className={`flex w-full flex-col items-center rounded-2xl bg-gray-100 px-4 py-4 sm:max-w-xs sm:rounded-3xl sm:px-5 sm:py-6 dark:bg-zinc-900 ${
                     team === 1 ? 'sm:justify-self-start' : 'sm:justify-self-end'
-                }`}
+                } ${compact ? 'sm:max-w-sm' : ''}`}
                 role='list'
                 aria-label={`Team ${team}`}
             >
-                <p className='mb-4 text-[11px] font-bold tracking-[0.22em] text-gray-400 uppercase dark:text-zinc-500'>
+                <p className='mb-3 text-[11px] font-bold tracking-[0.22em] text-gray-400 uppercase sm:mb-4 dark:text-zinc-500'>
                     Team {team}
                 </p>
-                <div className='flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-3'>
+                <div
+                    className={
+                        compact
+                            ? 'flex max-h-44 w-full flex-col gap-1 overflow-y-auto sm:max-h-64'
+                            : 'flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-3'
+                    }
+                >
                     {filled.length === 0 ? (
                         <p className='text-sm text-gray-400 dark:text-zinc-500'>
                             Waiting
@@ -100,6 +120,8 @@ export default function DuelLobby({
                                 member={member}
                                 team={team}
                                 host={member.user_id === lobby.host_id}
+                                self={member.user_id === myId}
+                                compact={compact}
                                 online={onlineIds.includes(member.user_id)}
                                 canManage={isHost && member.user_id !== myId}
                                 onMove={() =>
@@ -145,21 +167,27 @@ export default function DuelLobby({
                                     {copied ? 'Copied' : joinLabel}
                                 </span>
                             </button>
-                            <div className='flex min-w-0 flex-col items-start gap-1'>
-                                <span className='text-[10px] font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
-                                    Party code
+                            <button
+                                type='button'
+                                onClick={copyCode}
+                                title='Copy party code'
+                                aria-label={copiedCode ? 'Party code copied' : 'Copy party code'}
+                                className='flex cursor-pointer flex-col items-start gap-1 text-left transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600'
+                            >
+                                <span className='text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
+                                    {copiedCode ? 'Copied' : 'Party code'}
                                 </span>
-                                <span className='flex gap-1'>
+                                <span className='flex gap-1.5'>
                                     {lobby.code.split('').map((char, index) => (
                                         <span
                                             key={`${char}-${index}`}
-                                            className='flex h-7 w-6 items-center justify-center rounded-md bg-pink-600 text-sm font-bold text-white sm:h-8 sm:w-7 sm:text-[15px]'
+                                            className='flex h-10 w-9 items-center justify-center rounded-lg bg-pink-600 font-mono text-xl font-black text-white sm:h-12 sm:w-11 sm:text-2xl'
                                         >
                                             {char}
                                         </span>
                                     ))}
                                 </span>
-                            </div>
+                            </button>
                         </div>
                     </div>
                     <div className='mt-4 grid grid-cols-2 gap-x-3 gap-y-2 sm:mt-5 sm:flex sm:flex-wrap sm:items-end sm:gap-3'>
@@ -276,6 +304,8 @@ function PlayerSeat({
     member,
     team,
     host,
+    self,
+    compact,
     online,
     canManage,
     onMove,
@@ -285,6 +315,8 @@ function PlayerSeat({
     member: DuelPlayer
     team: 1 | 2
     host: boolean
+    self: boolean
+    compact: boolean
     online: boolean
     canManage: boolean
     onMove: () => void
@@ -298,41 +330,52 @@ function PlayerSeat({
             initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0.15 : 0.28 }}
+            className={compact ? 'w-full' : undefined}
         >
-            <span className='flex max-w-full min-w-0 items-center justify-center gap-2'>
-                <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
-                    title={online ? 'Online' : 'Offline'}
-                />
-                <span className='sr-only'>{online ? 'Online' : 'Offline'}</span>
-                <span className='min-w-0 truncate text-base font-bold text-black sm:text-xl dark:text-zinc-100'>
-                    {member.nickname}
-                </span>
-                {host ? (
-                    <span className='inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-bold tracking-wide text-zinc-950'>
-                        <CrownIcon />
-                        HOST
+            <span
+                className={`flex max-w-full min-w-0 items-center gap-2 ${
+                    compact ? 'w-full justify-between rounded-xl px-1 py-1' : 'justify-center'
+                }`}
+            >
+                <span className='flex min-w-0 items-center gap-2'>
+                    <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
+                        title={online ? 'Online' : 'Offline'}
+                    />
+                    <span className='sr-only'>{online ? 'Online' : 'Offline'}</span>
+                    <span
+                        className={`min-w-0 truncate font-bold text-black dark:text-zinc-100 ${
+                            compact ? 'text-sm' : 'text-base sm:text-xl'
+                        }`}
+                    >
+                        {member.nickname}
                     </span>
-                ) : null}
+                    {host ? <SeatBadge kind='host' /> : null}
+                    {self ? <SeatBadge kind='you' /> : null}
+                </span>
                 {canManage ? (
-                    <>
+                    <span className='flex shrink-0 items-center'>
                         <button
                             type='button'
                             onClick={onMove}
                             aria-label={`Move ${member.nickname} to team ${team === 1 ? 2 : 1}`}
-                            className='flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-black dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white'
+                            className={`flex shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-black dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white ${
+                                compact ? 'h-8 w-8' : 'h-10 w-10'
+                            }`}
                         >
-                            <SwapIcon className='h-5 w-5' />
+                            <SwapIcon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
                         </button>
                         <button
                             type='button'
                             onClick={onKick}
                             aria-label={`Kick ${member.nickname}`}
-                            className='flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-white/10'
+                            className={`flex shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-white/10 ${
+                                compact ? 'h-8 w-8' : 'h-10 w-10'
+                            }`}
                         >
-                            <KickIcon className='h-5 w-5' />
+                            <KickIcon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
                         </button>
-                    </>
+                    </span>
                 ) : null}
             </span>
         </motion.div>
@@ -462,15 +505,3 @@ function KickIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
     )
 }
 
-function CrownIcon() {
-    return (
-        <svg
-            className='h-2.5 w-2.5'
-            viewBox='0 0 24 24'
-            fill='currentColor'
-            aria-hidden
-        >
-            <path d='M3 17h18l-1.6-9-4.6 4.2L12 6l-2.8 6.2L4.6 8z' />
-        </svg>
-    )
-}

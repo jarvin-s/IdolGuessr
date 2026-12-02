@@ -43,18 +43,33 @@ export default function DuelHud({
     const myHp = myTeam === 1 ? teamHp[0] : teamHp[1]
     const theirHp = myTeam === 1 ? teamHp[1] : teamHp[0]
 
-    const badges = (list: DuelPlayer[], align: 'left' | 'right') =>
-        list.map((player) => (
-            <PlayerBadge
-                key={player.user_id}
-                player={player}
-                online={onlineIds.includes(player.user_id)}
-                done={doneIds.includes(player.user_id)}
-                correct={correctIds.includes(player.user_id)}
-                toast={toasts[player.user_id]}
-                align={align}
-            />
-        ))
+    const badges = (list: DuelPlayer[], align: 'left' | 'right') => {
+        const compact = list.length > 2
+        return (
+            <div
+                className={
+                    compact
+                        ? `flex flex-wrap gap-x-2 gap-y-1 ${align === 'right' ? 'justify-end' : ''}`
+                        : align === 'right'
+                          ? 'flex flex-col items-end gap-2'
+                          : 'space-y-2'
+                }
+            >
+                {list.map((player) => (
+                    <PlayerBadge
+                        key={player.user_id}
+                        player={player}
+                        online={onlineIds.includes(player.user_id)}
+                        done={doneIds.includes(player.user_id)}
+                        correct={correctIds.includes(player.user_id)}
+                        toast={toasts[player.user_id]}
+                        align={align}
+                        compact={compact}
+                    />
+                ))}
+            </div>
+        )
+    }
 
     return (
         <div className='grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-3'>
@@ -66,7 +81,7 @@ export default function DuelHud({
                     hitKey={hit?.team === myTeam ? hit.key : 0}
                     damage={hit?.team === myTeam ? hit.damage : 0}
                 />
-                {badges(mine, 'left')}
+                <div>{badges(mine, 'left')}</div>
             </div>
             <div className='flex flex-col items-center gap-1 px-1 sm:px-2'>
                 <p className='text-[10px] font-bold tracking-wide text-zinc-500 uppercase'>Round {roundNo}</p>
@@ -84,7 +99,7 @@ export default function DuelHud({
                     hitKey={hit && hit.team !== myTeam ? hit.key : 0}
                     damage={hit && hit.team !== myTeam ? hit.damage : 0}
                 />
-                <div className='flex flex-col items-end'>{badges(theirs, 'right')}</div>
+                {badges(theirs, 'right')}
             </div>
         </div>
     )

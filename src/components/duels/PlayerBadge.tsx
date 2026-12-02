@@ -12,6 +12,7 @@ export default function PlayerBadge({
     correct,
     toast,
     align = 'left',
+    compact = false,
 }: {
     player: DuelPlayer
     online: boolean
@@ -19,10 +20,42 @@ export default function PlayerBadge({
     correct: boolean
     toast?: GuessToast
     align?: 'left' | 'right'
+    compact?: boolean
 }) {
     const reduce = useReducedMotion()
     const initials = player.nickname.slice(0, 2).toUpperCase()
     const dim = !online || player.left
+    const mark = correct ? (
+        <motion.span
+            initial={reduce ? { opacity: 0 } : { scale: 0, opacity: 0 }}
+            animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
+            transition={reduce ? { duration: 0.15 } : { type: 'spring', stiffness: 260, damping: 16 }}
+            className='text-emerald-500'
+            aria-label='Correct'
+        >
+            ✓
+        </motion.span>
+    ) : done ? (
+        <span className='text-xs text-zinc-400'>···</span>
+    ) : null
+
+    if (compact) {
+        return (
+            <motion.span
+                layout
+                className={`inline-flex max-w-[8.5rem] items-center gap-1 text-[11px] font-medium ${
+                    align === 'right' ? 'flex-row-reverse' : ''
+                }`}
+                animate={{ opacity: dim ? 0.4 : 1 }}
+                transition={reduce ? { duration: 0.15 } : undefined}
+            >
+                <span className='truncate'>
+                    {toast ? guessCaption(player.nickname, toast.text) : player.nickname}
+                </span>
+                {mark}
+            </motion.span>
+        )
+    }
 
     return (
         <motion.div
@@ -61,19 +94,7 @@ export default function PlayerBadge({
                     ) : null}
                 </AnimatePresence>
             </span>
-            {correct ? (
-                <motion.span
-                    initial={reduce ? { opacity: 0 } : { scale: 0, opacity: 0 }}
-                    animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-                    transition={reduce ? { duration: 0.15 } : { type: 'spring', stiffness: 260, damping: 16 }}
-                    className='text-emerald-500'
-                    aria-label='Correct'
-                >
-                    ✓
-                </motion.span>
-            ) : done ? (
-                <span className='text-xs text-zinc-400'>···</span>
-            ) : null}
+            {mark}
         </motion.div>
     )
 }

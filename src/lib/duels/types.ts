@@ -65,6 +65,11 @@ export interface DuelRoundResult {
     idol: DuelPublicIdol | null
 }
 
+export interface DuelPlayerStats {
+    correct: number
+    avg_seconds: number | null
+}
+
 export interface DuelState {
     match_id: string
     status: 'active' | 'finished' | 'abandoned'
@@ -76,6 +81,7 @@ export interface DuelState {
     last_result: DuelRoundResult | null
     winner_team: 1 | 2 | null
     server_now: string
+    player_stats?: Record<string, DuelPlayerStats> | null
 }
 
 export interface DuelGuessResult {
