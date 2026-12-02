@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { UnshuffledArtist } from '@/lib/unshuffled'
 
 interface UnshuffledGroupFilterModalProps {
@@ -35,6 +35,14 @@ function GroupFilterDialog({
         const known = selected.filter((name) => names.includes(name))
         return new Set(known.length > 0 ? known : names)
     })
+    const seeded = useRef(names.length > 0)
+
+    useEffect(() => {
+        if (seeded.current || names.length === 0) return
+        seeded.current = true
+        const known = selected.filter((name) => names.includes(name))
+        setDraft(new Set(known.length > 0 ? known : names))
+    }, [names, selected])
     const [query, setQuery] = useState('')
 
     const visible = useMemo(() => {

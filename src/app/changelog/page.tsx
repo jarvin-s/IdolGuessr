@@ -15,11 +15,15 @@ export const metadata: Metadata = {
 
 const entries: { date: string; changes: string[] }[] = [
     {
-        date: 'November 26, 2026',
+        date: 'December 2, 2026',
         changes: [
-            'Added Colorblind mode',
-            'Added Attribute icons',
+            'Added Gen filter to Classic mode',
+            'Added Group filter to Visual mode',
         ],
+    },
+    {
+        date: 'November 26, 2026',
+        changes: ['Added Colorblind mode', 'Added Attribute icons'],
     },
     {
         date: 'November 25, 2026',
@@ -36,7 +40,7 @@ const entries: { date: string; changes: string[] }[] = [
         changes: [
             'Added Classic gamemode',
             'Added Classic mode to leaderboard',
-            'Combined Pixelated mode into Visual'
+            'Combined Pixelated mode into Visual',
         ],
     },
     {
