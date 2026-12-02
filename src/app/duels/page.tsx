@@ -13,12 +13,16 @@ import { loadDuelConfig } from '@/lib/duels/config'
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { useDuelQueue } from '@/hooks/useDuelQueue'
 
-function DuelsHub() {
+export function DuelsHub({
+    initialStep = 'choice',
+}: {
+    initialStep?: 'choice' | 'join' | null
+}) {
     const router = useRouter()
     const params = useSearchParams()
     const queue = useDuelQueue()
     const [step, setStep] = useState<'choice' | 'join' | 'quick' | null>(
-        'choice'
+        initialStep
     )
     const [busy, setBusy] = useState(false)
     const [joining, setJoining] = useState(false)

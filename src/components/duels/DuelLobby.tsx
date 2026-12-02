@@ -46,10 +46,10 @@ export default function DuelLobby({
     const reduce = useReducedMotion()
     const [copied, setCopied] = useState(false)
     const [settingsOpen, setSettingsOpen] = useState(false)
-    const [joinLabel, setJoinLabel] = useState('idolguessr.fun/duels')
+    const [joinLabel, setJoinLabel] = useState('idolguessr.fun/join')
 
     useEffect(() => {
-        setJoinLabel(`${window.location.host}/duels`)
+        setJoinLabel(`${window.location.host}/join`)
     }, [])
 
     useEffect(() => {
@@ -71,7 +71,7 @@ export default function DuelLobby({
     }
 
     const copyLink = () => {
-        copy(`${window.location.origin}/duels/${lobby.code}`)
+        copy(`${window.location.origin}/join`)
         setCopied(true)
     }
 
@@ -138,14 +138,14 @@ export default function DuelLobby({
                                         ? 'Invite link copied'
                                         : 'Copy invite link'
                                 }
-                                className='flex min-w-0 max-w-full cursor-pointer items-center gap-2 text-left text-black transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 dark:text-zinc-100'
+                                className='flex max-w-full min-w-0 cursor-pointer items-center gap-2 text-left text-black transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 dark:text-zinc-100'
                             >
                                 <LinkIcon />
-                                <span className='truncate text-base font-bold tracking-tight sm:text-2xl'>
+                                <span className='truncate text-2xl font-bold tracking-tight sm:text-4xl'>
                                     {copied ? 'Copied' : joinLabel}
                                 </span>
                             </button>
-                            <div className='flex min-w-0 items-center gap-2'>
+                            <div className='flex min-w-0 flex-col items-start gap-1'>
                                 <span className='text-[10px] font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
                                     Party code
                                 </span>
@@ -153,7 +153,7 @@ export default function DuelLobby({
                                     {lobby.code.split('').map((char, index) => (
                                         <span
                                             key={`${char}-${index}`}
-                                            className='flex h-7 w-6 items-center justify-center rounded-md bg-white text-sm font-bold text-black sm:h-8 sm:w-7 sm:text-[15px] dark:bg-zinc-800 dark:text-zinc-100'
+                                            className='flex h-7 w-6 items-center justify-center rounded-md bg-pink-600 text-sm font-bold text-white sm:h-8 sm:w-7 sm:text-[15px]'
                                         >
                                             {char}
                                         </span>
@@ -212,7 +212,7 @@ export default function DuelLobby({
                                           damping: 18,
                                       }
                             }
-                            className='bg-linear-to-b from-zinc-900 to-pink-500 bg-clip-text text-5xl leading-none font-black tracking-[0.08em] text-transparent italic drop-shadow-[0_10px_28px_rgba(236,72,153,0.35)] sm:text-8xl dark:from-white dark:to-pink-300 dark:drop-shadow-[0_10px_28px_rgba(236,72,153,0.45)]'
+                            className='text-5xl leading-none font-black tracking-[0.08em] text-black italic sm:text-8xl dark:text-zinc-100'
                         >
                             VS
                         </motion.p>
@@ -222,11 +222,9 @@ export default function DuelLobby({
                                 onClick={() =>
                                     onMove(myId, me.team === 1 ? 2 : 1)
                                 }
-                                className='relative mt-4 inline-flex h-11 w-full max-w-xs cursor-pointer items-center justify-center rounded-full border-2 border-pink-500 px-10 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:mt-5 sm:w-auto sm:px-12 dark:text-pink-400'
+                                className='relative mt-4 flex h-11 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-pink-500 px-10 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 sm:mt-5 sm:w-auto sm:px-12 dark:text-pink-400'
                             >
-                                <span className='absolute left-4 flex h-5 w-5 items-center justify-center'>
-                                    <SwapIcon className='h-4 w-4' />
-                                </span>
+                                <SwapIcon className='h-4 w-4' />
                                 Swap team
                             </button>
                         ) : null}
@@ -301,7 +299,7 @@ function PlayerSeat({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0.15 : 0.28 }}
         >
-            <span className='flex min-w-0 max-w-full items-center justify-center gap-2'>
+            <span className='flex max-w-full min-w-0 items-center justify-center gap-2'>
                 <span
                     className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
                     title={online ? 'Online' : 'Offline'}
