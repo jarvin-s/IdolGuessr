@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
 import DuelChoiceModal from '@/components/duels/DuelChoiceModal'
 import DuelJoinModal from '@/components/duels/DuelJoinModal'
+import DuelPageHeader from '@/components/duels/DuelPageHeader'
 import DuelSetupModal from '@/components/duels/DuelSetupModal'
 import QueueScreen from '@/components/duels/QueueScreen'
 import { MATCHMAKING_ENABLED } from '@/lib/duels/constants'
@@ -65,8 +66,9 @@ export function DuelsHub({
     }
 
     return (
-        <main className='mx-auto min-h-dvh max-w-lg px-3 py-4 sm:px-4 sm:py-8'>
-            <div className='mb-6 flex items-center justify-between gap-2'>
+        <main className='mx-auto flex min-h-dvh w-full max-w-lg flex-col'>
+            <DuelPageHeader />
+            <div className='mb-6 flex items-center justify-between gap-2 px-4'>
                 <Link href='/' className={navButton}>
                     <svg
                         className='h-4 w-4 text-gray-600 dark:text-zinc-400'
@@ -83,9 +85,6 @@ export function DuelsHub({
                     </svg>
                     Back to menu
                 </Link>
-                <h1 className='text-lg font-bold uppercase sm:text-xl'>
-                    Duels
-                </h1>
                 <Link
                     href='/leaderboard?tab=duels'
                     className={navButton}
@@ -96,13 +95,15 @@ export function DuelsHub({
                 </Link>
             </div>
             {MATCHMAKING_ENABLED && queue.searching && queue.config ? (
-                <QueueScreen
-                    config={queue.config}
-                    elapsedSeconds={queue.elapsedSeconds}
-                    onCancel={queue.leave}
-                />
+                <div className='px-4'>
+                    <QueueScreen
+                        config={queue.config}
+                        elapsedSeconds={queue.elapsedSeconds}
+                        onCancel={queue.leave}
+                    />
+                </div>
             ) : (
-                <div className='rounded-md border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700'>
+                <div className='mx-4 rounded-md border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700'>
                     <p className='text-sm text-zinc-500'>
                         Invite friends and play together.
                     </p>
@@ -116,7 +117,7 @@ export function DuelsHub({
                 </div>
             )}
             {MATCHMAKING_ENABLED && queue.error ? (
-                <p className='mt-3 text-sm text-red-600'>{queue.error}</p>
+                <p className='mt-3 px-4 text-sm text-red-600'>{queue.error}</p>
             ) : null}
             <DuelChoiceModal
                 open={step === 'choice' && !queue.searching}

@@ -9,7 +9,7 @@ interface GameHeaderProps {
     timer: string
     onShowAccount?: () => void
     onShowInfo?: () => void
-    gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic'
+    gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels'
     onGameModeChange: (
         mode: 'daily' | 'unlimited',
         filter?: 'boy-group' | 'girl-group' | 'both',
@@ -93,6 +93,16 @@ export default function GameHeader({
                             <div className='rounded-full bg-linear-to-r from-purple-500 to-pink-500 px-3.5 py-1.5'>
                                 <h1 className='text-sm font-bold tracking-widest text-white uppercase'>
                                     Hangul
+                                </h1>
+                            </div>
+                        </div>
+                    )}
+
+                    {gameMode === 'duels' && (
+                        <div className='flex items-center justify-end'>
+                            <div className='rounded-full bg-pink-600 px-3.5 py-1.5'>
+                                <h1 className='text-sm font-bold tracking-widest text-white uppercase'>
+                                    Duels
                                 </h1>
                             </div>
                         </div>
@@ -233,7 +243,7 @@ export default function GameHeader({
     )
 }
 
-function GameModeIcon({ gameMode }: { gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic' }) {
+function GameModeIcon({ gameMode }: { gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels' }) {
     if (gameMode === 'unlimited' || gameMode === 'hangul') {
         return (
             <svg

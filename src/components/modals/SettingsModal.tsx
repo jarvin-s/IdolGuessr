@@ -105,7 +105,7 @@ const proximaNovaBold = localFont({
 interface SettingsModalProps {
     isOpen: boolean
     onClose: () => void
-    gameMode?: 'daily' | 'unlimited' | 'hangul' | 'classic'
+    gameMode?: 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels'
 }
 
 export default function SettingsModal({

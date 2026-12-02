@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import DuelButton from '@/components/duels/DuelButton'
 import DuelLobby from '@/components/duels/DuelLobby'
+import DuelPageHeader from '@/components/duels/DuelPageHeader'
 import { joinDuelLobby } from '@/lib/duels/api'
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { useDuelLobby } from '@/hooks/useDuelLobby'
@@ -32,25 +33,29 @@ export default function DuelLobbyPage() {
 
     if (joinError || lobby.error) {
         return (
-            <main className='mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center px-4 text-center'>
-                <p>{joinError || lobby.error}</p>
-                <DuelButton href='/duels' className='mt-4'>
-                    Back to Duels
-                </DuelButton>
-            </main>
+            <DuelLobbyFrame>
+                <div className='flex flex-1 flex-col items-center justify-center px-4 text-center'>
+                    <p>{joinError || lobby.error}</p>
+                    <DuelButton href='/duels' className='mt-4'>
+                        Back to Duels
+                    </DuelButton>
+                </div>
+            </DuelLobbyFrame>
         )
     }
 
     if (!lobby.lobby) {
         return (
-            <main className='flex min-h-dvh items-center justify-center text-sm text-gray-500 dark:text-zinc-400'>
-                Joining lobby…
-            </main>
+            <DuelLobbyFrame>
+                <div className='flex flex-1 items-center justify-center text-sm text-gray-500 dark:text-zinc-400'>
+                    Joining lobby…
+                </div>
+            </DuelLobbyFrame>
         )
     }
 
     return (
-        <main className='min-h-dvh overflow-x-clip'>
+        <DuelLobbyFrame>
             <DuelLobby
                     lobby={lobby.lobby}
                     myId={lobby.myId}
@@ -66,6 +71,17 @@ export default function DuelLobbyPage() {
                     onLeave={() => void lobby.leave()}
                     starting={lobby.starting}
             />
+        </DuelLobbyFrame>
+    )
+}
+
+function DuelLobbyFrame({ children }: { children: React.ReactNode }) {
+    return (
+        <main className='min-h-dvh overflow-x-clip'>
+            <div className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col'>
+                <DuelPageHeader />
+                {children}
+            </div>
         </main>
     )
 }

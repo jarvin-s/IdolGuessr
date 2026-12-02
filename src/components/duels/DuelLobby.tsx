@@ -1,6 +1,7 @@
 'use client'
 
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import localFont from 'next/font/local'
 import copy from 'copy-to-clipboard'
 import { useEffect, useState } from 'react'
 import DuelButton from '@/components/duels/DuelButton'
@@ -14,6 +15,10 @@ import type {
     DuelLobby as Lobby,
     DuelPlayer,
 } from '@/lib/duels/types'
+
+const proximaNovaBold = localFont({
+    src: '../../../public/fonts/proximanova_bold.otf',
+})
 
 export default function DuelLobby({
     lobby,
@@ -46,7 +51,6 @@ export default function DuelLobby({
 }) {
     const reduce = useReducedMotion()
     const [copied, setCopied] = useState(false)
-    const [copiedCode, setCopiedCode] = useState(false)
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [swapUntil, setSwapUntil] = useState(0)
     const [now, setNow] = useState(() => Date.now())
@@ -68,12 +72,6 @@ export default function DuelLobby({
         return () => window.clearTimeout(timeout)
     }, [copied])
 
-    useEffect(() => {
-        if (!copiedCode) return
-        const timeout = window.setTimeout(() => setCopiedCode(false), 1600)
-        return () => window.clearTimeout(timeout)
-    }, [copiedCode])
-
     const host = lobby.members.find(
         (member) => member.user_id === lobby.host_id
     )
@@ -86,14 +84,9 @@ export default function DuelLobby({
         onChangeConfig(visual)
     }
 
-    const copyLink = () => {
-        copy(`${window.location.origin}/join`)
+    const copyInvite = () => {
+        copy(`${window.location.origin}/join?code=${lobby.code.toUpperCase()}`)
         setCopied(true)
-    }
-
-    const copyCode = () => {
-        copy(lobby.code)
-        setCopiedCode(true)
     }
 
     const seats = (team: 1 | 2) => {
@@ -150,54 +143,72 @@ export default function DuelLobby({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: reduce ? 0.15 : 0.35 }}
-            className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-3 pt-3 pb-6 sm:px-8 sm:pt-7 sm:pb-8'
+            className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 pb-6 sm:px-8 sm:pb-8'
         >
             <header className='flex w-full flex-col gap-3 sm:flex-row sm:items-start'>
                 <div className='order-2 min-w-0 flex-1 rounded-md bg-gray-100 px-3 py-3 sm:order-1 sm:px-5 sm:py-4 dark:bg-zinc-900'>
-                    <div className='min-w-0'>
-                        <p className='truncate text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
-                            {partyTitle}
-                        </p>
-                        <div className='mt-1 flex flex-wrap items-center gap-x-4 gap-y-3'>
-                            <button
-                                type='button'
-                                onClick={copyLink}
-                                title='Copy invite link'
-                                aria-label={
-                                    copied
-                                        ? 'Invite link copied'
-                                        : 'Copy invite link'
-                                }
-                                className='flex max-w-full min-w-0 cursor-pointer items-center gap-2 text-left text-black transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 dark:text-zinc-100'
-                            >
-                                <LinkIcon />
-                                <span className='truncate text-2xl font-bold tracking-tight sm:text-4xl'>
-                                    {copied ? 'Copied' : joinLabel}
-                                </span>
-                            </button>
-                            <button
-                                type='button'
-                                onClick={copyCode}
-                                title='Copy party code'
-                                aria-label={copiedCode ? 'Party code copied' : 'Copy party code'}
-                                className='flex cursor-pointer flex-col items-start gap-1 text-left transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600'
-                            >
-                                <span className='text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-500'>
-                                    {copiedCode ? 'Copied' : 'Party code'}
-                                </span>
-                                <span className='flex gap-1.5'>
-                                    {lobby.code.split('').map((char, index) => (
+                    <button
+                        type='button'
+                        onClick={copyInvite}
+                        title='Copy invite link'
+                        aria-label={
+                            copied
+                                ? 'Invite link copied'
+                                : `Copy invite link for party ${lobby.code.toUpperCase()}`
+                        }
+                        className='group flex w-full min-w-0 cursor-pointer items-start justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 sm:gap-6'
+                    >
+                        <span className='flex min-w-0 flex-1 flex-col'>
+                            <span className='truncate text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-400'>
+                                {partyTitle}
+                            </span>
+                            <span className='mt-1 flex min-h-8 min-w-0 items-center gap-2 sm:min-h-12 sm:gap-2.5'>
+                                <LinkIcon className='text-gray-400 transition-colors duration-150 group-hover:text-black dark:text-white/65 dark:group-hover:text-white' />
+                                <AnimatePresence mode='popLayout' initial={false}>
+                                    <motion.span
+                                        key={copied ? 'copied' : 'link'}
+                                        initial={
+                                            reduce
+                                                ? { opacity: 0 }
+                                                : { opacity: 0, y: 6 }
+                                        }
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={
+                                            reduce
+                                                ? { opacity: 0 }
+                                                : { opacity: 0, y: -6 }
+                                        }
+                                        transition={{
+                                            duration: reduce ? 0.12 : 0.18,
+                                        }}
+                                        className={`${proximaNovaBold.className} min-w-0 flex-1 truncate bg-gradient-to-b from-zinc-800 to-zinc-500 bg-clip-text text-3xl leading-none tracking-tight text-transparent italic transition-[background] duration-150 group-hover:from-black group-hover:to-zinc-700 sm:text-5xl dark:from-white dark:to-[#c5c0ef] dark:group-hover:from-white dark:group-hover:to-white`}
+                                    >
+                                        {copied
+                                            ? 'COPIED'
+                                            : joinLabel.toUpperCase()}
+                                    </motion.span>
+                                </AnimatePresence>
+                            </span>
+                        </span>
+                        <span className='flex shrink-0 flex-col items-start'>
+                            <span className='text-[11px] font-bold tracking-[0.16em] text-[#e6b01e] uppercase'>
+                                Party code
+                            </span>
+                            <span className='mt-1 flex gap-1 sm:gap-1.5'>
+                                {lobby.code
+                                    .toUpperCase()
+                                    .split('')
+                                    .map((char, index) => (
                                         <span
                                             key={`${char}-${index}`}
-                                            className='flex h-10 w-9 items-center justify-center rounded-lg bg-pink-600 font-mono text-xl font-black text-white sm:h-12 sm:w-11 sm:text-2xl'
+                                            className={`${proximaNovaBold.className} flex h-9 w-7 items-center justify-center rounded-md bg-black text-lg text-[#ffc626] ring-1 ring-black/15 transition duration-150 group-hover:ring-[#ffc626] sm:h-12 sm:w-10 sm:text-2xl dark:ring-white/15 dark:group-hover:ring-[#ffc626]`}
                                         >
                                             {char}
                                         </span>
                                     ))}
-                                </span>
-                            </button>
-                        </div>
-                    </div>
+                            </span>
+                        </span>
+                    </button>
                     <div className='mt-4 grid grid-cols-2 gap-x-3 gap-y-2 sm:mt-5 sm:flex sm:flex-wrap sm:items-end sm:gap-3'>
                         <DuelLobbySummary
                             config={lobby.config}
@@ -423,14 +434,14 @@ function RoundButton({
     )
 }
 
-function LinkIcon() {
+function LinkIcon({ className = '' }: { className?: string }) {
     return (
         <svg
-            className='h-5 w-5 shrink-0 text-gray-400 dark:text-zinc-500'
+            className={`h-5 w-5 shrink-0 sm:h-7 sm:w-7 ${className}`}
             viewBox='0 0 24 24'
             fill='none'
             stroke='currentColor'
-            strokeWidth='2'
+            strokeWidth='2.25'
             aria-hidden
         >
             <path
