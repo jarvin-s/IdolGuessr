@@ -1,31 +1,66 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+
+const CODE_LENGTH = 6
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 export default function DuelJoinModal({
     open,
     onClose,
     onJoin,
+    onCodeChange,
+    joining = false,
     error = '',
 }: {
     open: boolean
     onClose: () => void
     onJoin: (code: string) => void
+    onCodeChange?: () => void
+    joining?: boolean
     error?: string
 }) {
-    const [code, setCode] = useState('')
+    const [chars, setChars] = useState<string[]>(() => Array(CODE_LENGTH).fill(''))
     const [localError, setLocalError] = useState('')
+    const inputs = useRef<Array<HTMLInputElement | null>>([])
 
     if (!open) return null
 
+    const code = chars.join('')
+
+    const focusAt = (index: number) => {
+        const input = inputs.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))]
+        input?.focus()
+        input?.select()
+    }
+
+    const writeFrom = (index: number, raw: string) => {
+        const letters = raw
+            .toUpperCase()
+            .split('')
+            .filter((letter) => CODE_ALPHABET.includes(letter))
+            .slice(0, CODE_LENGTH - index)
+        if (letters.length === 0) return
+        setChars((prev) => {
+            const next = [...prev]
+            letters.forEach((letter, offset) => {
+                next[index + offset] = letter
+            })
+            return next
+        })
+        setLocalError('')
+        onCodeChange?.()
+        focusAt(Math.min(index + letters.length, CODE_LENGTH - 1))
+    }
+
     const join = () => {
-        const next = code.trim().toUpperCase()
-        if (next.length !== 6) {
+        if (joining) return
+        if (code.length !== CODE_LENGTH) {
             setLocalError('Enter the 6 character lobby code.')
             return
         }
         setLocalError('')
-        onJoin(next)
+        onJoin(code)
     }
 
     return (
@@ -50,23 +85,74 @@ export default function DuelJoinModal({
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
                     Enter the 6 character code from your friend
                 </p>
-                <input
-                    value={code}
-                    maxLength={6}
-                    onChange={(event) => setCode(event.target.value.toUpperCase())}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter') join()
-                    }}
-                    className='mt-6 w-full border-2 border-gray-200 bg-white px-3 py-2 text-center tracking-[0.3em] uppercase dark:border-zinc-700 dark:bg-zinc-950'
-                    placeholder='ABCDEF'
-                    autoFocus
-                />
+                <div className='mt-6 grid grid-cols-6 gap-2' role='group' aria-label='Lobby code'>
+                    {chars.map((char, index) => (
+                        <input
+                            key={index}
+                            ref={(element) => {
+                                inputs.current[index] = element
+                            }}
+                            value={char}
+                            autoFocus={index === 0}
+                            autoCapitalize='characters'
+                            autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                            inputMode='text'
+                            aria-label={`Character ${index + 1} of ${CODE_LENGTH}`}
+                            maxLength={1}
+                            className='aspect-square w-full min-w-0 rounded-lg border border-gray-300 bg-white text-center text-xl text-black outline-none focus:border-gray-900 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white dark:focus:border-zinc-300'
+                            onFocus={(event) => event.target.select()}
+                            onChange={(event) => writeFrom(index, event.target.value)}
+                            onPaste={(event) => {
+                                event.preventDefault()
+                                writeFrom(index, event.clipboardData.getData('text'))
+                            }}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    join()
+                                    return
+                                }
+                                if (event.key === 'ArrowLeft') {
+                                    event.preventDefault()
+                                    focusAt(index - 1)
+                                    return
+                                }
+                                if (event.key === 'ArrowRight') {
+                                    event.preventDefault()
+                                    focusAt(index + 1)
+                                    return
+                                }
+                                if (event.key !== 'Backspace') return
+                                event.preventDefault()
+                                if (chars[index]) {
+                                    setChars((prev) => {
+                                        const next = [...prev]
+                                        next[index] = ''
+                                        return next
+                                    })
+                                    setLocalError('')
+                                    onCodeChange?.()
+                                    return
+                                }
+                                if (index === 0) return
+                                setChars((prev) => {
+                                    const next = [...prev]
+                                    next[index - 1] = ''
+                                    return next
+                                })
+                                setLocalError('')
+                                onCodeChange?.()
+                                focusAt(index - 1)
+                            }}
+                        />
+                    ))}
+                </div>
                 <button
                     type='button'
                     onClick={join}
-                    className='mt-4 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
+                    disabled={joining}
+                    className='mt-4 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700 disabled:opacity-50'
                 >
-                    Join lobby
+                    {joining ? 'Joining…' : 'Join lobby'}
                 </button>
                 {error || localError ? (
                     <p className='mt-3 text-sm text-red-600'>{error || localError}</p>

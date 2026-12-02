@@ -15,8 +15,16 @@ const MESSAGES: Record<string, string> = {
 
 const CODES = Object.keys(MESSAGES)
 
+function errorText(error: unknown): string {
+    if (error instanceof Error) {
+        const extra = error as Error & { details?: string; hint?: string; code?: string }
+        return [extra.message, extra.details, extra.hint, extra.code].filter(Boolean).join(' ')
+    }
+    return String(error ?? '')
+}
+
 export function duelErrorCode(error: unknown): string {
-    const message = error instanceof Error ? error.message : String(error ?? '')
+    const message = errorText(error)
     return CODES.find((code) => message.includes(code)) ?? ''
 }
 

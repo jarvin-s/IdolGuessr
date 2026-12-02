@@ -7,7 +7,7 @@ import DuelChoiceModal from '@/components/duels/DuelChoiceModal'
 import DuelJoinModal from '@/components/duels/DuelJoinModal'
 import DuelSetupModal from '@/components/duels/DuelSetupModal'
 import QueueScreen from '@/components/duels/QueueScreen'
-import { createDuelLobby } from '@/lib/duels/api'
+import { createDuelLobby, joinDuelLobby } from '@/lib/duels/api'
 import { loadDuelConfig } from '@/lib/duels/config'
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { useDuelQueue } from '@/hooks/useDuelQueue'
@@ -18,6 +18,8 @@ function DuelsHub() {
     const queue = useDuelQueue()
     const [step, setStep] = useState<'choice' | 'join' | 'quick' | null>('choice')
     const [busy, setBusy] = useState(false)
+    const [joining, setJoining] = useState(false)
+    const [joinError, setJoinError] = useState('')
     const [error, setError] = useState('')
     const code = params.get('code')
 
@@ -25,6 +27,19 @@ function DuelsHub() {
         if (!code) return
         router.replace(`/duels/${code.trim().toUpperCase()}`)
     }, [code, router])
+
+    const join = async (next: string) => {
+        if (joining) return
+        setJoining(true)
+        setJoinError('')
+        try {
+            await joinDuelLobby(next)
+            router.push(`/duels/${next}`)
+        } catch (err) {
+            setJoinError(duelErrorMessage(err))
+            setJoining(false)
+        }
+    }
 
     const create = async () => {
         if (busy) return
@@ -91,7 +106,10 @@ function DuelsHub() {
             <DuelJoinModal
                 open={step === 'join' && !queue.searching}
                 onClose={() => setStep('choice')}
-                onJoin={(next) => router.push(`/duels/${next}`)}
+                onJoin={(next) => void join(next)}
+                onCodeChange={() => setJoinError('')}
+                joining={joining}
+                error={joinError}
             />
         </main>
     )

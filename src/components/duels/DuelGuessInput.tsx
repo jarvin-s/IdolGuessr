@@ -14,6 +14,7 @@ export default function DuelGuessInput({
     done,
     correct,
     used,
+    roundNo,
 }: {
     onSubmit: (guess: string) => Promise<{ correct: boolean } | void>
     disabled: boolean
@@ -22,6 +23,7 @@ export default function DuelGuessInput({
     done: boolean
     correct: boolean
     used: number
+    roundNo: number
 }) {
     const [notInList, setNotInList] = useState(false)
     const [busy, setBusy] = useState(false)
@@ -60,10 +62,11 @@ export default function DuelGuessInput({
             ) : (
                 <IdolTextInput
                     onSubmit={(guess) => void submit(guess)}
-                    disabled={disabled || busy}
+                    disabled={disabled}
                     busy={busy}
                     notInList={notInList}
                     isAnimating={flash}
+                    resetKey={roundNo}
                 />
             )}
             <div className='mt-2 flex justify-center gap-2' aria-label={`${guessesLeft} guesses left`}>

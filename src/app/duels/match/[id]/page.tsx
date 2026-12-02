@@ -231,6 +231,7 @@ export default function DuelMatchPage() {
                         done={round.my_done}
                         correct={round.correct_players.includes(selfId)}
                         used={round.my_guesses.length}
+                        roundNo={round.round_no}
                     />
                 ) : null}
             </div>
