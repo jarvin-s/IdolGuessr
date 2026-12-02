@@ -6,14 +6,20 @@ import { GUESS_COLUMNS } from '@/components/classic/columns'
 const FLIP_MS = 850
 const FLIP_STAGGER_MS = 160
 
-export const CLASSIC_REVEAL_MS = FLIP_MS + FLIP_STAGGER_MS * (GUESS_COLUMNS.length - 1)
+type GuessColumn = (typeof GUESS_COLUMNS)[number]
+
+export function classicRevealMs(columnCount = GUESS_COLUMNS.length) {
+    return FLIP_MS + FLIP_STAGGER_MS * Math.max(columnCount - 1, 0)
+}
 
 export default function GuessRow({
     guess,
+    columns = GUESS_COLUMNS,
     animate = false,
     onRevealEnd,
 }: {
     guess: ClassicFeedback
+    columns?: GuessColumn[]
     animate?: boolean
     onRevealEnd?: () => void
 }) {
@@ -38,19 +44,22 @@ export default function GuessRow({
                     {guess.name}
                 </span>
             </div>
-            {GUESS_COLUMNS.map((column, index) => (
+            {columns.map((column, index) => {
+                const tile = guess[column.key]
+                return (
                 <AttributeCell
                     key={column.key}
                     column={column.key}
-                    value={guess[column.key].value}
-                    status={guess[column.key].status}
-                    matched={guess[column.key].matched}
+                    value={tile?.value ?? null}
+                    status={tile?.status ?? 'wrong'}
+                    matched={tile?.matched}
                     animate={animate}
                     flipMs={FLIP_MS}
                     delay={animate ? FLIP_STAGGER_MS * index : 0}
-                    onFlipEnd={index === GUESS_COLUMNS.length - 1 ? onRevealEnd : undefined}
+                    onFlipEnd={index === columns.length - 1 ? onRevealEnd : undefined}
                 />
-            ))}
+                )
+            })}
         </div>
     )
 }

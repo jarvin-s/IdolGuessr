@@ -8,7 +8,7 @@ import ColorLegend, {
     ProfileSourceNote,
 } from '@/components/classic/ColorLegend'
 import GuessGrid from '@/components/classic/GuessGrid'
-import { CLASSIC_REVEAL_MS } from '@/components/classic/GuessRow'
+import { classicRevealMs } from '@/components/classic/GuessRow'
 import ClassicFilterModal from '@/components/classic/ClassicFilterModal'
 import ClassicWinModal from '@/components/classic/ClassicWinModal'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
@@ -30,6 +30,7 @@ import {
     type ClassicGroup,
     type ClassicMode,
 } from '@/lib/classic'
+import { formatGenFilter, isActiveInfiniteGenFilter } from '@/utils/genFilter'
 import {
     getClassicGame,
     getProfile,
@@ -46,6 +47,7 @@ function friendly(error: unknown) {
     if (message.includes('already_guessed'))
         return 'You already guessed that idol'
     if (message.includes('no_idol')) return 'No idols match this filter yet'
+    if (message.includes('idol_outside_filter')) return 'That idol is outside this generation filter'
     if (message.includes('not_authenticated'))
         return 'Still signing you in. Try again.'
     if (message.includes('no_active_game'))
@@ -256,15 +258,22 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
 
     const finished = game?.status === 'won' || game?.status === 'gave_up'
     const countdown = remaining == null ? null : formatCountdown(remaining)
+    const filteredGens = isActiveInfiniteGenFilter(game?.genFilter ?? undefined)
+        ? game?.genFilter
+        : null
     const suggestions = useMemo(() => {
         const filter = game?.groupFilter ?? 'both'
-        if (filter === 'both') return pool
-        return pool.filter(
-            (idol) =>
+        const gens = mode === 'infinite' ? filteredGens : null
+        return pool.filter((idol) => {
+            const groupOk =
+                filter === 'both' ||
                 idol.groupCategory === filter ||
                 idol.groupCategory === 'mixed-group'
-        )
-    }, [pool, game?.groupFilter])
+            if (!groupOk) return false
+            if (!gens) return true
+            return idol.gen != null && gens.includes(idol.gen)
+        })
+    }, [pool, game?.groupFilter, filteredGens, mode])
 
     const finishReveal = useCallback(() => {
         if (revealTimer.current != null) {
@@ -302,7 +311,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                     window.clearTimeout(revealTimer.current)
                 revealTimer.current = window.setTimeout(
                     finishReveal,
-                    CLASSIC_REVEAL_MS + 50
+                    classicRevealMs() + 50
                 )
             }
         } catch (err) {
@@ -334,13 +343,13 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         setFilterOpen(true)
     }
 
-    const begin = async (group: ClassicGroup) => {
+    const begin = async (group: ClassicGroup, gens: number[]) => {
         if (busyRef.current || game?.status === 'in_progress') return
         busyRef.current = true
         setBusy(true)
         setError('')
         try {
-            const round = await startClassicRound(group)
+            const round = await startClassicRound(group, gens)
             setPool(await getClassicPool(round.poolVersion || undefined))
             setNewestId(null)
             setEndedStreak(null)
@@ -356,6 +365,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     }
 
     const groupLabel = filterLabel(game?.groupFilter ?? 'both')
+    const genLabel = mode === 'infinite' && filteredGens ? formatGenFilter(filteredGens) : null
     const average = averageGuesses(streak)
     const showReveal = mode === 'infinite' && game?.status === 'in_progress'
     const showResult = finished && !resultOpen && !revealHold
@@ -400,10 +410,15 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             </p>
                         )}
                         {mode === 'infinite' && (
-                            <div className='mt-1 flex items-center justify-center'>
-                                <p className='rounded-full bg-pink-600 px-4 py-1 text-lg font-bold text-white'>
+                            <div className='mt-1 flex flex-wrap items-center justify-center gap-2'>
+                                <p className='rounded-full bg-pink-600 px-3 py-0.5 text-sm font-bold text-white'>
                                     {groupLabel}
                                 </p>
+                                {genLabel && (
+                                    <p className='rounded-full bg-pink-600 px-3 py-0.5 text-sm font-bold text-white'>
+                                        {genLabel}
+                                    </p>
+                                )}
                             </div>
                         )}
                         {mode === 'infinite' && (
@@ -621,6 +636,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                 <ClassicFilterModal
                     open={filterOpen && game?.status !== 'in_progress'}
                     value={game?.groupFilter ?? 'both'}
+                    gens={game?.genFilter ?? null}
                     busy={busy}
                     onClose={
                         game?.status
@@ -631,7 +647,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                               }
                             : undefined
                     }
-                    onStart={(group) => void begin(group)}
+                    onStart={(group, gens) => void begin(group, gens)}
                 />
             )}
         </div>

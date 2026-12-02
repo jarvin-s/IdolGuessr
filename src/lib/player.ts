@@ -26,6 +26,7 @@ import type {
     ClassicGame,
     ClassicStatus,
 } from '@/lib/classic'
+import { activeGenFilter } from '@/utils/genFilter'
 
 export interface StreakRow {
     mode: string
@@ -69,6 +70,7 @@ interface ActiveGame {
     guess_text: string[]
     status?: ClassicStatus | null
     group_filter?: string | null
+    gen_filter?: number[] | null
     daily_id?: number | null
     answer?: ClassicAnswer | null
     hints_remaining: number | null
@@ -395,6 +397,7 @@ export function getClassicGame(difficulty: 'daily' | 'infinite'): ClassicGame | 
         guesses,
         status,
         groupFilter,
+        genFilter: activeGenFilter(game.gen_filter),
         dailyId: classicId(game.daily_id),
         answer: game.answer?.name ? game.answer : null,
     }
@@ -406,6 +409,7 @@ export function applyClassicGame(
         guesses: ClassicFeedback[]
         status: ClassicStatus | null
         groupFilter?: ClassicGame['groupFilter']
+        genFilter?: ClassicGame['genFilter']
         dailyId?: number | null
         answer?: ClassicAnswer | null
     },
@@ -427,6 +431,7 @@ export function applyClassicGame(
         idol: null,
         status: patch.status,
         group_filter: patch.groupFilter === undefined ? (current?.group_filter ?? null) : patch.groupFilter,
+        gen_filter: patch.genFilter === undefined ? (current?.gen_filter ?? null) : patch.genFilter,
         daily_id: patch.dailyId === undefined ? classicId(current?.daily_id) : patch.dailyId,
         answer: patch.answer === undefined ? (current?.answer ?? null) : patch.answer,
     }
@@ -846,16 +851,16 @@ export async function takeUnlimitedImages(
     imageMode: ImageMode | string,
     bind: boolean,
 ) {
-    const images = await getMultipleRandomUnlimitedImages(count, groupFilter, genFilter, {
+    const batch = await getMultipleRandomUnlimitedImages(count, groupFilter, genFilter, {
         difficulty,
         imageMode,
         bind,
     })
-    if (bind && images.length > 0) {
-        rememberIssuedRound('unlimited', difficulty, imageMode, images)
+    if (bind && batch.images.length > 0) {
+        rememberIssuedRound('unlimited', difficulty, imageMode, batch.images)
         void refreshOverview().catch(() => undefined)
     }
-    return images
+    return batch
 }
 
 export async function takeHangulImages(

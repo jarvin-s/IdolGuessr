@@ -47,6 +47,7 @@ export async function startInfiniteRound(input: {
     imageMode: string
     group: string | null
     gens: number[] | null
+    groups: string[] | null
     count: number
     exclude: string[] | null
     bind: boolean
@@ -60,6 +61,7 @@ export async function startInfiniteRound(input: {
         p_count: input.count,
         p_exclude: input.exclude,
         p_bind: input.bind,
+        ...(input.groups && input.groups.length > 0 ? { p_groups: input.groups } : {}),
     })
     if (error) return { rows: null as Row[] | null, error: error.message }
     return { rows: asRows(data).map(stripRound), error: null as string | null }
