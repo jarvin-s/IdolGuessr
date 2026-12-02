@@ -37,8 +37,11 @@ export default function GuessGrid({
     return (
         <div className='mt-6 min-w-0 overflow-x-auto pb-2'>
             <div
-                className={`mx-auto grid w-max grid-cols-[7.5rem_repeat(8,7.5rem)] gap-x-1.5 gap-y-1.5 ${proximaNova.className}`}
-                style={{ perspective: '1200px' }}
+                className={`mx-auto grid w-max gap-x-1.5 gap-y-1.5 ${proximaNova.className}`}
+                style={{
+                    perspective: '1200px',
+                    gridTemplateColumns: `7.5rem repeat(${GUESS_COLUMNS.length}, 7.5rem)`,
+                }}
             >
                 <div className={headingClass}>Idol</div>
                 {GUESS_COLUMNS.map((column) => (

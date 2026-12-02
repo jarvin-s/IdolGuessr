@@ -1,5 +1,6 @@
 import { getImageUrl, supabase } from '@/lib/supabase'
 import { applyClassicGame, getClassicGame, noteClassicStreak, type StreakRow } from '@/lib/player'
+import { activeGenFilter } from '@/utils/genFilter'
 
 export type ClassicMode = 'daily' | 'infinite'
 export type ClassicStatus = 'in_progress' | 'won' | 'gave_up'
@@ -51,12 +52,14 @@ export interface ClassicCandidate {
     groupCategory: string
     base64Group: string
     imgBucket: string
+    gen: number | null
 }
 
 export interface ClassicGame {
     guesses: ClassicFeedback[]
     status: ClassicStatus | null
     groupFilter: ClassicGroup
+    genFilter: number[] | null
     dailyId: number | null
     answer: ClassicAnswer | null
 }
@@ -163,7 +166,7 @@ function answer(value: unknown): ClassicAnswer | null {
 function remember(
     difficulty: 'daily' | 'infinite',
     row: Record<string, unknown>,
-    extra?: { dailyId?: number | null; groupFilter?: ClassicGroup },
+    extra?: { dailyId?: number | null; groupFilter?: ClassicGroup; genFilter?: number[] | null },
 ) {
     const current = getClassicGame(difficulty)
     const status = row.status
@@ -175,6 +178,7 @@ function remember(
             (row.group_filter === 'boy-group' || row.group_filter === 'girl-group' || row.group_filter === 'both'
                 ? row.group_filter
                 : undefined),
+        genFilter: extra?.genFilter !== undefined ? extra.genFilter : 'gen_filter' in row ? activeGenFilter(row.gen_filter) : undefined,
         dailyId: extra?.dailyId === undefined ? undefined : extra.dailyId,
         answer: row.answer === undefined ? undefined : answer(row.answer),
     })
@@ -214,6 +218,7 @@ function fetchClassicPool() {
                     groupCategory: typeof row.group_category === 'string' ? row.group_category : '',
                     base64Group: typeof row.base64_group === 'string' ? row.base64_group : '',
                     imgBucket: typeof row.img_bucket === 'string' ? row.img_bucket : '',
+                    gen: typeof row.gen === 'number' ? row.gen : null,
                 },
             ]
         })
@@ -277,16 +282,25 @@ export async function loadClassicDaily(): Promise<ClassicDaily> {
             guesses: [],
             status: 'in_progress',
             groupFilter: 'both',
+            genFilter: null,
             dailyId,
             answer: null,
         },
     }
 }
 
-export async function startClassicRound(group: ClassicGroup = 'both') {
-    const { data, error } = await supabase.rpc('start_classic_round', { p_group: group })
+export async function startClassicRound(group: ClassicGroup = 'both', gens?: number[] | null) {
+    const genFilter = activeGenFilter(gens)
+    const { data, error } = await supabase.rpc('start_classic_round', {
+        p_group: group,
+        p_gens: genFilter,
+    })
     if (error || !isRecord(data)) throw new Error(error?.message ?? 'Could not start a round')
-    remember('infinite', data, { groupFilter: group, dailyId: null })
+    remember('infinite', data, {
+        groupFilter: group,
+        genFilter: 'gen_filter' in data ? activeGenFilter(data.gen_filter) : genFilter,
+        dailyId: null,
+    })
     return {
         game: getClassicGame('infinite'),
         poolVersion: typeof data.pool_version === 'string' ? data.pool_version : '',
@@ -320,7 +334,7 @@ export function guessShareLines(guesses: ClassicFeedback[]) {
     return guesses
         .map((guess) =>
             COLUMNS.map((column) => {
-                const status = guess[column].status
+                const status = guess[column]?.status
                 if (status === 'correct') return '🟩'
                 if (status === 'partial') return '🟧'
                 if (status === 'higher') return '🔼'
