@@ -35,3 +35,8 @@ export function isActiveInfiniteGenFilter(genFilter?: number[]): boolean {
         genFilter.length < INFINITE_GEN_VALUES.length
     )
 }
+
+export function activeGenFilter(value: unknown): number[] | null {
+    if (!isValidInfiniteGenFilter(value) || !isActiveInfiniteGenFilter(value)) return null
+    return [...new Set(value)].sort((left, right) => left - right)
+}

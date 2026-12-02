@@ -15,6 +15,9 @@ import AccountModal from '@/components/modals/AccountModal'
 import WinModal from '@/components/modals/WinModal'
 import InfiniteStartModal from '@/components/modals/InfiniteStartModal'
 import FilterModal from '@/components/filters/FilterModal'
+import PoolExhaustedOverlay, {
+    POOL_EXHAUSTED_MESSAGE,
+} from '@/components/game/PoolExhaustedOverlay'
 import { useGameController } from '@/hooks/useGameController'
 import {
     clearRunEnded,
@@ -97,6 +100,7 @@ export default function InfinitePage() {
         handlePlayAgain,
         handleSkip,
         loadNextUnlimited,
+        poolExhausted,
         unlimitedCurrentStreak,
         guesses,
     } = useGameController()
@@ -164,6 +168,10 @@ export default function InfinitePage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
+    useEffect(() => {
+        if (poolExhausted) setShowFilterModal(true)
+    }, [poolExhausted])
+
     return (
         <div className='fixed inset-0 flex flex-col justify-center overflow-hidden bg-white dark:bg-zinc-950'>
             <div className='mx-auto flex h-full w-full max-w-none flex-col sm:max-h-[900px] sm:max-w-md sm:rounded-[15px] sm:border-1 sm:border-gray-200 sm:dark:border-zinc-700 sm:shadow-lg'>
@@ -180,7 +188,7 @@ export default function InfinitePage() {
                     onLogoClick={() => router.push('/', { scroll: false })}
                 />
 
-                <div className='flex min-h-0 w-full flex-1 flex-col px-4'>
+                <div className='relative flex min-h-0 w-full flex-1 flex-col px-4'>
                     <div className='flex min-h-0 w-full flex-1 flex-col items-center'>
                         <GameImage
                             isLoading={isLoading}
@@ -236,7 +244,7 @@ export default function InfinitePage() {
                         <div className='flex-shrink-0 pb-4'>
                             <IdolTextInput
                                 onSubmit={(guess) => handleKeyPress('ENTER', guess)}
-                                disabled={gameWon || gameLost}
+                                disabled={gameWon || gameLost || poolExhausted}
                                 busy={isAnimating}
                                 isAnimating={isAnimating}
                                 notInList={notInList}
@@ -263,6 +271,11 @@ export default function InfinitePage() {
                                 className='flex-shrink-0 pb-4'
                             />
                         </>
+                    )}
+                    {poolExhausted && !showFilterModal && (
+                        <PoolExhaustedOverlay
+                            onChangeFilters={() => setShowFilterModal(true)}
+                        />
                     )}
                 </div>
             </div>
@@ -376,6 +389,7 @@ export default function InfinitePage() {
 
             <FilterModal
                 isOpen={showFilterModal}
+                notice={poolExhausted ? POOL_EXHAUSTED_MESSAGE : undefined}
                 onClose={() => setShowFilterModal(false)}
                 onConfirm={() => {
                     setShowFilterModal(false)

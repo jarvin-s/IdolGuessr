@@ -1,0 +1,111 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import UnshuffledGroupFilterModal from '@/components/unshuffled/UnshuffledGroupFilterModal'
+import { getVisualGroups, type VisualGroup } from '@/lib/visualGroups'
+import { loadVisualGroups, saveVisualGroups } from '@/utils/visualGroups'
+
+function formatGroupSelection(groups: string[]) {
+    if (groups.length === 0) return 'All groups'
+    if (groups.length === 1) return groups[0]
+    return `${groups.length} groups`
+}
+
+export default function VisualGroupField({
+    category,
+    onChange,
+}: {
+    category: 'boy-group' | 'girl-group' | 'both'
+    onChange?: (groups: string[]) => void
+}) {
+    const [open, setOpen] = useState(false)
+    const [groups, setGroups] = useState<string[]>([])
+    const [catalog, setCatalog] = useState<VisualGroup[]>([])
+    const [loaded, setLoaded] = useState(false)
+    const [failed, setFailed] = useState(false)
+    const skippedCategory = useRef(true)
+    const onChangeRef = useRef(onChange)
+    onChangeRef.current = onChange
+
+    useEffect(() => {
+        const saved = loadVisualGroups()
+        setGroups(saved)
+        onChangeRef.current?.(saved)
+    }, [])
+
+    useEffect(() => {
+        if (skippedCategory.current) {
+            skippedCategory.current = false
+            return
+        }
+        saveVisualGroups([])
+        setGroups([])
+        onChangeRef.current?.([])
+    }, [category])
+
+    useEffect(() => {
+        if (!open || loaded) return
+        let cancelled = false
+        getVisualGroups()
+            .then((rows) => {
+                if (cancelled) return
+                setCatalog(rows)
+                setLoaded(true)
+            })
+            .catch(() => {
+                if (cancelled) return
+                setFailed(true)
+                setLoaded(true)
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [open, loaded])
+
+    const visible = catalog.filter((group) => {
+        if (category === 'both') return true
+        return group.category === category || group.category === 'mixed-group'
+    })
+
+    return (
+        <div className='mb-4'>
+            <label className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
+                Groups
+            </label>
+            <button
+                type='button'
+                onClick={() => setOpen(true)}
+                aria-label={`Groups: ${formatGroupSelection(groups)}`}
+                className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
+            >
+                <span className='truncate'>{formatGroupSelection(groups)}</span>
+            </button>
+            <UnshuffledGroupFilterModal
+                open={open}
+                artists={
+                    failed
+                        ? []
+                        : visible.map((group) => ({
+                              name: group.name,
+                              songCount: group.idolCount,
+                          }))
+                }
+                selected={groups}
+                description='Only play idols from groups you know.'
+                countNoun={['idol', 'idols']}
+                emptyMessage={
+                    failed ? 'Could not load the groups.' : 'Loading groups…'
+                }
+                onClose={() => setOpen(false)}
+                onConfirm={(next) => {
+                    const allowed = new Set(visible.map((group) => group.name))
+                    const saved = next.filter((name) => allowed.has(name))
+                    saveVisualGroups(saved)
+                    setGroups(saved)
+                    onChangeRef.current?.(saved)
+                    setOpen(false)
+                }}
+            />
+        </div>
+    )
+}

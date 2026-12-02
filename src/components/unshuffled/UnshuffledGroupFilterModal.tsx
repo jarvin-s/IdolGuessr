@@ -9,6 +9,9 @@ interface UnshuffledGroupFilterModalProps {
     selected: string[]
     onClose: () => void
     onConfirm: (groups: string[]) => void
+    description?: string
+    countNoun?: readonly [string, string]
+    emptyMessage?: string
 }
 
 export default function UnshuffledGroupFilterModal(
@@ -23,6 +26,9 @@ function GroupFilterDialog({
     selected,
     onClose,
     onConfirm,
+    description = 'Only play songs from groups you know.',
+    countNoun = ['song', 'songs'],
+    emptyMessage = 'Could not load the groups.',
 }: UnshuffledGroupFilterModalProps) {
     const names = useMemo(() => artists.map((artist) => artist.name), [artists])
     const [draft, setDraft] = useState<Set<string>>(() => {
@@ -96,7 +102,7 @@ function GroupFilterDialog({
                         Groups
                     </h2>
                     <p className='mb-4 text-center text-sm text-gray-500 dark:text-zinc-400'>
-                        Only play songs from groups you know.
+                        {description}
                     </p>
 
                     <input
@@ -132,7 +138,7 @@ function GroupFilterDialog({
                     <div className='mt-2 max-h-72 overflow-y-auto border-2 border-gray-200 dark:border-zinc-700'>
                         {artists.length === 0 && (
                             <p className='px-3 py-4 text-center text-sm text-gray-500 dark:text-zinc-400'>
-                                Could not load the groups.
+                                {emptyMessage}
                             </p>
                         )}
                         {artists.length > 0 && visible.length === 0 && (
@@ -168,8 +174,8 @@ function GroupFilterDialog({
                                     <span className='text-xs text-gray-500 dark:text-zinc-400'>
                                         {artist.songCount}{' '}
                                         {artist.songCount === 1
-                                            ? 'song'
-                                            : 'songs'}
+                                            ? countNoun[0]
+                                            : countNoun[1]}
                                     </span>
                                 </button>
                             )
@@ -177,7 +183,7 @@ function GroupFilterDialog({
                     </div>
 
                     <p className='mt-2 text-center text-xs text-gray-500 dark:text-zinc-400'>
-                        {songCount} {songCount === 1 ? 'song' : 'songs'} in
+                        {songCount} {songCount === 1 ? countNoun[0] : countNoun[1]} in
                         your selection
                     </p>
 
