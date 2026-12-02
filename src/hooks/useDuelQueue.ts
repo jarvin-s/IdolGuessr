@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { duelQueueHeartbeat, joinDuelQueue, leaveDuelQueue } from '@/lib/duels/api'
-import { QUEUE_HEARTBEAT_SECONDS } from '@/lib/duels/constants'
+import { MATCHMAKING_ENABLED, QUEUE_HEARTBEAT_SECONDS } from '@/lib/duels/constants'
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { subscribeDuelUser, whenDuelSocketReady } from '@/lib/duels/realtime'
 import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
@@ -47,7 +47,7 @@ export function useDuelQueue() {
 
     const join = useCallback(
         async (next: DuelConfig) => {
-            if (!profile?.id) return
+            if (!MATCHMAKING_ENABLED || !profile?.id) return
             setError('')
             matchedRef.current = false
             setConfig(next)

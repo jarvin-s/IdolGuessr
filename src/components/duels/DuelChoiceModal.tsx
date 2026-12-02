@@ -15,7 +15,7 @@ export default function DuelChoiceModal({
     onClose: () => void
     onCreate: () => void
     onJoin: () => void
-    onQuickMatch: () => void
+    onQuickMatch?: () => void
     creating?: boolean
     error?: string
 }) {
@@ -41,7 +41,7 @@ export default function DuelChoiceModal({
                     Duels
                 </h2>
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
-                    Challenge friends or jump into a match
+                    Challenge friends in a lobby
                 </p>
                 <div className='mt-6 flex flex-col gap-3'>
                     <ChoiceButton onClick={onCreate} disabled={creating} tone='primary' icon={<CreateIcon />}>
@@ -50,9 +50,11 @@ export default function DuelChoiceModal({
                     <ChoiceButton onClick={onJoin} tone='secondary' icon={<JoinIcon />}>
                         Join lobby
                     </ChoiceButton>
-                    <ChoiceButton onClick={onQuickMatch} tone='tertiary' icon={<QuickMatchIcon />}>
-                        Quick match
-                    </ChoiceButton>
+                    {onQuickMatch ? (
+                        <ChoiceButton onClick={onQuickMatch} tone='tertiary' icon={<QuickMatchIcon />}>
+                            Quick match
+                        </ChoiceButton>
+                    ) : null}
                 </div>
                 {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}
             </div>
