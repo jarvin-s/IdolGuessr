@@ -340,50 +340,76 @@ export async function getMultipleRandomHangulImages(
     return bind ? rows : rows.slice(0, count)
 }
 
+export interface UnlimitedImageBatch {
+    images: DailyImage[]
+    exhausted: boolean
+}
+
 export async function getMultipleRandomUnlimitedImages(
     count: number,
     groupFilter?: 'boy-group' | 'girl-group' | null,
     genFilter?: number[],
     options?: { difficulty?: string; imageMode?: string; bind?: boolean }
-): Promise<DailyImage[]> {
+): Promise<UnlimitedImageBatch> {
     const selectedGroups = loadVisualGroups()
     const specificGroups = selectedGroups.length > 0
     const isFilteringByGen = !specificGroups && isActiveInfiniteGenFilter(genFilter)
     const bind = options?.bind ?? false
+    const request = async (exclude: string[] | null) => {
+        const result = await startInfiniteRound({
+            difficulty: options?.difficulty || 'normal',
+            imageMode: options?.imageMode || 'pixelated',
+            group: specificGroups ? null : (groupFilter ?? null),
+            gens: isFilteringByGen ? (genFilter ?? null) : null,
+            groups: specificGroups ? selectedGroups : null,
+            count,
+            exclude,
+            bind,
+        })
+        return {
+            data: result.rows as DailyImage[] | null,
+            error: result.error ? { message: result.error } : null,
+        }
+    }
+    const playable = (data: DailyImage[] | null) => {
+        const rows = withoutAnswer(data).filter((img) => {
+            if (!img.group_category || !img.base64_group) return false
+            if (
+                !bind &&
+                !specificGroups &&
+                !matchesVisualGroupFilter(img.group_category, groupFilter)
+            )
+                return false
+            return true
+        })
+        return bind ? rows : rows.slice(0, count)
+    }
+
+    // A hand-picked group list can be smaller than one run. Once every idol in
+    // it has been issued, leave it exhausted so the player can change filters.
+    if (specificGroups) {
+        const seen = getSeenIdols()
+        const first = await request(seen.length > 0 ? seen : null)
+        if (first.error) {
+            console.error('[DB Request] Error:', first.error)
+            return { images: [], exhausted: false }
+        }
+        if ((first.data?.length ?? 0) > 0) {
+            first.data?.forEach((row) => addSeenIdol(row.img_bucket))
+            return { images: playable(first.data), exhausted: false }
+        }
+        return { images: [], exhausted: true }
+    }
+
     const data = await fetchUnseen<DailyImage>(
         getSeenIdols(),
         clearSeenIdols,
         addSeenIdol,
-        async (exclude) => {
-            const result = await startInfiniteRound({
-                difficulty: options?.difficulty || 'normal',
-                imageMode: options?.imageMode || 'pixelated',
-                group: specificGroups ? null : (groupFilter ?? null),
-                gens: isFilteringByGen ? (genFilter ?? null) : null,
-                groups: specificGroups ? selectedGroups : null,
-                count,
-                exclude,
-                bind,
-            })
-            return {
-                data: result.rows as DailyImage[] | null,
-                error: result.error ? { message: result.error } : null,
-            }
-        },
+        request,
         '[DB Request] Error:'
     )
-    if (!data) return []
-    const rows = withoutAnswer(data).filter((img) => {
-        if (!img.group_category || !img.base64_group) return false
-        if (
-            !bind &&
-            !specificGroups &&
-            !matchesVisualGroupFilter(img.group_category, groupFilter)
-        )
-            return false
-        return true
-    })
-    return bind ? rows : rows.slice(0, count)
+    if (!data) return { images: [], exhausted: false }
+    return { images: playable(data), exhausted: false }
 }
 
 function parseJson(value: unknown): unknown {

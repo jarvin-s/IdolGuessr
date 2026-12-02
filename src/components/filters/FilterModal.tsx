@@ -24,6 +24,7 @@ import {
 interface FilterModalProps {
     isOpen: boolean
     onClose: () => void
+    notice?: string
     onConfirm: (
         groupFilter: 'boy-group' | 'girl-group' | 'both',
         genFilter: number[],
@@ -52,6 +53,7 @@ const GROUP_OPTIONS: {
 export default function FilterModal({
     isOpen,
     onClose,
+    notice,
     onConfirm,
     onPlayAgain,
 }: FilterModalProps) {
@@ -242,6 +244,14 @@ export default function FilterModal({
                         Filters
                     </h2>
                 </div>
+                {notice && (
+                    <p
+                        role='status'
+                        className='-mt-2 mb-6 text-center text-sm font-medium text-gray-700 dark:text-zinc-200'
+                    >
+                        {notice}
+                    </p>
+                )}
 
                 <div className='mb-4'>
                     <label className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>

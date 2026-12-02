@@ -851,16 +851,16 @@ export async function takeUnlimitedImages(
     imageMode: ImageMode | string,
     bind: boolean,
 ) {
-    const images = await getMultipleRandomUnlimitedImages(count, groupFilter, genFilter, {
+    const batch = await getMultipleRandomUnlimitedImages(count, groupFilter, genFilter, {
         difficulty,
         imageMode,
         bind,
     })
-    if (bind && images.length > 0) {
-        rememberIssuedRound('unlimited', difficulty, imageMode, images)
+    if (bind && batch.images.length > 0) {
+        rememberIssuedRound('unlimited', difficulty, imageMode, batch.images)
         void refreshOverview().catch(() => undefined)
     }
-    return images
+    return batch
 }
 
 export async function takeHangulImages(
