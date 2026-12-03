@@ -15,7 +15,7 @@ import { duelRematchKey } from '@/hooks/useDuelLobby'
 import { useDuelMatch } from '@/hooks/useDuelMatch'
 import type { DuelPlayer, DuelRoundResult } from '@/lib/duels/types'
 
-const HP_FALLBACK_MS = 3200
+const HP_FALLBACK_MS = 5500
 
 function useDisplayedHp(teamHp: [number, number] | null, result: DuelRoundResult | null) {
     const [shown, setShown] = useState<[number, number]>(teamHp ?? [0, 0])
@@ -207,6 +207,7 @@ export default function DuelMatchPage() {
                             players={state.players}
                             myTeam={state.my_team}
                             imageMode={state.config.image_mode}
+                            variant='slow'
                             onDamageApplied={displayed.apply}
                         />
                     ) : null}

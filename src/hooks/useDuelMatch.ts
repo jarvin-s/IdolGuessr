@@ -10,7 +10,7 @@ import {
     resolveDuelRound,
     submitDuelGuess,
 } from '@/lib/duels/api'
-import { COUNTDOWN_SECONDS, ROUND_SECONDS } from '@/lib/duels/constants'
+import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS, ROUND_SECONDS } from '@/lib/duels/constants'
 import { duelErrorCode, duelErrorMessage } from '@/lib/duels/errors'
 import {
     ensureRealtimeAuth,
@@ -38,7 +38,7 @@ export type DuelPhase =
     | 'final_result'
     | 'finished'
 
-const FINAL_RESULT_MS = 3500
+const FINAL_RESULT_MS = INTERMISSION_SECONDS * 1000
 const READY_WAIT_MS = 4000
 
 interface Model {

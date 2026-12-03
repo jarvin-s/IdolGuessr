@@ -18,20 +18,56 @@ import type { ImageMode } from '@/utils/difficulty'
 
 const GHOST_OPACITY = 0.35
 
+// A stroked outline miters on sharp corners, which leaves a spike on digits like 4.
+function outlineShadow(radius: number) {
+    const layers = [radius * 0.55, radius].flatMap((ring) =>
+        Array.from({ length: 16 }, (_, step) => {
+            const angle = (step / 16) * Math.PI * 2
+            const x = (Math.cos(angle) * ring).toFixed(2)
+            const y = (Math.sin(angle) * ring).toFixed(2)
+            return `${x}px ${y}px 0 #fff`
+        })
+    )
+    return layers.join(', ')
+}
+
+const PINK_OUTLINE = outlineShadow(3.25)
+
+export type RoundResultVariant = 'current' | 'slow'
+
+const VARIANTS = {
+    current: {
+        pace: 1,
+        image: 'max-w-36 sm:max-w-48',
+        damage: 'text-4xl text-red-500',
+        score: '',
+    },
+    slow: {
+        pace: 1.4,
+        image: 'max-w-52 sm:max-w-72',
+        score: 'text-pink-500',
+        damage: 'text-3xl text-pink-500',
+    },
+} as const
+
 export default function RoundResultOverlay({
     result,
     players,
     myTeam,
     imageMode,
     onDamageApplied,
+    variant = 'current',
 }: {
     result: DuelRoundResult
     players: DuelPlayer[]
     myTeam: 1 | 2
     imageMode: ImageMode
     onDamageApplied?: () => void
+    variant?: RoundResultVariant
 }) {
     const reduce = useReducedMotion()
+    const look = VARIANTS[variant]
+    const pace = look.pace
     const best = (team: 1 | 2) => {
         const members = players.filter((player) => player.team === team)
         const score = result.team_scores[team - 1]
@@ -71,8 +107,9 @@ export default function RoundResultOverlay({
         }
         const wait = (ms: number) =>
             new Promise<void>((resolve) => {
-                timers.push(window.setTimeout(resolve, ms))
+                timers.push(window.setTimeout(resolve, ms * pace))
             })
+        const s = (seconds: number) => seconds * pace
         const apply = () => {
             if (!cancelled) onAppliedRef.current?.()
         }
@@ -89,16 +126,16 @@ export default function RoundResultOverlay({
                 return
             }
 
-            track(animate([leftEl, rightEl], { opacity: 1, scale: [0.6, 1] }, { duration: 0.3, ease: 'backOut' }))
+            track(animate([leftEl, rightEl], { opacity: 1, scale: [0.6, 1] }, { duration: s(0.3), ease: 'backOut' }))
             await Promise.all([
-                track(animate(leftScore, left.score, { duration: 0.7, ease: 'easeOut' })),
-                track(animate(rightScore, right.score, { duration: 0.7, ease: 'easeOut' })),
+                track(animate(leftScore, left.score, { duration: s(0.7), ease: 'easeOut' })),
+                track(animate(rightScore, right.score, { duration: s(0.7), ease: 'easeOut' })),
             ])
             await wait(350)
             if (cancelled) return
 
             if (!damagedSide || result.damage <= 0) {
-                await track(animate([leftEl, rightEl], { opacity: GHOST_OPACITY }, { duration: 0.3 }))
+                await track(animate([leftEl, rightEl], { opacity: GHOST_OPACITY }, { duration: s(0.3) }))
                 apply()
                 return
             }
@@ -114,7 +151,7 @@ export default function RoundResultOverlay({
                 const loserRect = loserEl.getBoundingClientRect()
                 const clashX =
                     loserRect.left + loserRect.width / 2 - (winnerRect.left + winnerRect.width / 2)
-                await track(animate(winnerEl, { x: clashX * 0.75 }, { duration: 0.22, ease: 'easeIn' }))
+                await track(animate(winnerEl, { x: clashX * 0.75 }, { duration: s(0.22), ease: 'easeIn' }))
                 if (cancelled) return
             }
 
@@ -125,11 +162,16 @@ export default function RoundResultOverlay({
                 return
             }
 
-            await track(animate(damageEl, { x: loserRect.left, y: loserRect.top }, { duration: 0 }))
+            const numberEl = damageEl.firstElementChild
+            const numberRect = (numberEl ?? damageEl).getBoundingClientRect()
+            const box = damageEl.getBoundingClientRect()
+            const x = loserRect.left + (loserRect.width - numberRect.width) / 2 - (numberRect.left - box.left)
+            const y = loserRect.top + (loserRect.height - numberRect.height) / 2
+            await track(animate(damageEl, { x, y }, { duration: 0 }))
             if (cancelled) return
-            track(animate(loserEl, { opacity: 0 }, { duration: 0.08 }))
-            track(animate(damageEl, { opacity: 1, scale: [1.4, 1] }, { duration: 0.25, ease: 'easeOut' }))
-            await track(animate(winnerEl, { x: 0, opacity: GHOST_OPACITY }, { duration: 0.3, ease: 'easeOut' }))
+            track(animate(loserEl, { opacity: 0 }, { duration: s(0.08) }))
+            track(animate(damageEl, { opacity: 1 }, { duration: s(0.25), ease: 'easeOut' }))
+            await track(animate(winnerEl, { x: 0, opacity: GHOST_OPACITY }, { duration: s(0.3), ease: 'easeOut' }))
             await wait(250)
             if (cancelled) return
 
@@ -148,14 +190,14 @@ export default function RoundResultOverlay({
             }
 
             await track(
-                animate(damageEl, { x: targetX, y: targetY, scale: 0.7 }, { duration: 0.4, ease: [0.65, 0, 0.35, 1] })
+                animate(damageEl, { x: targetX, y: targetY }, { duration: s(0.4), ease: [0.65, 0, 0.35, 1] })
             )
             if (cancelled) return
             apply()
-            track(animate(loserEl, { opacity: GHOST_OPACITY }, { duration: 0.3 }))
+            track(animate(loserEl, { opacity: GHOST_OPACITY }, { duration: s(0.3) }))
             await wait(700)
             if (cancelled) return
-            await track(animate(damageEl, { opacity: 0, y: targetY + 8 }, { duration: 0.35 }))
+            await track(animate(damageEl, { opacity: 0, y: targetY + 8 }, { duration: s(0.35) }))
         }
 
         void run()
@@ -167,7 +209,7 @@ export default function RoundResultOverlay({
         }
         // Scores and damage are fixed for a round; replaying would restart the count-up.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [result.round_no, result.damage, damagedSide, left.score, right.score, reduce, canPortal])
+    }, [result.round_no, result.damage, damagedSide, left.score, right.score, reduce, canPortal, pace])
 
     return (
         <motion.div
@@ -182,7 +224,7 @@ export default function RoundResultOverlay({
                 className='w-full max-w-sm rounded-md bg-white p-3 text-center sm:p-4 dark:bg-zinc-900'
             >
                 {idol?.img_bucket ? (
-                    <div className='mx-auto w-full max-w-36 sm:max-w-48'>
+                    <div className={`mx-auto w-full ${look.image}`}>
                         <DuelRoundImage
                             idol={idol}
                             imageMode={imageMode}
@@ -197,7 +239,8 @@ export default function RoundResultOverlay({
                     <div>
                         <motion.span
                             ref={leftRef}
-                            className='block text-3xl font-black tabular-nums'
+                            className={`block text-3xl font-black tabular-nums ${look.score}`}
+                            style={variant === 'slow' ? { textShadow: PINK_OUTLINE } : undefined}
                             initial={{ opacity: 0 }}
                         >
                             {leftText}
@@ -207,7 +250,8 @@ export default function RoundResultOverlay({
                     <div>
                         <motion.span
                             ref={rightRef}
-                            className='block text-3xl font-black tabular-nums'
+                            className={`block text-3xl font-black tabular-nums ${look.score}`}
+                            style={variant === 'slow' ? { textShadow: PINK_OUTLINE } : undefined}
                             initial={{ opacity: 0 }}
                         >
                             {rightText}
@@ -218,19 +262,25 @@ export default function RoundResultOverlay({
                 {result.damage <= 0 || !damagedSide ? (
                     <p className='mt-3 text-sm text-zinc-500'>No damage</p>
                 ) : reduce ? (
-                    <p className='mt-3 text-4xl font-black text-red-500'>-{result.damage.toLocaleString()}</p>
+                    <p
+                        className={`mt-3 font-black ${look.damage}`}
+                        style={variant === 'slow' ? { textShadow: PINK_OUTLINE } : undefined}
+                    >
+                        -{result.damage.toLocaleString()}
+                    </p>
                 ) : null}
             </motion.div>
             {canPortal && result.damage > 0 && damagedSide && !reduce
                 ? createPortal(
                       <motion.span
                           ref={damageRef}
-                          className='pointer-events-none fixed top-0 left-0 z-40 flex items-center gap-2 text-4xl font-black whitespace-nowrap text-red-500'
-                          initial={{ opacity: 0 }}
+                          className={`pointer-events-none fixed top-0 left-0 z-40 flex items-center gap-2 font-black whitespace-nowrap ${look.damage}`}
+                          style={variant === 'slow' ? { textShadow: PINK_OUTLINE } : undefined}
+                          initial={{ opacity: 0, scale: 1 }}
                       >
                           <span>{result.damage.toLocaleString()}</span>
                           {multiplier > 1 ? (
-                              <span className='rounded-full bg-amber-300 px-2.5 py-1 text-2xl font-black text-amber-950'>
+                              <span className='rounded-full bg-amber-300 px-2.5 py-1 text-2xl font-black text-amber-950 [text-shadow:none]'>
                                   {formatMultiplier(multiplier)}
                               </span>
                           ) : null}
