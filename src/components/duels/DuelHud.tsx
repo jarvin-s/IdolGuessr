@@ -19,6 +19,7 @@ export default function DuelHud({
     correctIds,
     doneIds,
     pressured,
+    untimed = false,
     shakeTeam,
     hit = null,
     toasts = {},
@@ -34,6 +35,7 @@ export default function DuelHud({
     correctIds: string[]
     doneIds: string[]
     pressured: boolean
+    untimed?: boolean
     shakeTeam: 1 | 2 | null
     hit?: { key: number; damage: number; team: 1 | 2 } | null
     toasts?: Record<string, GuessToast>
@@ -85,7 +87,7 @@ export default function DuelHud({
             </div>
             <div className='flex flex-col items-center gap-1 px-1 sm:px-2'>
                 <p className='text-[10px] font-bold tracking-wide text-zinc-500 uppercase'>Round {roundNo}</p>
-                <RoundTimer secondsLeft={secondsLeft} pressured={pressured} />
+                <RoundTimer secondsLeft={secondsLeft} pressured={pressured} untimed={untimed} />
                 <MultiplierBadge multiplier={multiplier} />
                 {reconnecting ? (
                     <p className='text-[10px] font-semibold text-amber-600'>Reconnecting...</p>

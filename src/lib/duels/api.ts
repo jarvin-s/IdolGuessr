@@ -1,3 +1,4 @@
+import { parseClassicFeedbackList } from '@/lib/classic'
 import { supabase } from '@/lib/supabase'
 import type {
     DuelConfig,
@@ -77,6 +78,16 @@ export function submitDuelGuess(matchId: string, roundNo: number, guess: string)
         p_round: roundNo,
         p_guess: guess,
     })
+}
+
+export async function submitDuelClassicGuess(matchId: string, roundNo: number, guessId: number) {
+    const result = await rpc<DuelGuessResult>('submit_duel_classic_guess', {
+        p_match: matchId,
+        p_round: roundNo,
+        p_guess_id: guessId,
+    })
+    const [feedback] = parseClassicFeedbackList(result.feedback == null ? [] : [result.feedback])
+    return { ...result, feedback }
 }
 
 export function resolveDuelRound(matchId: string, roundNo: number) {

@@ -13,6 +13,7 @@ import ClassicFilterModal from '@/components/classic/ClassicFilterModal'
 import ClassicWinModal from '@/components/classic/ClassicWinModal'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
 import GameHeader from '@/components/game/GameHeader'
+import { useColorblind } from '@/components/theme/ColorblindProvider'
 import AccountModal from '@/components/modals/AccountModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import ClassicHelpModal from '@/components/classic/ClassicHelpModal'
@@ -88,6 +89,7 @@ function averageGuesses(row: StreakRow | null) {
 
 export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const router = useRouter()
+    const { attributeReveal } = useColorblind()
     const [game, setGame] = useState<ClassicState | null>(null)
     const [pool, setPool] = useState<ClassicCandidate[]>([])
     const [loading, setLoading] = useState(true)
@@ -304,15 +306,21 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             if (result.solved) {
                 setEndedStreak(null)
                 if (mode === 'daily') setWinCount((count) => (count ?? 0) + 1)
-                holdResult.current = true
-                setRevealHold(true)
-                setResultOpen(false)
-                if (revealTimer.current != null)
-                    window.clearTimeout(revealTimer.current)
-                revealTimer.current = window.setTimeout(
-                    finishReveal,
-                    classicRevealMs() + 50
-                )
+                if (!attributeReveal) {
+                    holdResult.current = false
+                    setRevealHold(false)
+                    setResultOpen(true)
+                } else {
+                    holdResult.current = true
+                    setRevealHold(true)
+                    setResultOpen(false)
+                    if (revealTimer.current != null)
+                        window.clearTimeout(revealTimer.current)
+                    revealTimer.current = window.setTimeout(
+                        finishReveal,
+                        classicRevealMs() + 50
+                    )
+                }
             }
         } catch (err) {
             setError(friendly(err))

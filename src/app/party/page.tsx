@@ -22,10 +22,7 @@ export default function PartyPage() {
         setHosting(true)
         setHostError('')
         try {
-            const lobby = await createDuelLobby({
-                ...loadDuelConfig(),
-                game_mode: 'visual',
-            })
+            const lobby = await createDuelLobby(loadDuelConfig())
             router.push(`/duels/${lobby.code}`)
         } catch (error) {
             setHostError(duelErrorMessage(error))

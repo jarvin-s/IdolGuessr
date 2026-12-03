@@ -1,10 +1,11 @@
+import type { ClassicFeedback } from '@/lib/classic'
 import type { ImageMode } from '@/utils/difficulty'
 
 export type DuelGameMode = 'visual' | 'classic' | 'unshuffled'
 export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
 
-export type DuelRoundSeconds = 20 | 30 | 45 | 60
-export type DuelMaxGuesses = 4 | 6
+export type DuelRoundSeconds = 0 | 20 | 30 | 45 | 60
+export type DuelMaxGuesses = 4 | 6 | 8 | 10
 
 export interface DuelConfig {
     game_mode: DuelGameMode
@@ -51,10 +52,11 @@ export interface DuelRoundPublic {
     starts_at: string
     deadline: string
     multiplier: number
-    idol: DuelPublicIdol
+    idol: DuelPublicIdol | null
     my_guesses: string[]
+    my_feedback?: ClassicFeedback[]
     my_done: boolean
-    max_guesses: number
+    max_guesses: number | null
     players_done: string[]
     correct_players: string[]
 }
@@ -93,9 +95,10 @@ export interface DuelState {
 export interface DuelGuessResult {
     correct: boolean
     done: boolean
-    guesses_left: number
+    guesses_left: number | null
     score: number
     deadline: string
+    feedback?: ClassicFeedback
     resolved_state: DuelState | null
 }
 

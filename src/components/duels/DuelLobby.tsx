@@ -66,9 +66,9 @@ export default function DuelLobby({
     const config = normalizeDuelConfig(lobby.config)
 
     const changeConfig = (next: DuelConfig) => {
-        const visual = normalizeDuelConfig({ ...next, game_mode: 'visual' })
-        saveDuelConfig(visual)
-        onChangeConfig(visual)
+        const nextConfig = normalizeDuelConfig(next)
+        saveDuelConfig(nextConfig)
+        onChangeConfig(nextConfig)
     }
 
     const seats = (team: 1 | 2) => {

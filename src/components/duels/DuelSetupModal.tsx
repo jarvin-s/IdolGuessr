@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import DuelConfigForm from '@/components/duels/DuelConfigForm'
-import { loadDuelConfig, saveDuelConfig } from '@/lib/duels/config'
+import { loadDuelConfig, normalizeDuelConfig, saveDuelConfig } from '@/lib/duels/config'
 import type { DuelConfig } from '@/lib/duels/types'
 
 export default function DuelSetupModal({
@@ -18,12 +18,14 @@ export default function DuelSetupModal({
     busy?: boolean
     error?: string
 }) {
-    const [config, setConfig] = useState<DuelConfig>(() => loadDuelConfig())
+    const [config, setConfig] = useState<DuelConfig>(() =>
+        normalizeDuelConfig({ ...loadDuelConfig(), game_mode: 'visual' })
+    )
 
     if (!open) return null
 
     const update = (next: DuelConfig) => {
-        const visual = { ...next, game_mode: 'visual' as const }
+        const visual = normalizeDuelConfig({ ...next, game_mode: 'visual' })
         setConfig(visual)
         saveDuelConfig(visual)
     }
@@ -52,7 +54,7 @@ export default function DuelSetupModal({
                         Pick the idols, then wait for an opponent
                     </p>
                     <div className='mt-6 text-left'>
-                        <DuelConfigForm value={config} onChange={update} />
+                        <DuelConfigForm value={config} onChange={update} lockVisual />
                     </div>
                     <button
                         type='button'

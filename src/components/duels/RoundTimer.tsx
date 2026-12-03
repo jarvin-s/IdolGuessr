@@ -6,15 +6,17 @@ import { useEffect, useState } from 'react'
 export default function RoundTimer({
     secondsLeft,
     pressured,
+    untimed = false,
 }: {
     secondsLeft: number
     pressured: boolean
+    untimed?: boolean
 }) {
     const reduce = useReducedMotion()
     const [pulse, setPulse] = useState(0)
     const seconds = Math.max(0, Math.ceil(secondsLeft))
-    const label = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-    const urgent = pressured || seconds <= 10
+    const label = untimed ? '—' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+    const urgent = !untimed && (pressured || seconds <= 10)
 
     useEffect(() => {
         if (!urgent) return
@@ -33,6 +35,7 @@ export default function RoundTimer({
             }
             transition={{ duration: 0.35 }}
             className={`text-center text-2xl font-bold tabular-nums sm:text-3xl ${urgent ? 'text-red-500' : ''}`}
+            aria-label={untimed ? 'No timer' : undefined}
         >
             {label}
         </motion.div>

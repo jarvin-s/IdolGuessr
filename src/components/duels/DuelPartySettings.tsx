@@ -3,10 +3,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import {
-    DUEL_GUESS_OPTIONS,
     DUEL_MAX_PLAYERS,
     DUEL_MIN_PLAYERS,
     DUEL_ROUND_SECOND_OPTIONS,
+    guessOptionsFor,
 } from '@/lib/duels/config'
 import type { DuelConfig, DuelMaxGuesses, DuelRoundSeconds } from '@/lib/duels/types'
 
@@ -18,15 +18,13 @@ const PLAYER_OPTIONS: DropdownOption<number>[] = Array.from(
     }
 )
 
-const ROUND_OPTIONS: DropdownOption<DuelRoundSeconds>[] = DUEL_ROUND_SECOND_OPTIONS.map((seconds) => ({
-    value: seconds,
-    label: `${seconds} seconds`,
-}))
-
-const GUESS_OPTIONS: DropdownOption<DuelMaxGuesses>[] = DUEL_GUESS_OPTIONS.map((guesses) => ({
-    value: guesses,
-    label: String(guesses),
-}))
+const ROUND_OPTIONS: DropdownOption<DuelRoundSeconds>[] = [
+    { value: 0, label: 'No timer' },
+    ...DUEL_ROUND_SECOND_OPTIONS.map((seconds) => ({
+        value: seconds,
+        label: `${seconds} seconds`,
+    })),
+]
 
 export default function DuelPartySettingsModal({
     open,
@@ -47,6 +45,13 @@ export default function DuelPartySettingsModal({
         ...option,
         disabled: option.value < playerCount,
     }))
+    const classic = config.game_mode === 'classic'
+    const guessOptions: DropdownOption<DuelMaxGuesses>[] = guessOptionsFor(config.game_mode).map(
+        (guesses) => ({
+            value: guesses,
+            label: String(guesses),
+        })
+    )
 
     return (
         <AnimatePresence>
@@ -83,7 +88,7 @@ export default function DuelPartySettingsModal({
                                 Party settings
                             </h2>
                             <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
-                                The player cap applies right away. Round length and guesses apply when the match starts.
+                                The player cap applies right away. Round length applies when the match starts.
                             </p>
                             <div className='mt-6 space-y-4 text-left'>
                                 <Dropdown
@@ -92,20 +97,25 @@ export default function DuelPartySettingsModal({
                                     value={config.max_players}
                                     onChange={(max_players) => onChangeConfig({ ...config, max_players })}
                                 />
-                                <div className='grid grid-cols-2 gap-3'>
+                                <div className={classic ? '' : 'grid grid-cols-2 gap-3'}>
                                     <Dropdown
                                         label='Round length'
                                         options={ROUND_OPTIONS}
                                         value={config.round_seconds}
                                         onChange={(round_seconds) => onChangeConfig({ ...config, round_seconds })}
                                     />
-                                    <Dropdown
-                                        label='Guesses'
-                                        options={GUESS_OPTIONS}
-                                        value={config.max_guesses}
-                                        onChange={(max_guesses) => onChangeConfig({ ...config, max_guesses })}
-                                    />
+                                    {classic ? null : (
+                                        <Dropdown
+                                            label='Guesses'
+                                            options={guessOptions}
+                                            value={config.max_guesses}
+                                            onChange={(max_guesses) => onChangeConfig({ ...config, max_guesses })}
+                                        />
+                                    )}
                                 </div>
+                                <p className='text-xs text-gray-500 dark:text-zinc-400'>
+                                    No timer waits until the first correct answer. That answer starts a 20 second timer, and those 20 seconds always apply.
+                                </p>
                             </div>
                             {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}
                             <button

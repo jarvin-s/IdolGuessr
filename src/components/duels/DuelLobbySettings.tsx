@@ -24,7 +24,9 @@ export function DuelLobbySummary({
     const rows: Array<[string, string]> = [
         ['Game mode', MODE_LABELS[config.game_mode]],
         ['Group', GROUP_LABELS[config.group]],
-        ['Image style', IMAGE_MODE_LABELS[config.image_mode]],
+        ...(config.game_mode === 'classic'
+            ? []
+            : [['Image style', IMAGE_MODE_LABELS[config.image_mode]] as [string, string]]),
         ['Generation', formatGenFilter(config.gens)],
     ]
 

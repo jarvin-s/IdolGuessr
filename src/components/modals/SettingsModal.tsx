@@ -114,9 +114,16 @@ export default function SettingsModal({
     gameMode,
 }: SettingsModalProps) {
     const classic = gameMode === 'classic'
+    const showReveal = classic || gameMode === 'duels'
     const [inputMode, setInputMode] = useInputMode()
-    const { colorblind, setColorblind, attributeIcons, setAttributeIcons } =
-        useColorblind()
+    const {
+        colorblind,
+        setColorblind,
+        attributeIcons,
+        setAttributeIcons,
+        attributeReveal,
+        setAttributeReveal,
+    } = useColorblind()
 
     if (!isOpen) return null
 
@@ -192,6 +199,24 @@ export default function SettingsModal({
                             checked={attributeIcons}
                             label='Attribute icons'
                             onToggle={() => setAttributeIcons(!attributeIcons)}
+                        />
+                    </div>
+                    ) : null}
+                    {showReveal ? (
+                    <div className='mt-4 flex items-center justify-between gap-4'>
+                        <div className='flex min-w-0 items-center gap-2'>
+                            <p className='text-sm font-semibold text-black md:text-lg dark:text-zinc-100'>
+                                Reveal animation
+                            </p>
+                            <SettingInfo label='About the reveal animation'>
+                                Flips each Classic attribute tile after a guess.
+                                Turn this off to show the tiles right away.
+                            </SettingInfo>
+                        </div>
+                        <SettingSwitch
+                            checked={attributeReveal}
+                            label='Reveal animation'
+                            onToggle={() => setAttributeReveal(!attributeReveal)}
                         />
                     </div>
                     ) : null}

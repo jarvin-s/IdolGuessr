@@ -8,9 +8,10 @@ import {
     getDuelState,
     markDuelReady,
     resolveDuelRound,
+    submitDuelClassicGuess,
     submitDuelGuess,
 } from '@/lib/duels/api'
-import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS, ROUND_SECONDS } from '@/lib/duels/constants'
+import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS, PRESSURE_SECONDS } from '@/lib/duels/constants'
 import { duelErrorCode, duelErrorMessage } from '@/lib/duels/errors'
 import {
     ensureRealtimeAuth,
@@ -64,6 +65,11 @@ function playerName(duel: DuelState | null, userId: string) {
     return duel?.players.find((player) => player.user_id === userId)?.nickname ?? 'Player'
 }
 
+function wrongGuessText(name: string, count: number, max: number | null | undefined) {
+    if (max == null) return `${name} guessed wrong`
+    return `${name} guessed wrong (${count}/${max})`
+}
+
 function pushFeed(feed: GuessFeedItem[], item: GuessFeedItem) {
     if (feed.some((entry) => entry.id === item.id)) return feed
     return [...feed, item].slice(-20)
@@ -80,11 +86,16 @@ function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelG
         ? [...new Set([...round.correct_players, selfId])]
         : round.correct_players
     const playersDone = result.done ? [...new Set([...round.players_done, selfId])] : round.players_done
+    const incoming = result.feedback
+    const mine = round.my_feedback ?? []
+    const myFeedback =
+        incoming && !mine.some((item) => item.id === incoming.id) ? [...mine, incoming] : round.my_feedback
     return {
         ...duel,
         current_round: {
             ...round,
             my_guesses: guesses,
+            my_feedback: myFeedback,
             my_done: result.done,
             deadline: result.deadline,
             correct_players: correctPlayers,
@@ -140,7 +151,7 @@ function reduce(model: Model, action: Action): Model {
         const count = (duel.current_round?.my_guesses.length ?? 0) + 1
         const text = action.result.correct
             ? `${playerName(duel, action.selfId)} got it`
-            : `${playerName(duel, action.selfId)} guessed wrong (${count}/${duel.current_round?.max_guesses ?? count})`
+            : wrongGuessText(playerName(duel, action.selfId), count, duel.current_round?.max_guesses)
         return {
             ...model,
             duel: withGuess(duel, action.selfId, action.guess, action.result),
@@ -158,10 +169,9 @@ function reduce(model: Model, action: Action): Model {
     if (!duel) return model
     if (event.type === 'player_guessed') {
         const round = duel.current_round
-        const max = round?.max_guesses ?? 6
         const text = event.correct
             ? `${playerName(duel, event.user_id)} got it${event.seconds == null ? '' : ` in ${event.seconds}s`}`
-            : `${playerName(duel, event.user_id)} guessed wrong (${event.guess_count}/${max})`
+            : wrongGuessText(playerName(duel, event.user_id), event.guess_count, round?.max_guesses)
         const nextRound = round && round.round_no === event.round_no
             ? {
                   ...round,
@@ -381,10 +391,13 @@ export function useDuelMatch(matchId: string) {
         }
     }, [matchId, needsStats, applySnapshot])
 
-    const roundOneId =
-        model.duel?.status === 'active' && model.duel.current_round?.round_no === 1
-            ? model.duel.current_round.idol.id
-            : 0
+    const liveMatch = model.duel?.status === 'active' ? model.duel : null
+    const openingRound = liveMatch?.current_round?.round_no === 1 ? liveMatch.current_round : null
+    const roundOneId = !liveMatch || !openingRound
+        ? 0
+        : liveMatch.config.game_mode === 'classic'
+          ? -1
+          : (openingRound.idol?.id ?? 0)
     const roundOneStart =
         model.duel?.current_round?.round_no === 1 ? model.duel.current_round.starts_at : ''
     const hasResult = (model.duel?.last_result?.round_no ?? 0) > 0
@@ -400,7 +413,8 @@ export function useDuelMatch(matchId: string) {
         const duel = modelRef.current.duel
         const idol = duel?.current_round?.idol
         const imageMode = duel?.config.image_mode
-        if (!idol || !imageMode) {
+        const classicRound = duel?.config.game_mode === 'classic'
+        if (!classicRound && (!idol || !imageMode)) {
             readyFor.current = ''
             return
         }
@@ -409,7 +423,9 @@ export function useDuelMatch(matchId: string) {
             await Promise.race([
                 Promise.all([
                     whenDuelSocketReady(`duel:${matchId}`).catch(() => undefined),
-                    preloadFrame(firstFrameUrl(idol, imageMode)),
+                    classicRound || !idol || !imageMode
+                        ? Promise.resolve()
+                        : preloadFrame(firstFrameUrl(idol, imageMode)),
                 ]),
                 sleep(READY_WAIT_MS),
             ])
@@ -470,7 +486,7 @@ export function useDuelMatch(matchId: string) {
         const duel = model.duel
         const round = duel?.current_round
         if (!duel) {
-            return { phase: 'loading' as DuelPhase, secondsLeft: 0, pressured: false }
+            return { phase: 'loading' as DuelPhase, secondsLeft: 0, pressured: false, untimed: false }
         }
         const holding = model.holdUntil > Date.now() && !!duel.last_result
         if (duel.status !== 'active' || !round) {
@@ -479,28 +495,33 @@ export function useDuelMatch(matchId: string) {
                     phase: 'final_result' as DuelPhase,
                     secondsLeft: Math.max(0, (model.holdUntil - Date.now()) / 1000),
                     pressured: false,
+                    untimed: false,
                 }
             }
-            return { phase: 'finished' as DuelPhase, secondsLeft: 0, pressured: false }
+            return { phase: 'finished' as DuelPhase, secondsLeft: 0, pressured: false, untimed: false }
         }
         const starts = Date.parse(round.starts_at)
         const deadline = Date.parse(round.deadline)
         const countdownAt = starts - COUNTDOWN_SECONDS * 1000
-        const roundSeconds = duel.config.round_seconds ?? ROUND_SECONDS
+        const roundSeconds = duel.config.round_seconds ?? 0
         const fullDeadline = starts + roundSeconds * 1000
-        const pressured = deadline < fullDeadline - 250
+        const rush = deadline <= tick + (PRESSURE_SECONDS + 1) * 1000
+        const pressured = roundSeconds === 0 ? rush && tick >= starts : deadline < fullDeadline - 250
+        const untimed = roundSeconds === 0 && !pressured
         if (tick < countdownAt) {
             if (!duel.last_result && round.round_no === 1) {
                 return {
                     phase: 'waiting' as DuelPhase,
                     secondsLeft: Math.max(0, (countdownAt - tick) / 1000),
                     pressured: false,
+                    untimed,
                 }
             }
             return {
                 phase: 'intermission' as DuelPhase,
                 secondsLeft: Math.max(0, (countdownAt - tick) / 1000),
                 pressured,
+                untimed,
             }
         }
         if (tick < starts) {
@@ -508,6 +529,7 @@ export function useDuelMatch(matchId: string) {
                 phase: 'countdown' as DuelPhase,
                 secondsLeft: Math.max(0, (starts - tick) / 1000),
                 pressured,
+                untimed,
             }
         }
         if (tick < deadline) {
@@ -515,12 +537,14 @@ export function useDuelMatch(matchId: string) {
                 phase: 'playing' as DuelPhase,
                 secondsLeft: Math.max(0, (deadline - tick) / 1000),
                 pressured,
+                untimed,
             }
         }
         return {
             phase: 'resolving' as DuelPhase,
             secondsLeft: 0,
             pressured,
+            untimed,
         }
     }, [model.duel, model.holdUntil, tick])
 
@@ -532,6 +556,28 @@ export function useDuelMatch(matchId: string) {
                 const result = await submitDuelGuess(matchId, round.round_no, guess)
                 if (result.resolved_state?.server_now) syncRef.current(result.resolved_state.server_now)
                 dispatch({ type: 'guess_result', guess, result, selfId })
+                return result
+            } catch (error) {
+                dispatch({ type: 'error', error: duelErrorMessage(error) })
+                throw error
+            }
+        },
+        [matchId, selfId]
+    )
+
+    const submitClassicGuess = useCallback(
+        async (guessId: number) => {
+            const round = modelRef.current.duel?.current_round
+            if (!round || !selfId) return
+            try {
+                const result = await submitDuelClassicGuess(matchId, round.round_no, guessId)
+                if (result.resolved_state?.server_now) syncRef.current(result.resolved_state.server_now)
+                dispatch({
+                    type: 'guess_result',
+                    guess: result.feedback?.name ?? String(guessId),
+                    result,
+                    selfId,
+                })
                 return result
             } catch (error) {
                 dispatch({ type: 'error', error: duelErrorMessage(error) })
@@ -555,10 +601,12 @@ export function useDuelMatch(matchId: string) {
         phase: derived.phase,
         secondsLeft: derived.secondsLeft,
         pressured: derived.pressured,
+        untimed: derived.untimed,
         feed: model.feed,
         onlineIds: model.onlineIds,
         reconnecting: connection === 'reconnecting',
         submitGuess,
+        submitClassicGuess,
         forfeit,
         error: model.error,
         ready,

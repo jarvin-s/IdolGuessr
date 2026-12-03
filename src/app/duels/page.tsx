@@ -10,7 +10,7 @@ import DuelSetupModal from '@/components/duels/DuelSetupModal'
 import QueueScreen from '@/components/duels/QueueScreen'
 import { MATCHMAKING_ENABLED } from '@/lib/duels/constants'
 import { createDuelLobby, joinDuelLobby } from '@/lib/duels/api'
-import { loadDuelConfig } from '@/lib/duels/config'
+import { loadDuelConfig, normalizeDuelConfig } from '@/lib/duels/config'
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { useDuelQueue } from '@/hooks/useDuelQueue'
 
@@ -54,10 +54,9 @@ export function DuelsHub({
         setBusy(true)
         setError('')
         try {
-            const lobby = await createDuelLobby({
-                ...loadDuelConfig(),
-                game_mode: 'visual',
-            })
+            const lobby = await createDuelLobby(
+                normalizeDuelConfig({ ...loadDuelConfig(), game_mode: 'visual' })
+            )
             router.push(`/duels/${lobby.code}`)
         } catch (err) {
             setError(duelErrorMessage(err))
