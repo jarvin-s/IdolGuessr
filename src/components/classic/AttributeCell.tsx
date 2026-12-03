@@ -7,6 +7,7 @@ import { useColorblind } from '@/components/theme/ColorblindProvider'
 import { feedbackPalette } from '@/lib/feedbackPalette'
 import { motion } from 'motion/react'
 import Image from 'next/image'
+import { useLayoutEffect, useRef } from 'react'
 
 function markFor(status: AttributeStatus): FeedbackMark | null {
     if (status === 'correct' || status === 'partial' || status === 'wrong') return status
@@ -116,6 +117,45 @@ export function formatAttribute(key: string, value: string | number | null) {
     return String(value)
 }
 
+function OneLineValue({ value }: { value: string }) {
+    const ref = useRef<HTMLSpanElement>(null)
+
+    useLayoutEffect(() => {
+        const el = ref.current
+        const parent = el?.parentElement
+        if (!el || !parent) return
+
+        let cancelled = false
+        const fit = () => {
+            if (cancelled) return
+            el.style.fontSize = ''
+            const maxWidth = parent.clientWidth
+            if (maxWidth <= 0) return
+            let size = Number.parseFloat(getComputedStyle(el).fontSize)
+            const min = 8
+            while (el.scrollWidth > maxWidth && size > min) {
+                size = Math.round((size - 0.5) * 10) / 10
+                el.style.fontSize = `${size}px`
+            }
+        }
+
+        fit()
+        const observer = new ResizeObserver(fit)
+        observer.observe(parent)
+        void document.fonts?.ready.then(fit)
+        return () => {
+            cancelled = true
+            observer.disconnect()
+        }
+    }, [value])
+
+    return (
+        <span ref={ref} className='block whitespace-nowrap'>
+            {value}
+        </span>
+    )
+}
+
 export default function AttributeCell({
     column,
     value,
@@ -176,6 +216,8 @@ export default function AttributeCell({
                         <NationalityValue value={value} matched={matched} matchedClass={palette.matched} />
                     ) : showPositions ? (
                         <PositionsValue value={value} matched={matched} matchedClass={palette.matched} />
+                    ) : column === 'group' ? (
+                        <OneLineValue value={formatAttribute(column, value)} />
                     ) : (
                         formatAttribute(column, value)
                     )}
