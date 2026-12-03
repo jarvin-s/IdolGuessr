@@ -12,8 +12,12 @@ import {
     updateDuelLobby,
 } from '@/lib/duels/api'
 import { duelErrorMessage } from '@/lib/duels/errors'
-import { subscribeDuelLobby, subscribeDuelUser } from '@/lib/duels/realtime'
-import type { DuelSocketStatus } from '@/lib/duels/socket'
+import {
+    ensureRealtimeAuth,
+    subscribeDuelLobby,
+    subscribeDuelUser,
+    type DuelSocketStatus,
+} from '@/lib/duels/realtime'
 import type { DuelConfig, DuelLobby } from '@/lib/duels/types'
 
 export function duelRematchKey(matchId: string) {
@@ -61,15 +65,18 @@ export function useDuelLobby(code: string) {
         let lobbyId = ''
 
         const load = async () => {
+            const authReady = ensureRealtimeAuth()
             const snapshot = await getDuelLobby(code)
+            void authReady.catch(() => undefined)
             if (cancelled) return
-            setLobby(snapshot)
             lobbyId = snapshot.id
             if (snapshot.status === 'in_match' && snapshot.match_id) {
+                setLobby(snapshot)
                 openMatch(snapshot.match_id, snapshot.code)
                 return
             }
-            if (cancelled) return
+            let live = false
+            const queued: DuelLobby[] = []
             const onStatus = (next: DuelSocketStatus) => {
                 const previous = status
                 status = next
@@ -79,7 +86,13 @@ export function useDuelLobby(code: string) {
                 }
             }
             unsubscribe = subscribeDuelLobby(snapshot.id, myId, {
-                onLobby: setLobby,
+                onLobby: (next) => {
+                    if (!live) {
+                        queued.push(next)
+                        return
+                    }
+                    setLobby(next)
+                },
                 onMatchStarted: (matchId) => {
                     setStarting(true)
                     openMatch(matchId, snapshot.code)
@@ -95,6 +108,14 @@ export function useDuelLobby(code: string) {
                     setError('The host removed you from the lobby.')
                 },
             })
+            if (cancelled) {
+                unsubscribe()
+                unsubscribeUser()
+                return
+            }
+            setLobby(snapshot)
+            live = true
+            for (const next of queued) setLobby(next)
         }
 
         void load().catch((err) => {

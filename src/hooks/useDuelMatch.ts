@@ -12,8 +12,12 @@ import {
 } from '@/lib/duels/api'
 import { COUNTDOWN_SECONDS, ROUND_SECONDS } from '@/lib/duels/constants'
 import { duelErrorCode, duelErrorMessage } from '@/lib/duels/errors'
-import { subscribeDuelMatch, whenDuelSocketReady } from '@/lib/duels/realtime'
-import type { DuelSocketStatus } from '@/lib/duels/socket'
+import {
+    ensureRealtimeAuth,
+    subscribeDuelMatch,
+    whenDuelSocketReady,
+    type DuelSocketStatus,
+} from '@/lib/duels/realtime'
 import { getImageUrl } from '@/lib/supabase'
 import type {
     DuelGuessResult,
@@ -313,27 +317,42 @@ export function useDuelMatch(matchId: string) {
         let unsubscribe = () => {}
         let status = ''
         const load = async (resubscribe: boolean) => {
+            const authReady = ensureRealtimeAuth()
+            let live = false
+            const queued: DuelMatchEvent[] = []
+            const applyEvent = (event: DuelMatchEvent) => {
+                if ('server_now' in event && event.server_now) syncRef.current(event.server_now)
+                dispatch({ type: 'event', event, selfId })
+            }
+            if (resubscribe) {
+                unsubscribe = subscribeDuelMatch(matchId, selfId, {
+                    onEvent: (event) => {
+                        if (!live) {
+                            queued.push(event)
+                            return
+                        }
+                        applyEvent(event)
+                    },
+                    onPresence: (ids) => dispatch({ type: 'presence', ids }),
+                    onStatus: (next) => {
+                        const previous = status
+                        status = next
+                        setConnection(next)
+                        if (next === 'open' && previous === 'reconnecting') {
+                            void getDuelState(matchId).then(applySnapshot).catch(() => undefined)
+                        }
+                    },
+                })
+            }
             const duel = await getDuelState(matchId)
-            if (cancelled) return
+            void authReady.catch(() => undefined)
+            if (cancelled) {
+                unsubscribe()
+                return
+            }
             applySnapshot(duel)
-            if (!resubscribe) return
-            if (cancelled) return
-            unsubscribe = subscribeDuelMatch(matchId, selfId, {
-                onEvent: (event) => {
-                    if ('server_now' in event && event.server_now) syncRef.current(event.server_now)
-                    dispatch({ type: 'event', event, selfId })
-                },
-                onPresence: (ids) => dispatch({ type: 'presence', ids }),
-                onClock: (iso) => syncRef.current(iso),
-                onStatus: (next) => {
-                    const previous = status
-                    status = next
-                    setConnection(next)
-                    if (next === 'open' && previous === 'reconnecting') {
-                        void getDuelState(matchId).then(applySnapshot).catch(() => undefined)
-                    }
-                },
-            })
+            live = true
+            for (const event of queued) applyEvent(event)
         }
         void load(true).catch((error) => {
             if (!cancelled) dispatch({ type: 'error', error: duelErrorMessage(error) })

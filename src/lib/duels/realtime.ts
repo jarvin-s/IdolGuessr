@@ -1,15 +1,126 @@
-import { subscribeDuelTopic, whenDuelTopicReady, type DuelSocketStatus } from '@/lib/duels/socket'
+'use client'
+
+import { supabase } from '@/lib/supabase'
 import type { DuelLobby, DuelMatchEvent } from '@/lib/duels/types'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 
-type StatusHandler = (status: DuelSocketStatus) => void
-type ClockHandler = (serverNow: string) => void
+export type DuelSocketStatus = 'connecting' | 'open' | 'reconnecting' | 'closed'
 
-function payload(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+const READY_TIMEOUT_MS = 8_000
+
+let authPromise: Promise<void> | null = null
+
+export function ensureRealtimeAuth(): Promise<void> {
+    if (!authPromise) {
+        authPromise = supabase.realtime
+            .setAuth()
+            .then(() => undefined)
+            .catch((error) => {
+                authPromise = null
+                throw error
+            })
+    }
+    return authPromise
+}
+
+type Waiter = { resolve: () => void; reject: (error: Error) => void }
+
+const openTopics = new Set<string>()
+const waiters = new Map<string, Waiter[]>()
+
+function settle(topic: string, error?: Error) {
+    const pending = waiters.get(topic)
+    if (!pending) return
+    waiters.delete(topic)
+    for (const waiter of pending) {
+        if (error) waiter.reject(error)
+        else waiter.resolve()
+    }
 }
 
 export function whenDuelSocketReady(topic: string) {
-    return whenDuelTopicReady(topic)
+    if (openTopics.has(topic)) return Promise.resolve()
+    return new Promise<void>((resolve, reject) => {
+        const waiter: Waiter = { resolve, reject }
+        const pending = waiters.get(topic) ?? []
+        pending.push(waiter)
+        waiters.set(topic, pending)
+        window.setTimeout(() => {
+            const current = waiters.get(topic)
+            if (!current?.includes(waiter)) return
+            const next = current.filter((item) => item !== waiter)
+            if (next.length === 0) waiters.delete(topic)
+            else waiters.set(topic, next)
+            reject(new Error('Duel connection timed out'))
+        }, READY_TIMEOUT_MS)
+    })
+}
+
+function payloadOf(value: unknown): Record<string, unknown> {
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+}
+
+function openChannel(
+    topic: string,
+    presenceKey: string | undefined,
+    bind: (channel: RealtimeChannel) => void,
+    onStatus?: (status: DuelSocketStatus) => void,
+): () => void {
+    let channel: RealtimeChannel | null = null
+    let cancelled = false
+    let closedByUs = false
+    let tracked = false
+
+    const report = (status: string) => {
+        let next: DuelSocketStatus | null = null
+        if (status === 'SUBSCRIBED') next = 'open'
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') next = 'reconnecting'
+        else if (status === 'CLOSED' && !closedByUs) next = 'reconnecting'
+        if (!next) return
+        if (next === 'open') {
+            openTopics.add(topic)
+            settle(topic)
+            if (presenceKey && channel && !tracked) {
+                tracked = true
+                void channel.track({ online_at: Date.now() })
+            }
+        } else {
+            openTopics.delete(topic)
+        }
+        onStatus?.(next)
+    }
+
+    void ensureRealtimeAuth()
+        .then(() => {
+            if (cancelled) return
+            channel = supabase.channel(topic, {
+                config: presenceKey
+                    ? { private: true, presence: { key: presenceKey } }
+                    : { private: true },
+            })
+            bind(channel)
+            channel.subscribe(report)
+        })
+        .catch(() => {
+            if (!cancelled) onStatus?.('reconnecting')
+        })
+
+    return () => {
+        cancelled = true
+        closedByUs = true
+        openTopics.delete(topic)
+        if (channel) void supabase.removeChannel(channel)
+    }
+}
+
+function onBroadcast(
+    channel: RealtimeChannel,
+    event: string,
+    handle: (payload: Record<string, unknown>) => void,
+) {
+    channel.on('broadcast', { event }, ({ payload }) => {
+        handle(payloadOf(payload))
+    })
 }
 
 export function subscribeDuelUser(
@@ -17,76 +128,80 @@ export function subscribeDuelUser(
     handlers: {
         onMatchFound: (matchId: string) => void
         onKicked: (lobbyId: string) => void
-        onStatus?: StatusHandler
-        onClock?: ClockHandler
+        onStatus?: (status: DuelSocketStatus) => void
     },
 ): () => void {
-    return subscribeDuelTopic(`duel-user:${userId}`, {
-        onStatus: handlers.onStatus,
-        onClock: handlers.onClock,
-        onPresence: () => undefined,
-        onEvent: ({ event, payload: body }) => {
-            const data = payload(body)
-            if (event === 'match_found' && data.match_id) handlers.onMatchFound(String(data.match_id))
-            if (event === 'kicked' && data.lobby_id) handlers.onKicked(String(data.lobby_id))
-        },
-    })
+    return openChannel(`duel-user:${userId}`, undefined, (channel) => {
+        onBroadcast(channel, 'match_found', (data) => {
+            if (data.match_id) handlers.onMatchFound(String(data.match_id))
+        })
+        onBroadcast(channel, 'kicked', (data) => {
+            if (data.lobby_id) handlers.onKicked(String(data.lobby_id))
+        })
+    }, handlers.onStatus)
 }
 
 export function subscribeDuelLobby(
     lobbyId: string,
-    _userId: string,
+    userId: string,
     handlers: {
         onLobby: (lobby: DuelLobby) => void
         onMatchStarted: (matchId: string) => void
         onPresence: (onlineIds: string[]) => void
-        onStatus?: StatusHandler
-        onClock?: ClockHandler
+        onStatus?: (status: DuelSocketStatus) => void
     },
 ): () => void {
-    return subscribeDuelTopic(`duel-lobby:${lobbyId}`, {
-        onStatus: handlers.onStatus,
-        onClock: handlers.onClock,
-        onPresence: (online) => handlers.onPresence(online),
-        onEvent: ({ event, payload: body }) => {
-            const data = payload(body)
-            if (event === 'lobby_updated' && data.lobby) handlers.onLobby(data.lobby as DuelLobby)
-            if (event === 'match_started' && data.match_id) handlers.onMatchStarted(String(data.match_id))
+    return openChannel(
+        `duel-lobby:${lobbyId}`,
+        userId,
+        (channel) => {
+            onBroadcast(channel, 'lobby_updated', (data) => {
+                if (data.lobby) handlers.onLobby(data.lobby as DuelLobby)
+            })
+            onBroadcast(channel, 'match_started', (data) => {
+                if (data.match_id) handlers.onMatchStarted(String(data.match_id))
+            })
+            channel.on('presence', { event: 'sync' }, () => {
+                handlers.onPresence(Object.keys(channel.presenceState()))
+            })
         },
-    })
+        handlers.onStatus,
+    )
 }
 
 export function subscribeDuelMatch(
     matchId: string,
-    _userId: string,
+    userId: string,
     handlers: {
         onEvent: (event: DuelMatchEvent) => void
         onPresence: (onlineIds: string[]) => void
-        onStatus?: StatusHandler
-        onClock?: ClockHandler
+        onStatus?: (status: DuelSocketStatus) => void
     },
 ): () => void {
-    return subscribeDuelTopic(`duel:${matchId}`, {
-        onStatus: handlers.onStatus,
-        onClock: handlers.onClock,
-        onPresence: (online) => handlers.onPresence(online),
-        onEvent: ({ event, payload: body }) => {
-            const data = payload(body)
-            if (event === 'player_guessed') {
+    return openChannel(
+        `duel:${matchId}`,
+        userId,
+        (channel) => {
+            onBroadcast(channel, 'player_guessed', (data) => {
                 handlers.onEvent({ type: 'player_guessed', ...data } as DuelMatchEvent)
-            } else if (event === 'round_resolved') {
+            })
+            onBroadcast(channel, 'round_resolved', (data) => {
                 handlers.onEvent({ type: 'round_resolved', ...data } as DuelMatchEvent)
-            } else if (event === 'match_finished') {
+            })
+            onBroadcast(channel, 'match_finished', (data) => {
                 handlers.onEvent({ type: 'match_finished', ...data } as DuelMatchEvent)
-            } else if (event === 'player_left') {
+            })
+            onBroadcast(channel, 'player_left', (data) => {
                 handlers.onEvent({ type: 'player_left', ...data } as DuelMatchEvent)
-            } else if (event === 'player_ready') {
+            })
+            onBroadcast(channel, 'player_ready', (data) => {
                 handlers.onEvent({
                     type: 'player_ready',
                     user_id: String(data.user_id ?? ''),
                     server_now: typeof data.server_now === 'string' ? data.server_now : undefined,
                 })
-            } else if (event === 'match_ready') {
+            })
+            onBroadcast(channel, 'match_ready', (data) => {
                 handlers.onEvent({
                     type: 'match_ready',
                     round_no: Number(data.round_no ?? 0),
@@ -94,7 +209,11 @@ export function subscribeDuelMatch(
                     deadline: String(data.deadline ?? ''),
                     server_now: typeof data.server_now === 'string' ? data.server_now : undefined,
                 })
-            }
+            })
+            channel.on('presence', { event: 'sync' }, () => {
+                handlers.onPresence(Object.keys(channel.presenceState()))
+            })
         },
-    })
+        handlers.onStatus,
+    )
 }
