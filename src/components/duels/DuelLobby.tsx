@@ -298,11 +298,7 @@ export default function DuelLobby({
                     </p>
                 ) : null}
                 {isHost && canStart ? (
-                    <DuelButton
-                        onClick={onStart}
-                        disabled={starting}
-                        className='px-10 py-2.5 tracking-[0.18em]'
-                    >
+                    <DuelButton onClick={onStart} disabled={starting}>
                         {starting ? 'Starting...' : 'Start'}
                     </DuelButton>
                 ) : (
