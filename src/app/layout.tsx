@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import Script from 'next/script'
 import './globals.css'
-import { Analytics } from '@vercel/analytics/next'
 import LiveAnnouncementBanner from '@/components/announcements/LiveAnnouncementBanner'
+import AnnouncementModal from '@/components/modals/AnnouncementModal'
 import { ColorblindProvider } from '@/components/theme/ColorblindProvider'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { AuthProvider } from '@/components/auth/AuthProvider'
@@ -133,7 +133,7 @@ export default function RootLayout({
                                 {children}
                                 <GuestSavePrompt />
                                 <LiveAnnouncementBanner />
-                                <Analytics />
+                                <AnnouncementModal />
                             </FeedbackNoticeProvider>
                         </AuthProvider>
                     </ColorblindProvider>

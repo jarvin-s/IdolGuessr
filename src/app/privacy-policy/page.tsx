@@ -168,7 +168,7 @@ export default function PrivacyPolicyPage() {
                     Privacy Policy
                 </h1>
                 <p className='mt-2 text-gray-600 dark:text-zinc-400'>
-                    Last updated November 04, 2026
+                    Last updated December 03, 2026
                 </p>
 
                 <div className='mt-8 space-y-8 text-gray-600 dark:text-zinc-400'>
@@ -230,8 +230,8 @@ export default function PrivacyPolicyPage() {
                         <p>
                             <strong>Who do we share it with? </strong>
                             Supabase stores the database and accounts. Vercel
-                            hosts the site and provides Vercel Analytics. Google
-                            handles sign-in and Google Analytics. Other players
+                            hosts the site. Google handles sign-in and Google
+                            Analytics. Other players
                             can see a nickname and score on the leaderboard and
                             in a challenge.
                         </p>
@@ -476,7 +476,7 @@ export default function PrivacyPolicyPage() {
                             <li>
                                 <strong>Usage. </strong>To understand which
                                 pages and modes are used, through Google
-                                Analytics and Vercel Analytics.
+                                Analytics.
                             </li>
                         </ul>
                         <p>
@@ -560,9 +560,8 @@ export default function PrivacyPolicyPage() {
                                 profiles, game progress, guesses, and feedback.
                             </li>
                             <li>
-                                <strong>Vercel. </strong>Hosts the website,
-                                keeps server logs, and provides Vercel
-                                Analytics.
+                                <strong>Vercel. </strong>Hosts the website and
+                                keeps server logs.
                             </li>
                             <li>
                                 <strong>Google. </strong>Provides Google sign-in
@@ -628,10 +627,6 @@ export default function PrivacyPolicyPage() {
                             <li>
                                 <strong>Google Analytics. </strong>Cookies from
                                 Google Analytics 4.
-                            </li>
-                            <li>
-                                <strong>Vercel Analytics. </strong>Page-view
-                                measurement from our host.
                             </li>
                             <li>
                                 <strong>Browser storage. </strong>Preferences on
@@ -811,8 +806,8 @@ export default function PrivacyPolicyPage() {
                         <p>
                             The game does not respond to the Do Not Track
                             browser signal, or to other automatic signals that
-                            ask sites not to track you. Google Analytics and
-                            Vercel Analytics still load. There is no common
+                            ask sites not to track you. Google Analytics still
+                            loads. There is no common
                             standard that we apply for these signals.
                         </p>
                     </Section>

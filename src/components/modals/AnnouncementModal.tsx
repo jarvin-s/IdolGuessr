@@ -1,28 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import localFont from 'next/font/local'
 
 const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
 })
 
-const STORAGE_KEY = 'testing-environment-seen'
+const PLAYTEST_URL = 'https://idolguessr-multiplayer.vercel.app/'
 
 export default function AnnouncementModal() {
-    const [isOpen, setIsOpen] = useState(false)
-
-    useEffect(() => {
-        try {
-            const seen = localStorage.getItem(STORAGE_KEY)
-            if (!seen) {
-                setIsOpen(true)
-                localStorage.setItem(STORAGE_KEY, 'true')
-            }
-        } catch (error) {
-            console.error('Error checking announcement:', error)
-        }
-    }, [])
+    const [isOpen, setIsOpen] = useState(true)
 
     if (!isOpen) return null
 
@@ -50,31 +38,25 @@ export default function AnnouncementModal() {
                 </button>
 
                 <h1 className={`${proximaNovaBold.className} pr-10 text-2xl`}>
-                    INFO
+                    Interested in playtesting? 👀
                 </h1>
                 <p className='mt-4 text-lg leading-relaxed'>
-                    IdolGuessr just had a big update!
+                    Go to{' '}
+                    <a
+                        href={PLAYTEST_URL}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        className='font-medium text-pink-600 underline underline-offset-2 hover:text-pink-700'
+                    >
+                        this link
+                    </a>{' '}
+                    to test IdolGuessr multiplayer! Keep in mind this is
+                    testing so expect bugs.
                 </p>
                 <p className='mt-4 text-lg leading-relaxed'>
-                    Check out the new features and let me know what you think!
+                    If you have any issues, please open a support ticket and
+                    I&apos;ll get back to you as soon as possible.
                 </p>
-
-                <h2 className={`${proximaNovaBold.className} mt-6 text-xl`}>
-                    What&apos;s new
-                </h2>
-                <ul className='mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed'>
-                    <li>
-                        Sign in to save your streak and pick a nickname.
-                        You&apos;ll find it under the account button (pink
-                        button top right).
-                    </li>
-                    <li>A leaderboard for the highest streaks.</li>
-                    <li>
-                        Unshuffled: put today&apos;s scrambled song back
-                        together. Tap a piece to hear it, drag it into place,
-                        and check which ones are right.
-                    </li>
-                </ul>
 
                 <button
                     onClick={() => setIsOpen(false)}
