@@ -1,10 +1,9 @@
 'use client'
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import localFont from 'next/font/local'
-import copy from 'copy-to-clipboard'
+import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import DuelButton from '@/components/duels/DuelButton'
+import DuelLobbyInvite from '@/components/duels/DuelLobbyInvite'
 import DuelLobbySettingsModal, {
     DuelLobbySummary,
 } from '@/components/duels/DuelLobbySettings'
@@ -15,10 +14,6 @@ import type {
     DuelLobby as Lobby,
     DuelPlayer,
 } from '@/lib/duels/types'
-
-const proximaNovaBold = localFont({
-    src: '../../../public/fonts/proximanova_bold.otf',
-})
 
 export default function DuelLobby({
     lobby,
@@ -50,27 +45,15 @@ export default function DuelLobby({
     starting?: boolean
 }) {
     const reduce = useReducedMotion()
-    const [copied, setCopied] = useState(false)
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [swapUntil, setSwapUntil] = useState(0)
     const [now, setNow] = useState(() => Date.now())
-    const [joinLabel, setJoinLabel] = useState('idolguessr.fun/join')
-
-    useEffect(() => {
-        setJoinLabel(`${window.location.host}/join`)
-    }, [])
 
     useEffect(() => {
         if (swapUntil <= Date.now()) return
         const timer = window.setInterval(() => setNow(Date.now()), 250)
         return () => window.clearInterval(timer)
     }, [swapUntil])
-
-    useEffect(() => {
-        if (!copied) return
-        const timeout = window.setTimeout(() => setCopied(false), 1600)
-        return () => window.clearTimeout(timeout)
-    }, [copied])
 
     const host = lobby.members.find(
         (member) => member.user_id === lobby.host_id
@@ -82,11 +65,6 @@ export default function DuelLobby({
         const visual = { ...config, game_mode: 'visual' as const }
         saveDuelConfig(visual)
         onChangeConfig(visual)
-    }
-
-    const copyInvite = () => {
-        copy(`${window.location.origin}/join?code=${lobby.code.toUpperCase()}`)
-        setCopied(true)
     }
 
     const seats = (team: 1 | 2) => {
@@ -146,69 +124,11 @@ export default function DuelLobby({
             className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 pb-6 sm:px-8 sm:pb-8'
         >
             <header className='flex w-full flex-col gap-3 sm:flex-row sm:items-start'>
-                <div className='order-2 min-w-0 flex-1 rounded-md bg-gray-100 px-3 py-3 sm:order-1 sm:px-5 sm:py-4 dark:bg-zinc-900'>
-                    <button
-                        type='button'
-                        onClick={copyInvite}
-                        title='Copy invite link'
-                        aria-label={
-                            copied
-                                ? 'Invite link copied'
-                                : `Copy invite link for party ${lobby.code.toUpperCase()}`
-                        }
-                        className='group flex w-full min-w-0 cursor-pointer flex-col items-stretch gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-600 md:flex-row md:items-start md:justify-between md:gap-6'
-                    >
-                        <span className='flex min-w-0 flex-1 flex-col'>
-                            <span className='truncate text-xs font-medium tracking-wide text-gray-400 uppercase dark:text-zinc-400'>
-                                {partyTitle}
-                            </span>
-                            <span className='mt-1 flex min-h-8 min-w-0 items-center gap-2 md:min-h-12 md:gap-2.5'>
-                                <LinkIcon className='text-gray-400 transition-colors duration-150 group-hover:text-black dark:text-white/65 dark:group-hover:text-white' />
-                                <AnimatePresence mode='popLayout' initial={false}>
-                                    <motion.span
-                                        key={copied ? 'copied' : 'link'}
-                                        initial={
-                                            reduce
-                                                ? { opacity: 0 }
-                                                : { opacity: 0, y: 6 }
-                                        }
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={
-                                            reduce
-                                                ? { opacity: 0 }
-                                                : { opacity: 0, y: -6 }
-                                        }
-                                        transition={{
-                                            duration: reduce ? 0.12 : 0.18,
-                                        }}
-                                        className={`${proximaNovaBold.className} min-w-0 flex-1 truncate bg-gradient-to-b from-zinc-800 to-zinc-500 bg-clip-text text-2xl leading-none tracking-tight text-transparent italic transition-[background] duration-150 group-hover:from-black group-hover:to-zinc-700 md:text-4xl lg:text-5xl dark:from-white dark:to-[#c5c0ef] dark:group-hover:from-white dark:group-hover:to-white`}
-                                    >
-                                        {copied
-                                            ? 'COPIED'
-                                            : joinLabel.toUpperCase()}
-                                    </motion.span>
-                                </AnimatePresence>
-                            </span>
-                        </span>
-                        <span className='flex shrink-0 flex-col items-start'>
-                            <span className='text-[11px] font-bold tracking-[0.16em] text-[#e6b01e] uppercase'>
-                                Party code:
-                            </span>
-                            <span className='mt-1 flex gap-1 sm:gap-1.5'>
-                                {lobby.code
-                                    .toUpperCase()
-                                    .split('')
-                                    .map((char, index) => (
-                                        <span
-                                            key={`${char}-${index}`}
-                                            className={`${proximaNovaBold.className} flex h-9 w-7 items-center justify-center rounded-md bg-black text-lg text-[#ffc626] ring-1 ring-black/15 transition duration-150 group-hover:ring-[#ffc626] sm:h-12 sm:w-10 sm:text-2xl dark:ring-white/15 dark:group-hover:ring-[#ffc626]`}
-                                        >
-                                            {char}
-                                        </span>
-                                    ))}
-                            </span>
-                        </span>
-                    </button>
+                <div className='order-2 min-w-0 flex-1 rounded-md px-3 py-3 sm:order-1'>
+                    <DuelLobbyInvite
+                        code={lobby.code}
+                        partyTitle={partyTitle}
+                    />
                     <div className='mt-4 grid grid-cols-2 gap-x-3 gap-y-2 sm:mt-5 sm:flex sm:flex-wrap sm:items-end sm:gap-3'>
                         <DuelLobbySummary
                             config={lobby.config}
@@ -272,7 +192,8 @@ export default function DuelLobby({
                                     void Promise.resolve(
                                         onMove(myId, me.team === 1 ? 2 : 1)
                                     ).then((ok) => {
-                                        if (ok !== false) setSwapUntil(Date.now() + 5000)
+                                        if (ok !== false)
+                                            setSwapUntil(Date.now() + 5000)
                                     })
                                 }}
                                 className='relative mt-4 flex h-11 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-pink-500 px-10 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 disabled:cursor-not-allowed disabled:opacity-40 sm:mt-5 sm:w-auto sm:px-12 dark:text-pink-400'
@@ -357,7 +278,9 @@ function PlayerSeat({
         >
             <span
                 className={`flex max-w-full min-w-0 items-center gap-2 ${
-                    compact ? 'w-full justify-between rounded-xl px-1 py-1' : 'justify-center'
+                    compact
+                        ? 'w-full justify-between rounded-xl px-1 py-1'
+                        : 'justify-center'
                 }`}
             >
                 <span className='flex min-w-0 items-center gap-2'>
@@ -365,7 +288,9 @@ function PlayerSeat({
                         className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
                         title={online ? 'Online' : 'Offline'}
                     />
-                    <span className='sr-only'>{online ? 'Online' : 'Offline'}</span>
+                    <span className='sr-only'>
+                        {online ? 'Online' : 'Offline'}
+                    </span>
                     <span
                         className={`min-w-0 truncate font-bold text-black dark:text-zinc-100 ${
                             compact ? 'text-sm' : 'text-base sm:text-xl'
@@ -386,7 +311,9 @@ function PlayerSeat({
                                 compact ? 'h-8 w-8' : 'h-10 w-10'
                             }`}
                         >
-                            <SwapIcon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
+                            <SwapIcon
+                                className={compact ? 'h-4 w-4' : 'h-5 w-5'}
+                            />
                         </button>
                         <button
                             type='button'
@@ -396,7 +323,9 @@ function PlayerSeat({
                                 compact ? 'h-8 w-8' : 'h-10 w-10'
                             }`}
                         >
-                            <KickIcon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
+                            <KickIcon
+                                className={compact ? 'h-4 w-4' : 'h-5 w-5'}
+                            />
                         </button>
                     </span>
                 ) : null}
@@ -427,28 +356,6 @@ function RoundButton({
         >
             {children}
         </button>
-    )
-}
-
-function LinkIcon({ className = '' }: { className?: string }) {
-    return (
-        <svg
-            className={`h-5 w-5 shrink-0 md:h-6 md:w-6 lg:h-7 lg:w-7 ${className}`}
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            strokeWidth='2.25'
-            aria-hidden
-        >
-            <path
-                strokeLinecap='round'
-                d='M10 13a5 5 0 0 0 7.5.4l2.1-2.1a5 5 0 0 0-7.1-7.1L11.2 5.5'
-            />
-            <path
-                strokeLinecap='round'
-                d='M14 11a5 5 0 0 0-7.5-.4l-2.1 2.1a5 5 0 0 0 7.1 7.1l1.3-1.3'
-            />
-        </svg>
     )
 }
 
@@ -527,4 +434,3 @@ function KickIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
         </svg>
     )
 }
-

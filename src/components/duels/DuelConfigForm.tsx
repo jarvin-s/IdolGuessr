@@ -14,7 +14,6 @@ const GROUPS: DropdownOption<DuelGroup>[] = [
 const MODES: DropdownOption<DuelGameMode>[] = [
     { value: 'visual', label: 'Visual' },
     { value: 'classic', label: 'Classic', disabled: true, badge: 'Soon' },
-    { value: 'unshuffled', label: 'Unshuffled', disabled: true, badge: 'Soon' },
 ]
 
 const IMAGE_MODES: DropdownOption<ImageMode>[] = (['pixelated', 'zoom'] as ImageMode[]).map((mode) => ({

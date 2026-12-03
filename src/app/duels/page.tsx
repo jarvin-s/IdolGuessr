@@ -65,6 +65,8 @@ export function DuelsHub({
         }
     }
 
+    if (code) return <main className='min-h-dvh' />
+
     return (
         <main className='mx-auto flex min-h-dvh w-full max-w-lg flex-col'>
             <DuelPageHeader />
