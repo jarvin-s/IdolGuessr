@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { idolPortrait, type ClassicCandidate } from '@/lib/classic'
 
 export default function IdolSearchInput({
@@ -37,6 +37,8 @@ export default function IdolSearchInput({
     const fromSelection = useRef(false)
     const skipOpen = useRef(false)
     const keptGuess = useRef<string | null>(null)
+    const refocusAfterGuess = useRef(false)
+    const restoringFocus = useRef(false)
     const excluded = useMemo(() => new Set(excludedIds), [excludedIds])
 
     const sharedNames = useMemo(() => {
@@ -145,13 +147,24 @@ export default function IdolSearchInput({
         setPinnedId(null)
     }, [query])
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (pending || keepGuess) return
         if (keptGuess.current == null) return
         keptGuess.current = null
         setQuery('')
         setPinnedId(null)
     }, [pending, keepGuess])
+
+    useLayoutEffect(() => {
+        if (pending || disabled) return
+        if (!refocusAfterGuess.current) return
+        refocusAfterGuess.current = false
+        const input = inputRef.current
+        if (!input || document.activeElement === input) return
+        restoringFocus.current = true
+        input.focus({ preventScroll: true })
+        if (document.activeElement !== input) restoringFocus.current = false
+    }, [pending, disabled])
 
     useEffect(() => {
         const close = (event: MouseEvent) => {
@@ -185,6 +198,7 @@ export default function IdolSearchInput({
         keptGuess.current = idol.name
         setQuery(idol.name)
         setOpen(false)
+        refocusAfterGuess.current = true
         onPick(idol)
     }
 
@@ -219,6 +233,7 @@ export default function IdolSearchInput({
     const showGuess = !(disabled && !pending)
 
     const guess = () => {
+        if (pending || disabled) return
         const chosen = guessOnEnter()
         if (!chosen) {
             setOpen(true)
@@ -241,7 +256,8 @@ export default function IdolSearchInput({
                 <input
                     ref={inputRef}
                     value={lockedName || query}
-                    disabled={disabled}
+                    disabled={disabled && !pending}
+                    readOnly={pending}
                     onChange={(event) => {
                         fromSelection.current = false
                         setPinnedId(null)
@@ -251,6 +267,10 @@ export default function IdolSearchInput({
                         onOpen?.()
                     }}
                     onFocus={() => {
+                        if (restoringFocus.current) {
+                            restoringFocus.current = false
+                            return
+                        }
                         onOpen?.()
                         if (skipOpen.current) {
                             skipOpen.current = false
