@@ -1,14 +1,28 @@
 import { INFINITE_GEN_VALUES } from '@/utils/genFilter'
 import { isImageMode, type ImageMode } from '@/utils/difficulty'
-import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
+import type {
+    DuelConfig,
+    DuelGameMode,
+    DuelGroup,
+    DuelMaxGuesses,
+    DuelRoundSeconds,
+} from '@/lib/duels/types'
 
 export const DUEL_CONFIG_KEY = 'idol-guessr-duel-config'
+
+export const DUEL_MIN_PLAYERS = 2
+export const DUEL_MAX_PLAYERS = 20
+export const DUEL_ROUND_SECOND_OPTIONS = [20, 30, 45, 60] as const
+export const DUEL_GUESS_OPTIONS = [4, 6] as const
 
 export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     game_mode: 'visual',
     image_mode: 'pixelated',
     group: 'both',
     gens: [...INFINITE_GEN_VALUES],
+    max_players: DUEL_MAX_PLAYERS,
+    round_seconds: 30,
+    max_guesses: 6,
 }
 
 function isGroup(value: unknown): value is DuelGroup {
@@ -17,6 +31,23 @@ function isGroup(value: unknown): value is DuelGroup {
 
 function isGameMode(value: unknown): value is DuelGameMode {
     return value === 'visual' || value === 'classic' || value === 'unshuffled'
+}
+
+function isRoundSeconds(value: unknown): value is DuelRoundSeconds {
+    return (DUEL_ROUND_SECOND_OPTIONS as readonly number[]).includes(value as number)
+}
+
+function isMaxGuesses(value: unknown): value is DuelMaxGuesses {
+    return (DUEL_GUESS_OPTIONS as readonly number[]).includes(value as number)
+}
+
+function isMaxPlayers(value: unknown): value is number {
+    return (
+        typeof value === 'number' &&
+        Number.isInteger(value) &&
+        value >= DUEL_MIN_PLAYERS &&
+        value <= DUEL_MAX_PLAYERS
+    )
 }
 
 export function normalizeDuelConfig(value: unknown): DuelConfig {
@@ -32,6 +63,9 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
         image_mode: isImageMode(raw.image_mode) ? raw.image_mode : 'pixelated',
         group: isGroup(raw.group) ? raw.group : 'both',
         gens: gens.length > 0 ? gens : [...INFINITE_GEN_VALUES],
+        max_players: isMaxPlayers(raw.max_players) ? raw.max_players : DUEL_MAX_PLAYERS,
+        round_seconds: isRoundSeconds(raw.round_seconds) ? raw.round_seconds : 30,
+        max_guesses: isMaxGuesses(raw.max_guesses) ? raw.max_guesses : 6,
     }
 }
 

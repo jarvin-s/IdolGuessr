@@ -7,8 +7,9 @@ import DuelLobbyInvite from '@/components/duels/DuelLobbyInvite'
 import DuelLobbySettingsModal, {
     DuelLobbySummary,
 } from '@/components/duels/DuelLobbySettings'
+import DuelPartySettingsModal from '@/components/duels/DuelPartySettings'
 import SeatBadge from '@/components/duels/SeatBadge'
-import { saveDuelConfig } from '@/lib/duels/config'
+import { normalizeDuelConfig, saveDuelConfig } from '@/lib/duels/config'
 import type {
     DuelConfig,
     DuelLobby as Lobby,
@@ -46,6 +47,7 @@ export default function DuelLobby({
 }) {
     const reduce = useReducedMotion()
     const [settingsOpen, setSettingsOpen] = useState(false)
+    const [partyOpen, setPartyOpen] = useState(false)
     const [swapUntil, setSwapUntil] = useState(0)
     const [now, setNow] = useState(() => Date.now())
 
@@ -61,8 +63,10 @@ export default function DuelLobby({
     const me = lobby.members.find((member) => member.user_id === myId)
     const partyTitle = host ? `${host.nickname.toUpperCase()}'S PARTY` : 'PARTY'
 
-    const changeConfig = (config: DuelConfig) => {
-        const visual = { ...config, game_mode: 'visual' as const }
+    const config = normalizeDuelConfig(lobby.config)
+
+    const changeConfig = (next: DuelConfig) => {
+        const visual = normalizeDuelConfig({ ...next, game_mode: 'visual' })
         saveDuelConfig(visual)
         onChangeConfig(visual)
     }
@@ -131,7 +135,7 @@ export default function DuelLobby({
                     />
                     <div className='mt-4 grid grid-cols-2 gap-x-3 gap-y-2 sm:mt-5 sm:flex sm:flex-wrap sm:items-end sm:gap-3'>
                         <DuelLobbySummary
-                            config={lobby.config}
+                            config={config}
                             isHost={isHost}
                             playerCount={lobby.members.length}
                             onOpen={() => setSettingsOpen(true)}
@@ -146,9 +150,9 @@ export default function DuelLobby({
                 <div className='order-1 ml-auto flex shrink-0 items-center gap-2 sm:order-2'>
                     {isHost ? (
                         <RoundButton
-                            label='Lobby settings'
+                            label='Party settings'
                             accent
-                            onClick={() => setSettingsOpen(true)}
+                            onClick={() => setPartyOpen(true)}
                         >
                             <SlidersIcon />
                         </RoundButton>
@@ -213,7 +217,7 @@ export default function DuelLobby({
                 className='flex min-h-16 flex-col items-center justify-center gap-2 text-center'
                 aria-live='polite'
             >
-                {error && !settingsOpen ? (
+                {error && !settingsOpen && !partyOpen ? (
                     <p className='text-sm text-red-600 dark:text-red-400'>
                         {error}
                     </p>
@@ -235,9 +239,17 @@ export default function DuelLobby({
 
             <DuelLobbySettingsModal
                 open={isHost && settingsOpen}
-                config={lobby.config}
+                config={config}
                 error={error}
                 onClose={() => setSettingsOpen(false)}
+                onChangeConfig={changeConfig}
+            />
+            <DuelPartySettingsModal
+                open={isHost && partyOpen}
+                config={config}
+                playerCount={lobby.members.length}
+                error={error}
+                onClose={() => setPartyOpen(false)}
                 onChangeConfig={changeConfig}
             />
         </motion.div>

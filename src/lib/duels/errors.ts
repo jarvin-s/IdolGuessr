@@ -3,6 +3,7 @@ const MESSAGES: Record<string, string> = {
     not_host: 'Only the host can do that.',
     swap_cooldown: 'You can swap teams again in a few seconds.',
     lobby_full: 'That lobby is full.',
+    lobby_over_capacity: 'That cap is below the number of people already in the lobby.',
     lobby_not_found: 'No open lobby uses that code.',
     wrong_team_sizes: 'Each team needs at least one player.',
     not_member: 'You are not in this duel.',

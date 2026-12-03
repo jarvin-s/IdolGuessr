@@ -1,0 +1,124 @@
+'use client'
+
+import { AnimatePresence, motion } from 'motion/react'
+import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
+import {
+    DUEL_GUESS_OPTIONS,
+    DUEL_MAX_PLAYERS,
+    DUEL_MIN_PLAYERS,
+    DUEL_ROUND_SECOND_OPTIONS,
+} from '@/lib/duels/config'
+import type { DuelConfig, DuelMaxGuesses, DuelRoundSeconds } from '@/lib/duels/types'
+
+const PLAYER_OPTIONS: DropdownOption<number>[] = Array.from(
+    { length: DUEL_MAX_PLAYERS - DUEL_MIN_PLAYERS + 1 },
+    (_, index) => {
+        const count = DUEL_MIN_PLAYERS + index
+        return { value: count, label: String(count) }
+    }
+)
+
+const ROUND_OPTIONS: DropdownOption<DuelRoundSeconds>[] = DUEL_ROUND_SECOND_OPTIONS.map((seconds) => ({
+    value: seconds,
+    label: `${seconds} seconds`,
+}))
+
+const GUESS_OPTIONS: DropdownOption<DuelMaxGuesses>[] = DUEL_GUESS_OPTIONS.map((guesses) => ({
+    value: guesses,
+    label: String(guesses),
+}))
+
+export default function DuelPartySettingsModal({
+    open,
+    config,
+    playerCount,
+    error,
+    onClose,
+    onChangeConfig,
+}: {
+    open: boolean
+    config: DuelConfig
+    playerCount: number
+    error?: string
+    onClose: () => void
+    onChangeConfig: (config: DuelConfig) => void
+}) {
+    const playerOptions = PLAYER_OPTIONS.map((option) => ({
+        ...option,
+        disabled: option.value < playerCount,
+    }))
+
+    return (
+        <AnimatePresence>
+            {open ? (
+                <motion.div
+                    key='duel-party-settings'
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className='fixed inset-0 z-600 overflow-y-auto bg-black/40 px-4'
+                >
+                    <div className='flex min-h-full items-center justify-center py-8'>
+                        <motion.div
+                            initial={{ scale: 0.96, y: 8 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.96, y: 8 }}
+                            transition={{ duration: 0.15 }}
+                            className='relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 text-center shadow-xl sm:p-6 dark:bg-zinc-900'
+                            role='dialog'
+                            aria-modal='true'
+                            aria-labelledby='duel-party-settings-title'
+                        >
+                            <button
+                                type='button'
+                                onClick={onClose}
+                                className='absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                                aria-label='Close party settings'
+                            >
+                                <svg className='h-4 w-4 text-gray-600 dark:text-zinc-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
+                                </svg>
+                            </button>
+                            <h2 id='duel-party-settings-title' className='text-2xl font-bold'>
+                                Party settings
+                            </h2>
+                            <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
+                                The player cap applies right away. Round length and guesses apply when the match starts.
+                            </p>
+                            <div className='mt-6 space-y-4 text-left'>
+                                <Dropdown
+                                    label='Max players'
+                                    options={playerOptions}
+                                    value={config.max_players}
+                                    onChange={(max_players) => onChangeConfig({ ...config, max_players })}
+                                />
+                                <div className='grid grid-cols-2 gap-3'>
+                                    <Dropdown
+                                        label='Round length'
+                                        options={ROUND_OPTIONS}
+                                        value={config.round_seconds}
+                                        onChange={(round_seconds) => onChangeConfig({ ...config, round_seconds })}
+                                    />
+                                    <Dropdown
+                                        label='Guesses'
+                                        options={GUESS_OPTIONS}
+                                        value={config.max_guesses}
+                                        onChange={(max_guesses) => onChangeConfig({ ...config, max_guesses })}
+                                    />
+                                </div>
+                            </div>
+                            {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}
+                            <button
+                                type='button'
+                                onClick={onClose}
+                                className='mt-5 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
+                            >
+                                Done
+                            </button>
+                        </motion.div>
+                    </div>
+                </motion.div>
+            ) : null}
+        </AnimatePresence>
+    )
+}

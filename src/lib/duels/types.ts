@@ -3,11 +3,17 @@ import type { ImageMode } from '@/utils/difficulty'
 export type DuelGameMode = 'visual' | 'classic' | 'unshuffled'
 export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
 
+export type DuelRoundSeconds = 20 | 30 | 45 | 60
+export type DuelMaxGuesses = 4 | 6
+
 export interface DuelConfig {
     game_mode: DuelGameMode
     image_mode: ImageMode
     group: DuelGroup
     gens: number[]
+    max_players: number
+    round_seconds: DuelRoundSeconds
+    max_guesses: DuelMaxGuesses
 }
 
 export interface DuelPlayer {

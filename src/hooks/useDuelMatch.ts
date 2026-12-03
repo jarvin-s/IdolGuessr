@@ -467,7 +467,8 @@ export function useDuelMatch(matchId: string) {
         const starts = Date.parse(round.starts_at)
         const deadline = Date.parse(round.deadline)
         const countdownAt = starts - COUNTDOWN_SECONDS * 1000
-        const fullDeadline = starts + ROUND_SECONDS * 1000
+        const roundSeconds = duel.config.round_seconds ?? ROUND_SECONDS
+        const fullDeadline = starts + roundSeconds * 1000
         const pressured = deadline < fullDeadline - 250
         if (tick < countdownAt) {
             if (!duel.last_result && round.round_no === 1) {
