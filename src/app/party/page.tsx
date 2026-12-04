@@ -23,7 +23,7 @@ export default function PartyPage() {
         setHostError('')
         try {
             const lobby = await createDuelLobby(loadDuelConfig())
-            router.push(`/duels/${lobby.code}`)
+            router.push(`/party/${lobby.code}`)
         } catch (error) {
             setHostError(duelErrorMessage(error))
             setHosting(false)
@@ -36,7 +36,7 @@ export default function PartyPage() {
         setJoinError('')
         try {
             await joinDuelLobby(code)
-            router.push(`/duels/${code}`)
+            router.push(`/party/${code}`)
         } catch (error) {
             setJoinError(duelErrorMessage(error))
             setJoining(false)

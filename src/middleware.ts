@@ -4,14 +4,21 @@ import { updateSession } from '@/lib/supabase/middleware'
 export async function middleware(request: NextRequest) {
     const { pathname, searchParams } = request.nextUrl
 
-    if (pathname === '/join' || pathname === '/duels') {
+    if (pathname === '/join' || pathname === '/duels' || pathname === '/party') {
         const code = searchParams.get('code')?.trim().toUpperCase()
-        if (code) {
+        if (code || pathname === '/join') {
             const url = request.nextUrl.clone()
-            url.pathname = `/duels/${encodeURIComponent(code)}`
+            url.pathname = code ? `/party/${encodeURIComponent(code)}` : '/party'
             url.search = ''
             return NextResponse.redirect(url)
         }
+    }
+
+    const legacyLobby = pathname.match(/^\/duels\/([^/]+)$/)
+    if (legacyLobby && legacyLobby[1] !== 'match') {
+        const url = request.nextUrl.clone()
+        url.pathname = `/party/${encodeURIComponent(legacyLobby[1].toUpperCase())}`
+        return NextResponse.redirect(url)
     }
 
     if (pathname.startsWith('/api/')) {

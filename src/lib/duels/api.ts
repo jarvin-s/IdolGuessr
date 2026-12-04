@@ -9,7 +9,7 @@ import type {
     DuelState,
 } from '@/lib/duels/types'
 
-async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
     const { data, error } = await supabase.rpc(fn, args)
     if (error) throw error
     return data as T

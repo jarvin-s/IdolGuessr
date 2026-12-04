@@ -19,13 +19,13 @@ export default function DuelLobbyInvite({
 }) {
     const reduce = useReducedMotion()
     const [copied, setCopied] = useState(false)
-    const [joinLabel, setJoinLabel] = useState('idolguessr.fun/join')
+    const [joinLabel, setJoinLabel] = useState('idolguessr.fun/party')
     const [origin, setOrigin] = useState('https://idolguessr.fun')
     const partyCode = code.toUpperCase()
-    const inviteUrl = `${origin}/join?code=${partyCode}`
+    const inviteUrl = `${origin}/party/${partyCode}`
 
     useEffect(() => {
-        setJoinLabel(`${window.location.host}/join`)
+        setJoinLabel(`${window.location.host}/party`)
         setOrigin(window.location.origin)
     }, [])
 

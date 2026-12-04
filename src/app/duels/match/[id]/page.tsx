@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import DuelClassicBoard from '@/components/duels/DuelClassicBoard'
+import DuelFoundModal from '@/components/duels/DuelFoundModal'
 import DuelGuessInput from '@/components/duels/DuelGuessInput'
 import DuelHud from '@/components/duels/DuelHud'
 import DuelResultModal from '@/components/duels/DuelResultModal'
@@ -60,6 +61,14 @@ function useDisplayedHp(teamHp: [number, number] | null, result: DuelRoundResult
     }, [hpKey, resultNo, damage])
 
     return { shown, hitting, apply: () => apply.current() }
+}
+
+function opponentLabel(players: DuelPlayer[], myTeam: 1 | 2) {
+    const names = players
+        .filter((player) => !player.left && player.team !== myTeam)
+        .map((player) => player.nickname.trim())
+        .filter(Boolean)
+    return names.length > 0 ? names.join(' & ') : 'Opponent'
 }
 
 function WaitingForPlayers({ players }: { players: DuelPlayer[] }) {
@@ -143,10 +152,30 @@ export default function DuelMatchPage() {
     const solved = !!selfId && !!round && round.correct_players.includes(selfId)
     const idol = round?.idol
     const playing = match.phase === 'playing' || match.phase === 'resolving'
-    const showCountdown = match.phase === 'countdown'
-    const showWaiting = match.phase === 'waiting'
+    const openingRound = (round?.round_no ?? 0) === 1 && !state.last_result
+    const showFound =
+        openingRound && (match.phase === 'waiting' || match.phase === 'countdown')
+    const showCountdown = match.phase === 'countdown' && !openingRound
+    const showWaiting = match.phase === 'waiting' && !showFound
     const showLiveImage = !!idol && playing
-    const preloadNext = !!idol && (showWaiting || showCountdown || match.phase === 'intermission')
+    const preloadNext = !!idol && (showWaiting || showCountdown || showFound || match.phase === 'intermission')
+
+    if (showResult) {
+        return (
+            <DuelResultModal
+                winnerTeam={state.winner_team}
+                myTeam={state.my_team}
+                players={state.players}
+                teamHp={state.team_hp}
+                selfId={selfId}
+                stats={state.player_stats}
+                abandoned={state.status === 'abandoned'}
+                ranked={match.ranked}
+                onRematch={rematchCode ? () => router.push(`/party/${rematchCode}`) : undefined}
+                onHome={() => router.push('/duels')}
+            />
+        )
+    }
 
     return (
         <main
@@ -155,7 +184,7 @@ export default function DuelMatchPage() {
             }`}
         >
             {state.status === 'active' ? (
-                <div className='flex justify-end'>
+                <div className={`flex justify-end ${showFound ? 'relative z-[650]' : ''}`}>
                     <button type='button' onClick={() => setConfirmLeave(true)} className={`${primaryButton} px-4 py-1 text-sm`}>
                         Forfeit
                     </button>
@@ -215,19 +244,6 @@ export default function DuelMatchPage() {
                                 onDamageApplied={displayed.apply}
                             />
                         ) : null}
-                        {showResult ? (
-                            <DuelResultModal
-                                winnerTeam={state.winner_team}
-                                myTeam={state.my_team}
-                                players={state.players}
-                                teamHp={state.team_hp}
-                                selfId={selfId}
-                                stats={state.player_stats}
-                                abandoned={state.status === 'abandoned'}
-                                onRematch={rematchCode ? () => router.push(`/duels/${rematchCode}`) : undefined}
-                                onHome={() => router.push('/duels')}
-                            />
-                        ) : null}
                     </div>
                 ) : (
                     <>
@@ -271,19 +287,6 @@ export default function DuelMatchPage() {
                                     onDamageApplied={displayed.apply}
                                 />
                             ) : null}
-                            {showResult ? (
-                                <DuelResultModal
-                                    winnerTeam={state.winner_team}
-                                    myTeam={state.my_team}
-                                    players={state.players}
-                                    teamHp={state.team_hp}
-                                    selfId={selfId}
-                                    stats={state.player_stats}
-                                    abandoned={state.status === 'abandoned'}
-                                    onRematch={rematchCode ? () => router.push(`/duels/${rematchCode}`) : undefined}
-                                    onHome={() => router.push('/duels')}
-                                />
-                            ) : null}
                         </div>
                         {round && !showResult && match.phase !== 'final_result' ? (
                             <DuelGuessInput
@@ -303,9 +306,15 @@ export default function DuelMatchPage() {
                     </>
                 )}
             </div>
+            {showFound ? (
+                <DuelFoundModal
+                    opponent={opponentLabel(state.players, state.my_team)}
+                    secondsUntilStart={match.secondsUntilStart}
+                />
+            ) : null}
             {match.error ? <p className='text-center text-sm text-red-500'>{match.error}</p> : null}
             {confirmLeave ? (
-                <div className='absolute inset-0 z-50 flex items-center justify-center bg-black/50 p-4'>
+                <div className='fixed inset-0 z-[700] flex items-center justify-center bg-black/50 p-4'>
                     <div className='w-full max-w-xs rounded-md bg-white p-4 text-center dark:bg-zinc-900'>
                         <p className='font-medium'>Leave this duel?</p>
                         <p className='mt-1 text-sm text-zinc-500'>If your whole team leaves, the other team wins.</p>

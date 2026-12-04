@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/AuthProvider'
 import SignInButton from '@/components/auth/SignInButton'
+import RankedSummary from '@/components/ranked/RankedSummary'
+import { useNicknameCheck } from '@/hooks/useNicknameCheck'
 import { getStreaks, saveNickname, type StreakRow } from '@/lib/player'
 import {
     DIFFICULTY_LABELS,
@@ -64,6 +66,7 @@ export default function ProfilePage() {
     const [nickname, setNickname] = useState(profile?.nickname ?? '')
     const [message, setMessage] = useState('')
     const [saving, setSaving] = useState(false)
+    const nicknameCheck = useNicknameCheck(nickname)
 
     useEffect(() => {
         setNickname(profile?.nickname ?? '')
@@ -154,13 +157,19 @@ export default function ProfilePage() {
                             onChange={(event) =>
                                 setNickname(event.target.value)
                             }
+                            onFocus={nicknameCheck.arm}
                             maxLength={20}
                             disabled={nicknameLocked}
                             className='flex-1 rounded-lg border border-gray-300 px-3 py-2 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-zinc-700 dark:bg-zinc-900 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500'
                         />
                         <button
                             type='button'
-                            disabled={saving || nicknameLocked}
+                            disabled={
+                                saving ||
+                                nicknameLocked ||
+                                nicknameCheck.blocked ||
+                                nicknameCheck.checking
+                            }
                             onClick={() => void save()}
                             className='cursor-pointer rounded-lg bg-black px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-black'
                         >
@@ -172,9 +181,17 @@ export default function ProfilePage() {
                             ? `You can change it again on ${availableAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`
                             : '3–20 letters, numbers, or underscores. You can change it once every 7 days.'}
                     </p>
-                    {message ? <p className='mt-2 text-sm'>{message}</p> : null}
+                    {nicknameCheck.blocked ? (
+                        <p className='mt-2 text-sm text-red-600'>
+                            That nickname isn&apos;t allowed.
+                        </p>
+                    ) : message ? (
+                        <p className='mt-2 text-sm'>{message}</p>
+                    ) : null}
                 </div>
             )}
+
+            <RankedSummary />
 
             <h2 className='mt-8 text-xl font-bold uppercase'>Streaks</h2>
             <p className='mt-1 text-sm text-gray-500 dark:text-zinc-400'>

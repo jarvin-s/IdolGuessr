@@ -4,7 +4,9 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import Confetti from 'react-confetti'
 import SeatBadge from '@/components/duels/SeatBadge'
+import RankedResult from '@/components/ranked/RankedResult'
 import type { DuelPlayer, DuelPlayerStats } from '@/lib/duels/types'
+import type { RankedResult as RankedChange } from '@/lib/ranked/types'
 
 export default function DuelResultModal({
     winnerTeam,
@@ -16,6 +18,7 @@ export default function DuelResultModal({
     onRematch,
     onHome,
     abandoned = false,
+    ranked = null,
 }: {
     winnerTeam: 1 | 2 | null
     myTeam: 1 | 2
@@ -26,6 +29,7 @@ export default function DuelResultModal({
     onRematch?: () => void
     onHome: () => void
     abandoned?: boolean
+    ranked?: RankedChange | null
 }) {
     const reduce = useReducedMotion()
     const victory = winnerTeam === myTeam
@@ -48,17 +52,17 @@ export default function DuelResultModal({
     ])
 
     return (
-        <div className='absolute inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/60 p-3 sm:p-4'>
+        <main className='mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 py-8 sm:px-6 sm:py-12'>
             {victory && size.width > 0 ? (
                 <div className='pointer-events-none fixed inset-0 z-60'>
                     <Confetti width={size.width} height={size.height} recycle={false} numberOfPieces={220} />
                 </div>
             ) : null}
             <motion.div
-                initial={reduce ? { opacity: 0 } : { scale: 0.85, opacity: 0 }}
-                animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-                transition={reduce ? { duration: 0.15 } : { type: 'spring', stiffness: 180, damping: 18 }}
-                className='max-h-full w-full max-w-sm overflow-y-auto rounded-md bg-white p-4 text-center sm:p-6 dark:bg-zinc-900'
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                transition={reduce ? { duration: 0.15 } : { duration: 0.35 }}
+                className='flex flex-1 flex-col items-center justify-center text-center'
             >
                 <h2 className='text-3xl font-bold uppercase sm:text-4xl'>
                     {victory && !reduce
@@ -77,10 +81,17 @@ export default function DuelResultModal({
                 <p className='mt-3 text-sm text-zinc-500'>
                     Final HP {teamHp[0].toLocaleString()} - {teamHp[1].toLocaleString()}
                 </p>
-                <div className='mt-4 space-y-3 text-left'>
+                <div
+                    className={`mt-8 grid w-full gap-4 text-left ${
+                        sections.length > 1 ? 'sm:grid-cols-2' : 'mx-auto max-w-md'
+                    }`}
+                >
                     {sections.map((section) => (
-                        <section key={section.team}>
-                            <p className='mb-1 text-[10px] font-bold tracking-[0.18em] text-zinc-400 uppercase'>
+                        <section
+                            key={section.team}
+                            className='rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800'
+                        >
+                            <p className='mb-2 text-[10px] font-bold tracking-[0.18em] text-zinc-400 uppercase'>
                                 Team {section.team}
                                 {section.team === winnerTeam && !abandoned ? ' · Winner' : ''}
                             </p>
@@ -114,7 +125,12 @@ export default function DuelResultModal({
                         </section>
                     ))}
                 </div>
-                <div className='mt-5 flex flex-col gap-3'>
+                {ranked ? (
+                    <div className='w-full max-w-md'>
+                        <RankedResult result={ranked} />
+                    </div>
+                ) : null}
+                <div className='mt-8 flex w-full max-w-md flex-col gap-3'>
                     {onRematch ? (
                         <button type='button' onClick={onRematch} className={primaryButton}>
                             Back to lobby
@@ -125,7 +141,7 @@ export default function DuelResultModal({
                     </button>
                 </div>
             </motion.div>
-        </div>
+        </main>
     )
 }
 

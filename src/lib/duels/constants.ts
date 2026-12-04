@@ -1,4 +1,4 @@
-export const MATCHMAKING_ENABLED = false
+export const MATCHMAKING_ENABLED = true
 export const START_HP = 6000
 export const ROUND_SECONDS = 30
 export const COUNTDOWN_SECONDS = 3
@@ -12,3 +12,5 @@ export const LOBBY_TTL_MINUTES = 60
 export const QUEUE_STALE_SECONDS = 45
 export const QUEUE_HEARTBEAT_SECONDS = 15
 export const MATCH_IDLE_ABANDON_SECONDS = 120
+export const RANKED_PLACEMENT_GAMES = 5
+export const RANKED_STEP = 25

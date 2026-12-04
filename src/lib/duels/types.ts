@@ -15,6 +15,7 @@ export interface DuelConfig {
     max_players: number
     round_seconds: DuelRoundSeconds
     max_guesses: DuelMaxGuesses
+    ranked?: boolean
 }
 
 export interface DuelPlayer {
@@ -148,6 +149,10 @@ export type DuelMatchEvent =
           winner_team: 1 | 2
           team_hp: [number, number]
           server_now: string
+          ranked?: Record<
+              string,
+              { delta: number; games_played: number; rating: number | null }
+          > | null
       }
     | { type: 'player_left'; user_id: string }
     | { type: 'player_ready'; user_id: string; server_now?: string }

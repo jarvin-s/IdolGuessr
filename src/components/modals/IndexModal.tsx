@@ -13,6 +13,7 @@ interface IndexModalProps {
     onInfinite: () => void
     onHangul: () => void
     onChallenge?: () => void
+    onDuels?: () => void
     onParty?: () => void
     onUnshuffled?: () => void
     onUnshuffledDaily?: () => void
@@ -26,6 +27,7 @@ export default function IndexModal({
     onInfinite,
     onHangul,
     onChallenge,
+    onDuels,
     onParty,
     onUnshuffled,
     onUnshuffledDaily,
@@ -195,6 +197,7 @@ export default function IndexModal({
             <MultiplayerModeModal
                 open={multiplayerOpen}
                 onClose={() => setMultiplayerOpen(false)}
+                onDuels={() => onDuels?.()}
                 onParty={() => onParty?.()}
             />
         </div>

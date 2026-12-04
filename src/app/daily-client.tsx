@@ -713,6 +713,9 @@ export default function DailyClient({
                 onChallenge={() => {
                     router.push('/challenge', { scroll: false })
                 }}
+                onDuels={() => {
+                    router.push('/duels', { scroll: false })
+                }}
                 onParty={() => {
                     router.push('/party', { scroll: false })
                 }}

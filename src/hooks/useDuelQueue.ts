@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { duelQueueHeartbeat, joinDuelQueue, leaveDuelQueue } from '@/lib/duels/api'
-import { MATCHMAKING_ENABLED, QUEUE_HEARTBEAT_SECONDS } from '@/lib/duels/constants'
+import { MATCHMAKING_ENABLED, QUEUE_HEARTBEAT_SECONDS, ROUND_SECONDS } from '@/lib/duels/constants'
+import { DEFAULT_DUEL_CONFIG } from '@/lib/duels/config'
 import { duelErrorMessage } from '@/lib/duels/errors'
 import { subscribeDuelUser, whenDuelSocketReady } from '@/lib/duels/realtime'
 import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
@@ -46,11 +47,21 @@ export function useDuelQueue() {
     }, [stop])
 
     const join = useCallback(
-        async (next: DuelConfig) => {
+        async (next: DuelConfig | { ranked: true }) => {
             if (!MATCHMAKING_ENABLED || !profile?.id) return
+            const config =
+                'ranked' in next && next.ranked === true && !('game_mode' in next)
+                    ? {
+                          ...DEFAULT_DUEL_CONFIG,
+                          ranked: true,
+                          max_players: 2,
+                          round_seconds: ROUND_SECONDS as DuelConfig['round_seconds'],
+                          max_guesses: 6 as DuelConfig['max_guesses'],
+                      }
+                    : next
             setError('')
             matchedRef.current = false
-            setConfig(next)
+            setConfig(config)
             setElapsedSeconds(0)
             try {
                 unsubscribeRef.current?.()
@@ -60,7 +71,7 @@ export function useDuelQueue() {
                     onKicked: () => undefined,
                 })
                 await whenDuelSocketReady(topic)
-                const result = await joinDuelQueue(next)
+                const result = await joinDuelQueue(config)
                 if (result.status === 'matched' && result.match_id) {
                     go(result.match_id)
                     return

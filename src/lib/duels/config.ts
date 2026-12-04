@@ -110,6 +110,7 @@ export function saveDuelConfig(config: DuelConfig): void {
 }
 
 export function duelConfigSummary(config: DuelConfig): string {
+    if (config.ranked) return 'Ranked'
     const gens = config.gens.map((gen) => `Gen ${gen}`).join(', ')
     const group =
         config.group === 'both'

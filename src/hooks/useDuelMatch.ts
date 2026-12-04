@@ -27,6 +27,7 @@ import type {
     DuelState,
     GuessFeedItem,
 } from '@/lib/duels/types'
+import { parseRankedMap, type RankedResult } from '@/lib/ranked/types'
 import type { ImageMode } from '@/utils/difficulty'
 
 export type DuelPhase =
@@ -48,6 +49,7 @@ interface Model {
     onlineIds: string[]
     error: string | null
     holdUntil: number
+    ranked: Record<string, RankedResult> | null
 }
 
 type Action =
@@ -218,6 +220,7 @@ function reduce(model: Model, action: Action): Model {
     if (event.type === 'match_finished') {
         return {
             ...model,
+            ranked: parseRankedMap(event.ranked) ?? model.ranked,
             duel: {
                 ...duel,
                 status: 'finished',
@@ -271,7 +274,7 @@ function reduce(model: Model, action: Action): Model {
 }
 
 function initial(): Model {
-    return { duel: null, feed: [], onlineIds: [], error: null, holdUntil: 0 }
+    return { duel: null, feed: [], onlineIds: [], error: null, holdUntil: 0, ranked: null }
 }
 
 function sleep(ms: number) {
@@ -486,7 +489,13 @@ export function useDuelMatch(matchId: string) {
         const duel = model.duel
         const round = duel?.current_round
         if (!duel) {
-            return { phase: 'loading' as DuelPhase, secondsLeft: 0, pressured: false, untimed: false }
+            return {
+                phase: 'loading' as DuelPhase,
+                secondsLeft: 0,
+                secondsUntilStart: 0,
+                pressured: false,
+                untimed: false,
+            }
         }
         const holding = model.holdUntil > Date.now() && !!duel.last_result
         if (duel.status !== 'active' || !round) {
@@ -494,15 +503,23 @@ export function useDuelMatch(matchId: string) {
                 return {
                     phase: 'final_result' as DuelPhase,
                     secondsLeft: Math.max(0, (model.holdUntil - Date.now()) / 1000),
+                    secondsUntilStart: 0,
                     pressured: false,
                     untimed: false,
                 }
             }
-            return { phase: 'finished' as DuelPhase, secondsLeft: 0, pressured: false, untimed: false }
+            return {
+                phase: 'finished' as DuelPhase,
+                secondsLeft: 0,
+                secondsUntilStart: 0,
+                pressured: false,
+                untimed: false,
+            }
         }
         const starts = Date.parse(round.starts_at)
         const deadline = Date.parse(round.deadline)
         const countdownAt = starts - COUNTDOWN_SECONDS * 1000
+        const secondsUntilStart = Math.max(0, (starts - tick) / 1000)
         const roundSeconds = duel.config.round_seconds ?? 0
         const fullDeadline = starts + roundSeconds * 1000
         const rush = deadline <= tick + (PRESSURE_SECONDS + 1) * 1000
@@ -513,6 +530,7 @@ export function useDuelMatch(matchId: string) {
                 return {
                     phase: 'waiting' as DuelPhase,
                     secondsLeft: Math.max(0, (countdownAt - tick) / 1000),
+                    secondsUntilStart,
                     pressured: false,
                     untimed,
                 }
@@ -520,6 +538,7 @@ export function useDuelMatch(matchId: string) {
             return {
                 phase: 'intermission' as DuelPhase,
                 secondsLeft: Math.max(0, (countdownAt - tick) / 1000),
+                secondsUntilStart,
                 pressured,
                 untimed,
             }
@@ -528,6 +547,7 @@ export function useDuelMatch(matchId: string) {
             return {
                 phase: 'countdown' as DuelPhase,
                 secondsLeft: Math.max(0, (starts - tick) / 1000),
+                secondsUntilStart,
                 pressured,
                 untimed,
             }
@@ -536,6 +556,7 @@ export function useDuelMatch(matchId: string) {
             return {
                 phase: 'playing' as DuelPhase,
                 secondsLeft: Math.max(0, (deadline - tick) / 1000),
+                secondsUntilStart: 0,
                 pressured,
                 untimed,
             }
@@ -543,6 +564,7 @@ export function useDuelMatch(matchId: string) {
         return {
             phase: 'resolving' as DuelPhase,
             secondsLeft: 0,
+            secondsUntilStart: 0,
             pressured,
             untimed,
         }
@@ -600,6 +622,7 @@ export function useDuelMatch(matchId: string) {
         state: model.duel,
         phase: derived.phase,
         secondsLeft: derived.secondsLeft,
+        secondsUntilStart: derived.secondsUntilStart,
         pressured: derived.pressured,
         untimed: derived.untimed,
         feed: model.feed,
@@ -609,6 +632,7 @@ export function useDuelMatch(matchId: string) {
         submitClassicGuess,
         forfeit,
         error: model.error,
+        ranked: selfId ? (model.ranked?.[selfId] ?? null) : null,
         ready,
     }
 }

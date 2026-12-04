@@ -27,6 +27,7 @@ import type {
     ClassicStatus,
 } from '@/lib/classic'
 import { activeGenFilter } from '@/utils/genFilter'
+import type { RankedStats } from '@/lib/ranked/types'
 
 export interface StreakRow {
     mode: string
@@ -120,6 +121,7 @@ interface Overview {
     streaks: StreakRow[]
     daily: DailyOverview | null
     active_games: ActiveGame[]
+    ranked: RankedStats | null
 }
 
 export interface GuessVerdict {
@@ -163,6 +165,10 @@ export function getProfile(): PlayerProfile | null {
 
 export function getStreaks(): StreakRow[] {
     return overview?.streaks ?? []
+}
+
+export function getRanked(): RankedStats | null {
+    return overview?.ranked ?? null
 }
 
 function findStreak(mode: string, difficulty = '', imageMode = '') {
@@ -891,14 +897,22 @@ export async function savePlayerSettings(patch: SettingsPatch) {
     scheduleSettingsFlush()
 }
 
+const NICKNAME_ERRORS: Record<string, string> = {
+    nickname_blocked: "That nickname isn't allowed.",
+}
+
 export async function saveNickname(nickname: string) {
-    const { data, error } = await supabase.rpc('set_nickname', { p_nickname: nickname })
-    if (error) throw error
-    if (data) {
-        overview = data as Overview
-        emit()
+    const response = await fetch('/api/profile/nickname', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nickname }),
+    })
+    if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null
+        const code = body?.error ?? 'nickname_failed'
+        throw new Error(NICKNAME_ERRORS[code] ?? code)
     }
-    return overview
+    return refreshOverview()
 }
 
 export async function fetchLeaderboard(mode: string, difficulty = '', imageMode = '', offset = 0) {

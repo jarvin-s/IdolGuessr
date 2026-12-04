@@ -181,7 +181,7 @@ export function useDuelLobby(code: string) {
             if (!lobby) return
             try {
                 await leaveDuelLobby(lobby.id)
-                router.push('/duels')
+                router.push('/party')
             } catch (err) {
                 setError(duelErrorMessage(err))
             }

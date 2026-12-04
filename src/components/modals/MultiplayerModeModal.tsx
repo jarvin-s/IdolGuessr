@@ -3,12 +3,14 @@
 interface MultiplayerModeModalProps {
     open: boolean
     onClose: () => void
+    onDuels: () => void
     onParty: () => void
 }
 
 export default function MultiplayerModeModal({
     open,
     onClose,
+    onDuels,
     onParty,
 }: MultiplayerModeModalProps) {
     if (!open) return null
@@ -50,8 +52,8 @@ export default function MultiplayerModeModal({
                 <div className='mt-6 flex flex-col items-center gap-3'>
                     <button
                         type='button'
-                        disabled
-                        className='flex w-[200px] cursor-not-allowed items-center justify-center gap-2 rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white opacity-40'
+                        onClick={onDuels}
+                        className='flex w-[200px] cursor-pointer items-center justify-center gap-2 rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
                     >
                         <DuelsIcon />
                         Duels

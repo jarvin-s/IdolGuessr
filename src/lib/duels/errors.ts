@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
     match_over: 'This duel is already over.',
     invalid_config: 'Those duel settings are not valid.',
     not_enough_idols: 'Not enough idols match those filters.',
+    ranked_requires_account: 'Sign in and choose a nickname to play ranked.',
 }
 
 const CODES = Object.keys(MESSAGES)

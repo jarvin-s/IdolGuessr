@@ -3,9 +3,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/AuthProvider'
+import LeaderboardList, {
+    AccountImage,
+    YouBadge,
+} from '@/components/leaderboard/LeaderboardList'
+import RankBadge from '@/components/ranked/RankBadge'
+import RatingDisplay from '@/components/ranked/RatingDisplay'
+import BetaTag from '@/components/ui/BetaTag'
 import { fetchLeaderboard } from '@/lib/player'
 import { fetchDuelLeaderboard } from '@/lib/duels/api'
+import { getRankedLeaderboard } from '@/lib/ranked/api'
 import type { DuelLeaderboardMe, DuelLeaderboardRow } from '@/lib/duels/types'
+import type { RankedLeaderboardMe, RankedLeaderboardRow } from '@/lib/ranked/types'
 import {
     DIFFICULTIES,
     DIFFICULTY_LABELS,
@@ -13,7 +22,6 @@ import {
     type ImageMode,
     type InfiniteDifficulty,
 } from '@/utils/difficulty'
-import Image from 'next/image'
 
 const TABS = [
     { id: 'daily', label: 'Daily' },
@@ -21,6 +29,7 @@ const TABS = [
     { id: 'hangul', label: 'Hangul' },
     { id: 'classic', label: 'Classic' },
     { id: 'duels', label: 'Duels' },
+    { id: 'ranked', label: 'Ranked' },
 ] as const
 
 const CLASSIC_LISTS = [
@@ -53,26 +62,11 @@ const VISIBLE_LIST_ROWS = 12
 const IMAGE_MODES: ImageMode[] = ['pixelated', 'zoom']
 
 function segmentClass(selected: boolean) {
-    return `flex-1 cursor-pointer rounded-full py-1.5 text-sm transition-colors ${
+    return `flex-1 shrink-0 cursor-pointer rounded-full px-2 py-1.5 text-xs transition-colors sm:text-sm ${
         selected
             ? 'bg-white font-medium dark:bg-zinc-900'
             : 'hover:bg-gray-200 dark:hover:bg-zinc-700'
     }`
-}
-
-function AccountImage({ src, size }: { src: string; size: 'podium' | 'list' }) {
-    return (
-        <Image
-            src={src}
-            alt='Account image'
-            width={size === 'podium' ? 64 : 32}
-            height={size === 'podium' ? 64 : 32}
-            className={`rounded-full object-cover ${
-                size === 'podium' ? 'h-16 w-16' : 'h-8 w-8'
-            }`}
-            unoptimized
-        />
-    )
 }
 
 function PodiumPortrait({ src }: { src?: string | null }) {
@@ -82,20 +76,6 @@ function PodiumPortrait({ src }: { src?: string | null }) {
         )
     }
     return <AccountImage src={src} size='podium' />
-}
-
-function YouBadge({ prominent }: { prominent: boolean }) {
-    return (
-        <span
-            className={
-                prominent
-                    ? 'rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-950 uppercase'
-                    : 'rounded-full border border-gray-300 px-2 py-0.5 text-[10px] font-medium tracking-wide text-gray-500 uppercase dark:border-zinc-600 dark:text-zinc-400'
-            }
-        >
-            You
-        </span>
-    )
 }
 
 function TopThree({
@@ -194,70 +174,41 @@ function OptionGroup({
     )
 }
 
-function DuelsList({
-    rows,
-    me,
-}: {
-    rows: DuelLeaderboardRow[]
-    me: DuelLeaderboardMe | null
-}) {
-    const percent = (rate: number) => `${Math.round(rate * 100)}%`
+function percent(rate: number) {
+    return `${Math.round(rate * 100)}%`
+}
+
+function duelFooter(me: DuelLeaderboardMe) {
+    if (!me.eligible) {
+        return (
+            <>
+                {me.matches === 0 ? 'Sign in, then choose' : 'Choose'} a nickname on your{' '}
+                <Link href='/profile' className='font-semibold underline'>
+                    profile page
+                </Link>{' '}
+                and you will show up on the leaderboard.
+            </>
+        )
+    }
+    if (me.matches_needed > 0) {
+        return <>Play {me.matches_needed} more duels to qualify.</>
+    }
     return (
-        <div className='mt-6'>
-            {rows.length === 0 ? (
-                <p className='text-sm text-gray-500'>No ranked duels yet.</p>
-            ) : (
-                <ol className='flex flex-col gap-2'>
-                    {rows.map((row) => (
-                        <li
-                            key={`${row.rank}-${row.nickname}`}
-                            className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${
-                                row.is_me
-                                    ? 'bg-amber-50 dark:bg-zinc-800'
-                                    : 'bg-gray-50 dark:bg-zinc-900'
-                            }`}
-                        >
-                            <span className='flex min-w-0 items-center gap-2'>
-                                {row.avatar_url ? (
-                                    <AccountImage src={row.avatar_url} size='list' />
-                                ) : null}
-                                <span className='truncate'>
-                                    {row.rank}. {row.nickname}
-                                </span>
-                                {row.is_me ? <YouBadge prominent={false} /> : null}
-                            </span>
-                            <span className='shrink-0 tabular-nums'>
-                                {row.wins}-{row.losses} · {percent(row.win_rate)}
-                            </span>
-                        </li>
-                    ))}
-                </ol>
-            )}
-            {me ? (
-                <p className='mt-6 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-zinc-700'>
-                    {me.eligible ? (
-                        me.matches_needed > 0 ? (
-                            <>Play {me.matches_needed} more duels to qualify.</>
-                        ) : (
-                            <>
-                                <span className='font-bold'>You:</span> {me.nickname} · {me.wins}-
-                                {me.losses} · {percent(me.win_rate)}
-                                {me.rank ? ` · Rank ${me.rank}` : ''}
-                            </>
-                        )
-                    ) : (
-                        <>
-                            {me.matches === 0 ? 'Sign in, then choose' : 'Choose'} a nickname on
-                            your{' '}
-                            <Link href='/profile' className='font-semibold underline'>
-                                profile page
-                            </Link>{' '}
-                            and you will show up on the leaderboard.
-                        </>
-                    )}
-                </p>
-            ) : null}
-        </div>
+        <>
+            <span className='font-bold'>You:</span> {me.nickname} · {me.wins}-{me.losses} ·{' '}
+            {percent(me.win_rate)}
+            {me.rank ? ` · Rank ${me.rank}` : ''}
+        </>
+    )
+}
+
+function rankedFooter(me: RankedLeaderboardMe) {
+    return (
+        <>
+            <span className='font-bold'>You:</span> {me.nickname ?? 'Player'} ·{' '}
+            <RatingDisplay rating={me.rating} gamesPlayed={me.games_played} size='sm' />
+            {me.position ? ` · #${me.position}` : ''}
+        </>
     )
 }
 
@@ -267,6 +218,8 @@ export default function LeaderboardPage() {
     const [tab, setTab] = useState<Tab>('daily')
     const [duelRows, setDuelRows] = useState<DuelLeaderboardRow[]>([])
     const [duelMe, setDuelMe] = useState<DuelLeaderboardMe | null>(null)
+    const [rankedRows, setRankedRows] = useState<RankedLeaderboardRow[]>([])
+    const [rankedMe, setRankedMe] = useState<RankedLeaderboardMe | null>(null)
     const [classicList, setClassicList] =
         useState<(typeof CLASSIC_LISTS)[number]['id']>('daily')
     const [difficulty, setDifficulty] = useState<InfiniteDifficulty>('normal')
@@ -285,7 +238,7 @@ export default function LeaderboardPage() {
 
     useEffect(() => {
         const requested = new URLSearchParams(window.location.search).get('tab')
-        if (requested === 'duels') setTab('duels')
+        if (requested === 'duels' || requested === 'ranked') setTab(requested)
     }, [])
 
     useEffect(() => {
@@ -293,10 +246,24 @@ export default function LeaderboardPage() {
         const load = async () => {
             try {
                 if (tab === 'duels') {
-                    const data = await fetchDuelLeaderboard()
+                    const data = await fetchDuelLeaderboard(PAGE_SIZE, 10)
                     if (cancelled) return
                     setDuelRows(data.rows ?? [])
                     setDuelMe(data.me)
+                    setRankedRows([])
+                    setRankedMe(null)
+                    setRows([])
+                    setMe(null)
+                    setError('')
+                    return
+                }
+                if (tab === 'ranked') {
+                    const data = await getRankedLeaderboard(PAGE_SIZE, page * PAGE_SIZE)
+                    if (cancelled) return
+                    setRankedRows(data.rows ?? [])
+                    setRankedMe(data.me)
+                    setDuelRows([])
+                    setDuelMe(null)
                     setRows([])
                     setMe(null)
                     setError('')
@@ -356,13 +323,20 @@ export default function LeaderboardPage() {
                 </span>
             </Link>
             <h1 className='mt-4 text-3xl font-bold uppercase'>Leaderboard</h1>
-            <p className='mt-2 text-sm text-gray-500 dark:text-zinc-400'>
-                {tab === 'duels'
-                    ? 'Win rate after at least 10 duels. Guests and accounts without a nickname are left off.'
-                    : tab === 'classic'
-                      ? 'Highest streak. Equal streaks go to the lower average guesses. Guests and accounts without a nickname are left off.'
-                      : 'Highest streak. Guests and accounts without a nickname are left off.'}
-            </p>
+            <div className='mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-zinc-400'>
+                {tab === 'ranked' ? (
+                    <>
+                        Rating after 5 placement games.
+                        <BetaTag />
+                    </>
+                ) : tab === 'duels' ? (
+                    'Win rate after at least 10 duels. Guests and accounts without a nickname are left off.'
+                ) : tab === 'classic' ? (
+                    'Highest streak. Equal streaks go to the lower average guesses. Guests and accounts without a nickname are left off.'
+                ) : (
+                    'Highest streak. Guests and accounts without a nickname are left off.'
+                )}
+            </div>
             {needsNickname ? (
                 <p className='mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-zinc-900 dark:text-amber-100'>
                     {isGuest ? 'Sign in, then choose' : 'Choose'} a nickname on
@@ -375,7 +349,7 @@ export default function LeaderboardPage() {
             ) : null}
             <div className='mt-6 space-y-4'>
                 <OptionGroup label='Gamemode:'>
-                    <div className='flex rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
+                    <div className='flex overflow-x-auto rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
                         {TABS.map((item) => (
                             <button
                                 key={item.id}
@@ -457,15 +431,36 @@ export default function LeaderboardPage() {
             </div>
             {error ? <p className='mt-4 text-sm'>{error}</p> : null}
             {tab === 'duels' ? (
-                <DuelsList rows={duelRows} me={duelMe} />
+                <LeaderboardList
+                    rows={duelRows}
+                    empty='No ranked duels yet.'
+                    renderStats={(row) => (
+                        <>
+                            {row.wins}-{row.losses} · {percent(row.win_rate)}
+                        </>
+                    )}
+                    footer={duelMe ? duelFooter(duelMe) : null}
+                />
+            ) : tab === 'ranked' ? (
+                <LeaderboardList
+                    rows={rankedRows.map((row) => ({ ...row, rank: row.position }))}
+                    empty='No ranked players yet.'
+                    renderStats={(row) => (
+                        <span className='inline-flex items-center gap-2'>
+                            <RankBadge rating={row.rating} size='sm' />
+                            {row.rating}
+                        </span>
+                    )}
+                    footer={rankedMe ? rankedFooter(rankedMe) : null}
+                />
             ) : (
                 <TopThree rows={rows} showAverage={tab === 'classic'} />
             )}
-            {tab !== 'duels' && rows.length === 0 ? (
+            {tab !== 'duels' && tab !== 'ranked' && rows.length === 0 ? (
                 <p className='mt-6 text-sm text-gray-500'>
                     No ranked streaks yet.
                 </p>
-            ) : tab !== 'duels' && rows.some((row) => row.rank > 3) ? (
+            ) : tab !== 'duels' && tab !== 'ranked' && rows.some((row) => row.rank > 3) ? (
                 <ol
                     className='hide-scrollbar mt-6 flex flex-col gap-2 overflow-y-auto'
                     style={{
@@ -515,7 +510,7 @@ export default function LeaderboardPage() {
                         ))}
                 </ol>
             ) : null}
-            {tab !== 'duels' && me ? (
+            {tab !== 'duels' && tab !== 'ranked' && me ? (
                 <p className='mt-6 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-zinc-700'>
                     <span className='font-bold'>You:</span> {me.nickname ?? '?'}{' '}
                     · <span className='font-bold'>Best streak:</span>{' '}
