@@ -80,6 +80,7 @@ let poolVersion: string | null = null
 let poolGeneration = 0
 let poolSync: Promise<ClassicCandidate[] | null> | null = null
 let poolSyncedAt = 0
+const POOL_SYNC_COOLDOWN = 5 * 60 * 1000
 
 export function classicPoolVersion(pool: ClassicCandidate[]) {
     let maxId = 0
@@ -249,7 +250,8 @@ export async function getClassicPool(expectedVersion?: string): Promise<ClassicC
 
 export function syncClassicPool(force = false): Promise<ClassicCandidate[] | null> {
     if (poolSync) return poolSync
-    if (!force && Date.now() - poolSyncedAt < 1000) return Promise.resolve(null)
+    const cooldown = force ? 1000 : POOL_SYNC_COOLDOWN
+    if (Date.now() - poolSyncedAt < cooldown) return Promise.resolve(null)
     poolSync = (async () => {
         try {
             const { data, error } = await supabase.rpc('classic_pool_version')
