@@ -29,6 +29,9 @@ const FeedbackNoticeContext = createContext<FeedbackNoticeValue>({
     syncUnread: () => {},
 })
 
+const FEEDBACK_REFRESH_COOLDOWN = 2 * 60 * 1000
+let lastRefreshTime = 0
+
 export function FeedbackNoticeProvider({ children }: { children: ReactNode }) {
     const [tickets, setTickets] = useState<FeedbackTicket[]>([])
     const [stored, setStored] = useState<StoredTicket[]>([])
@@ -42,9 +45,17 @@ export function FeedbackNoticeProvider({ children }: { children: ReactNode }) {
         setUnreadCount(next.filter(hasUnread).length)
     }, [])
 
-    const refresh = useCallback(async () => {
+    const refresh = useCallback(async (force = false) => {
+        if (!force && Date.now() - lastRefreshTime < FEEDBACK_REFRESH_COOLDOWN) {
+            return
+        }
+        
+        lastRefreshTime = Date.now()
         const known = getStoredTickets()
         setStored(known)
+        
+        if (known.length === 0) return
+        
         try {
             const data = await getMyFeedbackTickets(
                 known.map(({ id, token }) => ({ id, token }))
@@ -64,11 +75,11 @@ export function FeedbackNoticeProvider({ children }: { children: ReactNode }) {
     }, [refresh])
 
     useEffect(() => onFeedbackTicketsChanged(() => {
-        void refresh()
+        void refresh(true)
     }), [refresh])
 
     useTicketLiveUpdates(stored, () => {
-        void refresh()
+        void refresh(true)
     }, true)
 
     const syncUnread = useCallback(() => {
