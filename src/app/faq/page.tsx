@@ -18,7 +18,7 @@ const proximaNovaBold = localFont({
 export const metadata: Metadata = {
     title: 'FAQ',
     description:
-        'Frequently asked questions about IdolGuessr and its Classic, Visual, Hangul, and Challenge game modes.',
+        'Frequently asked questions about IdolGuessr and its Classic, Visual, Hangul, Challenge, and Multiplayer game modes.',
 }
 
 interface FaqItem {
@@ -257,28 +257,120 @@ const sections: FaqSection[] = [
         ],
     },
     {
+        title: 'Multiplayer',
+        items: [
+            {
+                question: 'What is Multiplayer?',
+                plainAnswer:
+                    'Multiplayer is how you play with other people. Open the menu and choose Multiplayer. Duels matches you with an opponent. Party is a private lobby for friends.',
+                answer: (
+                    <p>
+                        Multiplayer is how you play with other people. Open the
+                        menu and choose <strong>Multiplayer</strong>.{' '}
+                        <strong>Duels</strong> matches you with an opponent.{' '}
+                        <strong>Party</strong> is a private lobby for friends.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is Duels?',
+                plainAnswer:
+                    'Duels is a head-to-head match. You and your opponent guess the same idol at the same time, and the better guess deals damage. There are no hints or skips. The duel ends when one side runs out of health. Open Duels and press Play to start a Quick match or a Ranked match.',
+                answer: (
+                    <p>
+                        Duels is a head-to-head match. You and your opponent
+                        guess the same idol at the same time, and the better
+                        guess deals damage. There are no hints or skips. The
+                        duel ends when one side runs out of health. Open{' '}
+                        <Link href='/duels' className='underline'>
+                            Duels
+                        </Link>{' '}
+                        and press <strong>Play</strong> to start a Quick match
+                        or a Ranked match.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is the difference between Quick match and Ranked?',
+                plainAnswer:
+                    'Quick match lets you choose groups, generations, and image style, then finds an opponent. Ranked uses a set ruleset and updates your rating on your profile and the Ranked leaderboard. Ranked needs a logged-in account with a nickname. Quick match can be played as a guest.',
+                answer: (
+                    <p>
+                        Quick match lets you choose groups, generations, and
+                        image style, then finds an opponent. Ranked uses a set
+                        ruleset and updates your rating on your profile and the
+                        Ranked leaderboard. Ranked needs a logged-in account
+                        with a nickname. Quick match can be played as a guest.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is Party?',
+                plainAnswer:
+                    'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual or Classic, the idol filters, the timer, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
+                answer: (
+                    <p>
+                        Party is a private lobby.{' '}
+                        <Link href='/party' className='underline'>
+                            Host a game
+                        </Link>{' '}
+                        or join with a 6 character code. The host picks Visual
+                        or Classic, the idol filters, the timer, and how many
+                        people can join. Each team needs at least one player
+                        before the host can start. Share the party link or code
+                        with your friends.
+                    </p>
+                ),
+            },
+        ],
+    },
+    {
         title: 'Statistics',
         items: [
             {
                 question: 'Where are my statistics saved?',
                 plainAnswer:
-                    'In your browser. There are no accounts, so clearing your browser data or switching devices starts your stats from zero.',
+                    'On your account. Your profile shows streaks for Daily, Infinite, Hangul, and Classic, plus your Ranked rating. Guest progress stays in this browser. Sign in to keep it when you switch devices. Older streaks saved in this browser are imported onto your profile and stay off the leaderboard.',
                 answer: (
                     <p>
-                        In your browser. There are no accounts, so clearing your
-                        browser data or switching devices starts your stats from
-                        zero.
+                        On your account. Your{' '}
+                        <Link href='/profile' className='underline'>
+                            profile
+                        </Link>{' '}
+                        shows streaks for Daily, Infinite, Hangul, and Classic,
+                        plus your Ranked rating. Guest progress stays in this
+                        browser. Sign in to keep it when you switch devices.
+                        Older streaks saved in this browser are imported onto
+                        your profile and stay off the leaderboard.
                     </p>
                 ),
             },
             {
                 question: 'Does each difficulty have its own stats?',
                 plainAnswer:
-                    'Yes. Infinite mode keeps a separate streak and stats for Easy, Normal, Hard and Challenger.',
+                    'Yes. Infinite mode keeps a separate streak for Easy, Normal, Hard, and Challenger, and for Pixelated and Zoomed. Classic keeps Daily and Infinite apart.',
                 answer: (
                     <p>
-                        Yes. Infinite mode keeps a separate streak and stats for
-                        Easy, Normal, Hard and Challenger.
+                        Yes. Infinite mode keeps a separate streak for Easy,
+                        Normal, Hard, and Challenger, and for Pixelated and
+                        Zoomed. Classic keeps Daily and Infinite apart.
+                    </p>
+                ),
+            },
+            {
+                question: 'How do I show up on the leaderboard?',
+                plainAnswer:
+                    'Sign in and choose a nickname on your profile. Guests and accounts without a nickname are left off. Streak boards use your best streak. Ranked appears after 5 placement games. Duel win rate appears after 10 duels.',
+                answer: (
+                    <p>
+                        Sign in and choose a nickname on your{' '}
+                        <Link href='/profile' className='underline'>
+                            profile
+                        </Link>
+                        . Guests and accounts without a nickname are left off.
+                        Streak boards use your best streak. Ranked appears
+                        after 5 placement games. Duel win rate appears after 10
+                        duels.
                     </p>
                 ),
             },
@@ -322,7 +414,7 @@ export default function FaqPage() {
                 type='application/ld+json'
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
             />
-            <div className='mx-auto w-full max-w-md px-6 py-8'>
+            <div className='mx-auto w-full max-w-2xl px-6 py-8'>
                 <div className='mb-6 flex items-center justify-between'>
                     <Link
                         href='/'

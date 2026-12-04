@@ -53,8 +53,8 @@ const categories: {
     {
         name: 'F. Internet or other similar network activity',
         collected: 'YES',
-        examples:
-            'Pages measured by analytics, guesses, game results, browser, device type, and user agent.',
+            examples:
+            'Pages measured by analytics, guesses, game results, Duels and Party matches, browser, device type, and user agent.',
     },
     {
         name: 'G. Geolocation data',
@@ -168,7 +168,7 @@ export default function PrivacyPolicyPage() {
                     Privacy Policy
                 </h1>
                 <p className='mt-2 text-gray-600 dark:text-zinc-400'>
-                    Last updated December 03, 2026
+                    Last updated December 04, 2026
                 </p>
 
                 <div className='mt-8 space-y-8 text-gray-600 dark:text-zinc-400'>
@@ -181,7 +181,8 @@ export default function PrivacyPolicyPage() {
                                 https://idolguessr.fun
                             </ExternalLink>{' '}
                             (the &quot;Services&quot;). IdolGuessr is a web game
-                            where you guess K-pop idols from photos.
+                            where you guess K-pop idols from photos. You can
+                            also play with other people in Duels and Party.
                         </p>
                         <p>
                             <strong>Questions or concerns? </strong>
@@ -199,10 +200,11 @@ export default function PrivacyPolicyPage() {
                                 What personal information do we process?{' '}
                             </strong>
                             An account id, your game progress, a nickname if you
-                            set one, feedback you send, and technical data such
-                            as your browser and IP address. If you sign in with
-                            Google, we also receive your email address, name,
-                            and profile picture from Google.
+                            set one, Duels and Party match activity, feedback
+                            you send, and technical data such as your browser
+                            and IP address. If you sign in with Google, we also
+                            receive your email address, name, and profile
+                            picture from Google.
                         </p>
                         <p>
                             <strong>
@@ -223,17 +225,19 @@ export default function PrivacyPolicyPage() {
                         </p>
                         <p>
                             <strong>How do we use it? </strong>
-                            To run the game, save progress, show nicknames and
-                            scores, reply to feedback, keep the site secure, and
-                            measure how it is used.
+                            To run the game, save progress, match you with other
+                            players, show nicknames and scores, reply to
+                            feedback, keep the site secure, and measure how it
+                            is used.
                         </p>
                         <p>
                             <strong>Who do we share it with? </strong>
                             Supabase stores the database and accounts. Vercel
                             hosts the site. Google handles sign-in and Google
-                            Analytics. Other players
-                            can see a nickname and score on the leaderboard and
-                            in a challenge.
+                            Analytics. Other players can see a nickname and score
+                            on the leaderboard and in a challenge. People in the
+                            same duel or party can see your nickname, profile
+                            picture, and what happens in that match.
                         </p>
                         <p>
                             <strong>Do we sell personal information? </strong>
@@ -363,7 +367,8 @@ export default function PrivacyPolicyPage() {
                             </li>
                             <li>
                                 A nickname you choose. It is shown with your
-                                scores.
+                                scores, and to the people in a duel or party
+                                with you.
                             </li>
                             <li>
                                 Feedback messages you send, stored with your
@@ -384,8 +389,10 @@ export default function PrivacyPolicyPage() {
                         <p>
                             If you sign in with Google, Google gives us your
                             email address, name, and profile picture. We store
-                            the picture address on your profile. We do not
-                            receive your Google contacts or friends.
+                            the picture address on your profile and can show it
+                            to people in your duel or party and on the
+                            leaderboard. We do not receive your Google contacts
+                            or friends.
                         </p>
 
                         <h3 className={subheading}>
@@ -396,7 +403,21 @@ export default function PrivacyPolicyPage() {
                             streaks, daily results, unlimited and hangul
                             progress, active games, challenge progress and
                             results, and settings such as difficulty, theme, and
-                            filters.
+                            filters. In Duels and Party we also store the lobby
+                            or match, your team, each guess in that match,
+                            whether it was right and how long it took, health
+                            and round results, a ranked rating when you play
+                            Ranked, and whether you leave or forfeit.
+                        </p>
+                        <p>
+                            People in the same match can see your nickname and
+                            profile picture, your team, and that you guessed,
+                            including whether the guess was right and how long
+                            it took. They do not see the idol name you typed.
+                            After the match they can see the result, including
+                            health and how many answers you got right. Quick
+                            match and Party can be played as a guest. Ranked
+                            needs a signed-in account with a nickname.
                         </p>
                         <p>
                             When a guess is saved we also store the browser, a
@@ -460,10 +481,19 @@ export default function PrivacyPolicyPage() {
                                 game you asked to play.
                             </li>
                             <li>
+                                <strong>Multiplayer. </strong>To place you in a
+                                Quick match or Ranked duel, to host or join a
+                                Party lobby, to run the match, and to show that
+                                match to the people in it.
+                            </li>
+                            <li>
                                 <strong>Public results. </strong>To show your
-                                nickname and streak on the leaderboard, and your
+                                nickname and streak on the leaderboard, your
                                 nickname and results to people who open the same
-                                challenge.
+                                challenge, and your nickname, profile picture,
+                                and match activity to people in the same duel or
+                                party. Ranked and duel leaderboards also show
+                                your record when you qualify.
                             </li>
                             <li>
                                 <strong>Feedback. </strong>To read and reply to
@@ -570,9 +600,14 @@ export default function PrivacyPolicyPage() {
                             <li>
                                 <strong>Other players. </strong>If you are
                                 signed in and have a nickname, the leaderboard
-                                shows that nickname and your best streak. People
-                                with a challenge link can see the nickname and
-                                results submitted for that challenge.
+                                shows that nickname, your profile picture, and
+                                your best streak, ranked rating, or duel record,
+                                depending on the board. People with a challenge
+                                link can see the nickname and results submitted
+                                for that challenge. People in the same duel or
+                                party can see your nickname, profile picture,
+                                team, and the match activity described above.
+                                You choose who receives a party invite link.
                             </li>
                             <li>
                                 <strong>Legal and safety. </strong>We may
@@ -665,8 +700,9 @@ export default function PrivacyPolicyPage() {
                             If you choose Google, we receive your email address,
                             name, and profile picture. We use them to create or
                             link your account and to show your picture on your
-                            profile. We do not receive a friends list, and we do
-                            not offer Facebook or X login.
+                            profile, in a duel or party, and on the leaderboard.
+                            We do not receive a friends list, and we do not
+                            offer Facebook or X login.
                         </p>
                         <p>
                             Our use of information received from Google APIs
@@ -695,7 +731,8 @@ export default function PrivacyPolicyPage() {
                             exists.
                         </p>
                         <p>
-                            Guest play uses an account too. Email{' '}
+                            Guest play uses an account too. Duel and party
+                            results are kept with that account. Email{' '}
                             <ExternalLink href='mailto:idolguessr@gmail.com'>
                                 idolguessr@gmail.com
                             </ExternalLink>{' '}
@@ -714,8 +751,9 @@ export default function PrivacyPolicyPage() {
                         <p>
                             Account data is stored in Supabase with access rules
                             that limit players to their own records, except for
-                            information this notice says is public, such as a
-                            leaderboard nickname. No transmission or storage on
+                            information this notice says other players can see,
+                            such as a leaderboard nickname or a duel you joined.
+                            No transmission or storage on
                             the internet is completely secure.
                         </p>
                     </Section>

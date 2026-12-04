@@ -15,6 +15,14 @@ export const metadata: Metadata = {
 
 const entries: { date: string; changes: string[] }[] = [
     {
+        date: 'December 4, 2026',
+        changes: [
+            'Added Multiplayer',
+            'Added Duels with Quick match and Ranked',
+            'Added Party lobbies',
+        ],
+    },
+    {
         date: 'December 2, 2026',
         changes: [
             'Added Gen filter to Classic mode',

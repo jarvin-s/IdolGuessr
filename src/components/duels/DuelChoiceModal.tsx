@@ -7,11 +7,13 @@ export default function DuelChoiceModal({
     onClose,
     onQuickMatch,
     onRanked,
+    rankedDisabled = false,
 }: {
     open: boolean
     onClose: () => void
     onQuickMatch?: () => void
     onRanked?: () => void
+    rankedDisabled?: boolean
 }) {
     if (!open) return null
 
@@ -44,9 +46,22 @@ export default function DuelChoiceModal({
                         </ChoiceButton>
                     ) : null}
                     {onRanked ? (
-                        <ChoiceButton onClick={onRanked} tone='secondary' icon={<RankedIcon />}>
-                            Ranked match
-                        </ChoiceButton>
+                        <div>
+                            <ChoiceButton
+                                onClick={onRanked}
+                                disabled={rankedDisabled}
+                                tone='secondary'
+                                icon={<RankedIcon />}
+                                describedBy={rankedDisabled ? 'ranked-login-note' : undefined}
+                            >
+                                Ranked match
+                            </ChoiceButton>
+                            {rankedDisabled ? (
+                                <p id='ranked-login-note' className='mt-2 text-sm text-gray-500 dark:text-zinc-400'>
+                                    You need to be logged in to play ranked.
+                                </p>
+                            ) : null}
+                        </div>
                     ) : null}
                 </div>
             </div>
@@ -66,15 +81,25 @@ function ChoiceButton({
     children,
     icon,
     onClick,
+    disabled = false,
     tone,
+    describedBy,
 }: {
     children: ReactNode
     icon: ReactNode
     onClick: () => void
+    disabled?: boolean
     tone: keyof typeof tones
+    describedBy?: string
 }) {
     return (
-        <button type='button' onClick={onClick} className={`${choiceButton} ${tones[tone]}`}>
+        <button
+            type='button'
+            onClick={onClick}
+            disabled={disabled}
+            aria-describedby={describedBy}
+            className={`${choiceButton} ${tones[tone]}`}
+        >
             <span className='absolute left-4 flex h-5 w-5 items-center justify-center'>{icon}</span>
             {children}
         </button>

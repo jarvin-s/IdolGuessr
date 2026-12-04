@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { useAuth } from '@/components/auth/AuthProvider'
 import DuelChoiceModal from '@/components/duels/DuelChoiceModal'
 import DuelPageHeader from '@/components/duels/DuelPageHeader'
 import DuelSetupModal from '@/components/duels/DuelSetupModal'
@@ -11,6 +12,7 @@ import { useDuelQueue } from '@/hooks/useDuelQueue'
 
 export default function DuelsPage() {
     const queue = useDuelQueue()
+    const { isGuest } = useAuth()
     const [step, setStep] = useState<'choice' | 'quick' | null>(null)
 
     return (
@@ -74,11 +76,13 @@ export default function DuelsPage() {
                 onRanked={
                     MATCHMAKING_ENABLED
                         ? () => {
+                              if (isGuest) return
                               setStep(null)
                               void queue.join({ ranked: true })
                           }
                         : undefined
                 }
+                rankedDisabled={isGuest}
             />
             <DuelSetupModal
                 open={
