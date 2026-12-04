@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getActiveAnnouncement, supabase, type Announcement } from '@/lib/supabase'
-import { randomId } from '@/utils/randomId'
+
+let sharedChannel: ReturnType<typeof supabase.channel> | null = null
+let sharedSubscribers = 0
 
 export function useLiveAnnouncement(): Announcement | null {
     const [announcement, setAnnouncement] = useState<Announcement | null>(null)
@@ -21,25 +23,28 @@ export function useLiveAnnouncement(): Announcement | null {
         }
 
         load()
-        // A new topic each mount. Reusing "live-announcements" returns the channel
-        // React just closed, and subscribe() on that channel never joins.
-        let active = true
-        const channel = supabase
-            .channel(`live-announcements-${randomId()}`)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => {
-                load()
-            })
-            .subscribe((status, err) => {
-                if (!active) return
-                if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-                    console.error('Announcement realtime status:', status, err ?? '')
-                }
-            })
+        
+        sharedSubscribers++
+        if (!sharedChannel) {
+            sharedChannel = supabase
+                .channel('live-announcements-shared')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => {
+                    load()
+                })
+                .subscribe((status, err) => {
+                    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                        console.error('Announcement realtime status:', status, err ?? '')
+                    }
+                })
+        }
 
         return () => {
             cancelled = true
-            active = false
-            void supabase.removeChannel(channel)
+            sharedSubscribers--
+            if (sharedSubscribers === 0 && sharedChannel) {
+                void supabase.removeChannel(sharedChannel)
+                sharedChannel = null
+            }
         }
     }, [])
 

@@ -177,7 +177,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             ? await getClassicPool(daily.poolVersion)
                             : idols
                     if (cancel) return
-                    const fresh = await syncClassicPool(true)
+                    const fresh = await syncClassicPool()
                     if (cancel) return
                     if (fresh) list = fresh
                     setPool(list)
@@ -187,7 +187,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                     )
                     setWinCount(daily.winCount)
                 } else {
-                    const fresh = await syncClassicPool(true)
+                    const fresh = await syncClassicPool()
                     const idols = fresh ?? (await getClassicPool())
                     if (cancel) return
                     setPool(idols)
@@ -204,24 +204,6 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             cancel = true
         }
     }, [mode])
-
-    const syncPool = useCallback((force = false) => {
-        void syncClassicPool(force).then((idols) => {
-            if (idols) setPool(idols)
-        })
-    }, [])
-
-    useEffect(() => {
-        const refresh = () => {
-            if (document.visibilityState === 'visible') syncPool(true)
-        }
-        document.addEventListener('visibilitychange', refresh)
-        window.addEventListener('focus', refresh)
-        return () => {
-            document.removeEventListener('visibilitychange', refresh)
-            window.removeEventListener('focus', refresh)
-        }
-    }, [syncPool])
 
     useEffect(() => {
         if (mode !== 'daily' || !endAt) return
@@ -465,7 +447,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             lockedName={
                                 finished ? (game?.answer?.name ?? '') : ''
                             }
-                            onOpen={() => syncPool()}
+                            onOpen={() => {}}
                             onPick={(idol) => void pick(idol)}
                         />
                     )}
