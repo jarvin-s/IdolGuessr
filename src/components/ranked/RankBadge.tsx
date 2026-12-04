@@ -5,8 +5,8 @@ const COLORS: Record<string, string> = {
     rookie: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
     idol: 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-200',
     ace: 'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200',
-    center: 'bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-100',
-    legend: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-100',
+    center: 'bg-rose-100 text-rose-900 dark:bg-rose-400/20 dark:text-rose-100',
+    legend: 'bg-amber-100 text-amber-900 dark:bg-amber-400/20 dark:text-amber-100',
 }
 
 const SIZES = {

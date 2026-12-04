@@ -40,24 +40,37 @@ export function YouBadge({ prominent }: { prominent: boolean }) {
 export default function LeaderboardList<T extends LeaderboardEntry>({
     rows,
     empty,
+    renderRank,
     renderStats,
+    statLabel,
+    columns = 'grid grid-cols-[minmax(0,1fr)_3.25rem_8.5rem] items-center gap-3',
     footer,
 }: {
     rows: T[]
     empty: string
+    renderRank?: (row: T) => ReactNode
     renderStats: (row: T) => ReactNode
+    statLabel: string
+    columns?: string
     footer?: ReactNode
 }) {
     return (
         <div className='mt-6'>
+            <div
+                className={`${columns} px-3 text-xs font-bold tracking-wide text-gray-500 uppercase dark:text-zinc-400`}
+            >
+                <span>Name</span>
+                <span className='text-right'>Rank</span>
+                <span className='text-right'>{statLabel}</span>
+            </div>
             {rows.length === 0 ? (
-                <p className='text-sm text-gray-500'>{empty}</p>
+                <p className='mt-4 text-sm text-gray-500'>{empty}</p>
             ) : (
-                <ol className='flex flex-col gap-2'>
+                <ol className='mt-2 flex flex-col gap-2'>
                     {rows.map((row) => (
                         <li
                             key={`${row.rank}-${row.nickname}`}
-                            className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${
+                            className={`${columns} rounded-lg px-3 py-2 text-sm ${
                                 row.is_me
                                     ? 'bg-amber-50 dark:bg-zinc-800'
                                     : 'bg-gray-50 dark:bg-zinc-900'
@@ -67,12 +80,13 @@ export default function LeaderboardList<T extends LeaderboardEntry>({
                                 {row.avatar_url ? (
                                     <AccountImage src={row.avatar_url} size='list' />
                                 ) : null}
-                                <span className='truncate'>
-                                    {row.rank}. {row.nickname}
-                                </span>
+                                <span className='truncate'>{row.nickname}</span>
                                 {row.is_me ? <YouBadge prominent={false} /> : null}
                             </span>
-                            <span className='shrink-0 tabular-nums'>{renderStats(row)}</span>
+                            <span className='flex justify-end tabular-nums'>
+                                {renderRank ? renderRank(row) : row.rank}
+                            </span>
+                            <span className='text-right tabular-nums'>{renderStats(row)}</span>
                         </li>
                     ))}
                 </ol>

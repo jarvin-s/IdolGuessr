@@ -29,6 +29,10 @@ const TABS = [
     { id: 'hangul', label: 'Hangul' },
     { id: 'classic', label: 'Classic' },
     { id: 'duels', label: 'Duels' },
+] as const
+
+const DUEL_BOARDS = [
+    { id: 'unranked', label: 'Unranked' },
     { id: 'ranked', label: 'Ranked' },
 ] as const
 
@@ -216,6 +220,7 @@ export default function LeaderboardPage() {
     const { profile, isGuest } = useAuth()
     const needsNickname = !profile?.nickname?.trim()
     const [tab, setTab] = useState<Tab>('daily')
+    const [duelBoard, setDuelBoard] = useState<(typeof DUEL_BOARDS)[number]['id']>('unranked')
     const [duelRows, setDuelRows] = useState<DuelLeaderboardRow[]>([])
     const [duelMe, setDuelMe] = useState<DuelLeaderboardMe | null>(null)
     const [rankedRows, setRankedRows] = useState<RankedLeaderboardRow[]>([])
@@ -238,14 +243,17 @@ export default function LeaderboardPage() {
 
     useEffect(() => {
         const requested = new URLSearchParams(window.location.search).get('tab')
-        if (requested === 'duels' || requested === 'ranked') setTab(requested)
+        if (requested === 'duels' || requested === 'ranked') {
+            setTab('duels')
+            setDuelBoard(requested === 'ranked' ? 'ranked' : 'unranked')
+        }
     }, [])
 
     useEffect(() => {
         let cancelled = false
         const load = async () => {
             try {
-                if (tab === 'duels') {
+                if (tab === 'duels' && duelBoard === 'unranked') {
                     const data = await fetchDuelLeaderboard(PAGE_SIZE, 10)
                     if (cancelled) return
                     setDuelRows(data.rows ?? [])
@@ -257,7 +265,7 @@ export default function LeaderboardPage() {
                     setError('')
                     return
                 }
-                if (tab === 'ranked') {
+                if (tab === 'duels' && duelBoard === 'ranked') {
                     const data = await getRankedLeaderboard(PAGE_SIZE, page * PAGE_SIZE)
                     if (cancelled) return
                     setRankedRows(data.rows ?? [])
@@ -296,7 +304,7 @@ export default function LeaderboardPage() {
         return () => {
             cancelled = true
         }
-    }, [tab, difficulty, imageMode, classicList, page])
+    }, [tab, duelBoard, difficulty, imageMode, classicList, page])
 
     return (
         <main className='mx-auto min-h-screen max-w-lg px-4 py-10'>
@@ -324,7 +332,7 @@ export default function LeaderboardPage() {
             </Link>
             <h1 className='mt-4 text-3xl font-bold uppercase'>Leaderboard</h1>
             <div className='mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-zinc-400'>
-                {tab === 'ranked' ? (
+                {tab === 'duels' && duelBoard === 'ranked' ? (
                     <>
                         Rating after 5 placement games.
                         <BetaTag />
@@ -365,6 +373,25 @@ export default function LeaderboardPage() {
                         ))}
                     </div>
                 </OptionGroup>
+                {tab === 'duels' ? (
+                    <OptionGroup label='Board:'>
+                        <div className='flex rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
+                            {DUEL_BOARDS.map((option) => (
+                                <button
+                                    key={option.id}
+                                    type='button'
+                                    onClick={() => {
+                                        setDuelBoard(option.id)
+                                        setPage(0)
+                                    }}
+                                    className={segmentClass(duelBoard === option.id)}
+                                >
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
+                    </OptionGroup>
+                ) : null}
                 {tab === 'classic' ? (
                     <OptionGroup label='Mode:'>
                         <div className='flex rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
@@ -430,10 +457,11 @@ export default function LeaderboardPage() {
                 ) : null}
             </div>
             {error ? <p className='mt-4 text-sm'>{error}</p> : null}
-            {tab === 'duels' ? (
+            {tab === 'duels' && duelBoard === 'unranked' ? (
                 <LeaderboardList
                     rows={duelRows}
-                    empty='No ranked duels yet.'
+                    empty='No unranked duels yet.'
+                    statLabel='Win rate'
                     renderStats={(row) => (
                         <>
                             {row.wins}-{row.losses} · {percent(row.win_rate)}
@@ -441,26 +469,26 @@ export default function LeaderboardPage() {
                     )}
                     footer={duelMe ? duelFooter(duelMe) : null}
                 />
-            ) : tab === 'ranked' ? (
+            ) : tab === 'duels' ? (
                 <LeaderboardList
                     rows={rankedRows.map((row) => ({ ...row, rank: row.position }))}
                     empty='No ranked players yet.'
+                    statLabel='Rating'
+                    columns='grid grid-cols-[minmax(0,1fr)_6.75rem_4.25rem] items-center gap-3'
+                    renderRank={(row) => <RankBadge rating={row.rating} size='sm' />}
                     renderStats={(row) => (
-                        <span className='inline-flex items-center gap-2'>
-                            <RankBadge rating={row.rating} size='sm' />
-                            {row.rating}
-                        </span>
+                        <span className='proportional-nums'>{row.rating}</span>
                     )}
                     footer={rankedMe ? rankedFooter(rankedMe) : null}
                 />
             ) : (
                 <TopThree rows={rows} showAverage={tab === 'classic'} />
             )}
-            {tab !== 'duels' && tab !== 'ranked' && rows.length === 0 ? (
+            {tab !== 'duels' && rows.length === 0 ? (
                 <p className='mt-6 text-sm text-gray-500'>
                     No ranked streaks yet.
                 </p>
-            ) : tab !== 'duels' && tab !== 'ranked' && rows.some((row) => row.rank > 3) ? (
+            ) : tab !== 'duels' && rows.some((row) => row.rank > 3) ? (
                 <ol
                     className='hide-scrollbar mt-6 flex flex-col gap-2 overflow-y-auto'
                     style={{
@@ -510,7 +538,7 @@ export default function LeaderboardPage() {
                         ))}
                 </ol>
             ) : null}
-            {tab !== 'duels' && tab !== 'ranked' && me ? (
+            {tab !== 'duels' && me ? (
                 <p className='mt-6 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-zinc-700'>
                     <span className='font-bold'>You:</span> {me.nickname ?? '?'}{' '}
                     · <span className='font-bold'>Best streak:</span>{' '}

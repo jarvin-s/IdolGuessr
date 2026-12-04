@@ -24,7 +24,7 @@ export default function RatingDisplay({
     return (
         <span className='inline-flex items-center gap-2'>
             <RankBadge rating={rating} size={size} />
-            <span className='font-bold tabular-nums'>{rating}</span>
+            <span className='font-bold proportional-nums'>{rating}</span>
             <BetaTag />
         </span>
     )
