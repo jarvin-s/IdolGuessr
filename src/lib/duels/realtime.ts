@@ -1,6 +1,7 @@
 'use client'
 
 import { supabase } from '@/lib/supabase'
+import { parsePlayerGuessed, recordGuessSend, type GuessBroadcast } from '@/lib/duels/guessBroadcast'
 import type { DuelLobby, DuelMatchEvent } from '@/lib/duels/types'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
@@ -27,6 +28,7 @@ type Waiter = { resolve: () => void; reject: (error: Error) => void }
 
 const openTopics = new Set<string>()
 const waiters = new Map<string, Waiter[]>()
+const liveChannels = new Map<string, RealtimeChannel>()
 
 function settle(topic: string, error?: Error) {
     const pending = waiters.get(topic)
@@ -65,6 +67,7 @@ function openChannel(
     presenceKey: string | undefined,
     bind: (channel: RealtimeChannel) => void,
     onStatus?: (status: DuelSocketStatus) => void,
+    broadcastSelf = true,
 ): () => void {
     let channel: RealtimeChannel | null = null
     let cancelled = false
@@ -94,10 +97,13 @@ function openChannel(
         .then(() => {
             if (cancelled) return
             channel = supabase.channel(topic, {
-                config: presenceKey
-                    ? { private: true, presence: { key: presenceKey } }
-                    : { private: true },
+                config: {
+                    private: true,
+                    ...(broadcastSelf ? {} : { broadcast: { self: false, ack: true } }),
+                    ...(presenceKey ? { presence: { key: presenceKey } } : {}),
+                },
             })
+            liveChannels.set(topic, channel)
             bind(channel)
             channel.subscribe(report)
         })
@@ -109,8 +115,21 @@ function openChannel(
         cancelled = true
         closedByUs = true
         openTopics.delete(topic)
+        if (channel && liveChannels.get(topic) === channel) liveChannels.delete(topic)
         if (channel) void supabase.removeChannel(channel)
     }
+}
+
+export function publishPlayerGuessed(matchId: string, payload: GuessBroadcast, players: number) {
+    const guesses = 'g' in payload ? payload.g.length : 1
+    recordGuessSend(payload.r, guesses, players)
+    const channel = liveChannels.get(`duel:${matchId}`)
+    if (!channel) return
+    void channel.send({ type: 'broadcast', event: 'player_guessed', payload }).then((status) => {
+        if (status !== 'ok') {
+            console.info(`[player_guessed] send failed (${status})`)
+        }
+    })
 }
 
 function onBroadcast(
@@ -183,12 +202,25 @@ export function subscribeDuelMatch(
         userId,
         (channel) => {
             onBroadcast(channel, 'player_guessed', (data) => {
-                handlers.onEvent({ type: 'player_guessed', ...data } as DuelMatchEvent)
+                for (const guess of parsePlayerGuessed(data)) {
+                    handlers.onEvent({
+                        type: 'player_guessed',
+                        user_id: guess.userId,
+                        round_no: guess.roundNo,
+                        correct: guess.correct,
+                        done: guess.done,
+                        guess_count: guess.attempt,
+                        seconds: guess.seconds,
+                        deadline: guess.deadline,
+                    })
+                }
             })
             onBroadcast(channel, 'round_resolved', (data) => {
+                if (!data.result || typeof data.result !== 'object') return
                 handlers.onEvent({ type: 'round_resolved', ...data } as DuelMatchEvent)
             })
             onBroadcast(channel, 'match_finished', (data) => {
+                if (data.winner_team !== 1 && data.winner_team !== 2) return
                 handlers.onEvent({ type: 'match_finished', ...data } as DuelMatchEvent)
             })
             onBroadcast(channel, 'player_left', (data) => {
@@ -215,5 +247,6 @@ export function subscribeDuelMatch(
             })
         },
         handlers.onStatus,
+        false,
     )
 }

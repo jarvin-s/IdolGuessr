@@ -133,10 +133,10 @@ export type DuelMatchEvent =
           user_id: string
           round_no: number
           correct: boolean
-          done: boolean
+          done: boolean | null
           guess_count: number
           seconds: number | null
-          deadline: string
+          deadline: string | null
       }
     | {
           type: 'round_resolved'
