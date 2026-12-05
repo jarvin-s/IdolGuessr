@@ -1,6 +1,7 @@
 'use client'
 
 import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
+import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import { defaultMaxGuesses, guessOptionsFor } from '@/lib/duels/config'
 import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
 import { formatGenFilter, INFINITE_GEN_OPTIONS } from '@/utils/genFilter'
@@ -88,8 +89,8 @@ export default function DuelConfigForm({
             </div>
             <p className='text-xs text-gray-500 dark:text-zinc-400'>
                 {classic
-                    ? 'Classic has no guess limit. Fewer guesses and a faster solve score more. The first correct answer starts a 20 second timer.'
-                    : 'Visual rounds keep a guess limit. The first correct answer starts a 20 second timer. Duels has no hints or skips.'}
+                    ? `Classic has no guess limit. Fewer guesses and a faster solve score more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
+                    : `Visual rounds keep a guess limit. The first correct answer starts a ${PRESSURE_SECONDS} second timer. Duels has no hints or skips.`}
             </p>
         </div>
     )

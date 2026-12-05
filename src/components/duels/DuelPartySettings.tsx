@@ -8,6 +8,7 @@ import {
     DUEL_ROUND_SECOND_OPTIONS,
     guessOptionsFor,
 } from '@/lib/duels/config'
+import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import type { DuelConfig, DuelMaxGuesses, DuelRoundSeconds } from '@/lib/duels/types'
 
 const PLAYER_OPTIONS: DropdownOption<number>[] = Array.from(
@@ -114,7 +115,7 @@ export default function DuelPartySettingsModal({
                                     )}
                                 </div>
                                 <p className='text-xs text-gray-500 dark:text-zinc-400'>
-                                    No timer waits until the first correct answer. That answer starts a 20 second timer, and those 20 seconds always apply.
+                                    No timer waits until the first correct answer. That answer starts a {PRESSURE_SECONDS} second timer, and those {PRESSURE_SECONDS} seconds always apply.
                                 </p>
                             </div>
                             {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}

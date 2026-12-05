@@ -63,7 +63,7 @@ interface Model {
 type Action =
     | { type: 'snapshot'; duel: DuelState }
     | { type: 'event'; event: DuelMatchEvent; selfId: string; now: number }
-    | { type: 'guess_result'; guess: string; result: DuelGuessResult; selfId: string }
+    | { type: 'guess_result'; guess: string; result: DuelGuessResult; selfId: string; now: number }
     | { type: 'presence'; ids: string[] }
     | { type: 'error'; error: string | null }
 
@@ -85,7 +85,17 @@ function pushFeed(feed: GuessFeedItem[], item: GuessFeedItem) {
     return [...feed, item].slice(-20)
 }
 
-function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelGuessResult): DuelState {
+function pressureDeadline(now: number, currentIso: string, incomingIso: string | null, starting: boolean) {
+    const cap = now + PRESSURE_SECONDS * 1000
+    const current = Date.parse(currentIso)
+    const incoming = incomingIso ? Date.parse(incomingIso) : NaN
+    if (!starting) return Number.isFinite(incoming) && incomingIso ? incomingIso : currentIso
+    const next = Number.isFinite(incoming) ? Math.min(incoming, cap) : cap
+    const bounded = Number.isFinite(current) ? Math.min(current, next) : next
+    return new Date(bounded).toISOString()
+}
+
+function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelGuessResult, now: number): DuelState {
     const round = duel.current_round
     if (!round || round.round_no !== (result.resolved_state?.last_result?.round_no ?? round.round_no)) {
         if (result.resolved_state) return result.resolved_state
@@ -107,7 +117,7 @@ function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelG
             my_guesses: guesses,
             my_feedback: myFeedback,
             my_done: result.done,
-            deadline: result.deadline,
+            deadline: pressureDeadline(now, round.deadline, result.deadline, result.correct && round.correct_players.length === 0),
             correct_players: correctPlayers,
             players_done: playersDone,
         },
@@ -164,7 +174,7 @@ function reduce(model: Model, action: Action): Model {
             : wrongGuessText(playerName(duel, action.selfId), count, duel.current_round?.max_guesses)
         return {
             ...model,
-            duel: withGuess(duel, action.selfId, action.guess, action.result),
+            duel: withGuess(duel, action.selfId, action.guess, action.result, action.now),
             feed: pushFeed(model.feed, {
                 id: feedId(action.selfId, duel.current_round?.round_no ?? 0, count),
                 userId: action.selfId,
@@ -196,14 +206,12 @@ function reduce(model: Model, action: Action): Model {
             (event.correct || (matching?.max_guesses != null && event.guess_count >= matching.max_guesses))
         let nextRound = round
         if (matching) {
-            let deadline = matching.deadline
-            if (event.deadline) {
-                deadline = event.deadline
-            } else if (event.correct && !matching.correct_players.includes(event.user_id)) {
-                const cap = action.now + PRESSURE_SECONDS * 1000
-                const current = Date.parse(matching.deadline)
-                deadline = new Date(Number.isFinite(current) ? Math.min(current, cap) : cap).toISOString()
-            }
+            const deadline = pressureDeadline(
+                action.now,
+                matching.deadline,
+                event.deadline,
+                event.correct && !matching.correct_players.includes(event.user_id)
+            )
             nextRound = {
                 ...matching,
                 deadline,
@@ -608,7 +616,7 @@ export function useDuelMatch(matchId: string) {
         const secondsUntilStart = Math.max(0, (starts - tick) / 1000)
         const roundSeconds = duel.config.round_seconds ?? 0
         const fullDeadline = starts + roundSeconds * 1000
-        const rush = deadline <= tick + (PRESSURE_SECONDS + 1) * 1000
+        const rush = deadline - tick <= (PRESSURE_SECONDS + 10) * 1000
         const pressured = roundSeconds === 0 ? rush && tick >= starts : deadline < fullDeadline - 250
         const untimed = roundSeconds === 0 && !pressured
         if (tick < countdownAt) {
@@ -664,7 +672,7 @@ export function useDuelMatch(matchId: string) {
             try {
                 const result = await submitDuelGuess(matchId, round.round_no, guess)
                 if (result.resolved_state?.server_now) syncRef.current(result.resolved_state.server_now)
-                dispatch({ type: 'guess_result', guess, result, selfId })
+                dispatch({ type: 'guess_result', guess, result, selfId, now: nowRef.current() })
                 announceGuess(round.round_no, result.correct, attempt)
                 return result
             } catch (error) {
@@ -688,6 +696,7 @@ export function useDuelMatch(matchId: string) {
                     guess: result.feedback?.name ?? String(guessId),
                     result,
                     selfId,
+                    now: nowRef.current(),
                 })
                 announceGuess(round.round_no, result.correct, attempt)
                 return result
