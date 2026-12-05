@@ -1,6 +1,8 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { nicknameFormatMessage } from '@/lib/nickname/format'
+import { useNicknameCheck } from '@/hooks/useNicknameCheck'
 
 const CODE_LENGTH = 6
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -12,17 +14,21 @@ export default function DuelJoinModal({
     onCodeChange,
     joining = false,
     error = '',
+    askNickname = false,
 }: {
     open: boolean
     onClose: () => void
-    onJoin: (code: string) => void
+    onJoin: (code: string, nickname: string) => void
     onCodeChange?: () => void
     joining?: boolean
     error?: string
+    askNickname?: boolean
 }) {
     const [chars, setChars] = useState<string[]>(() => Array(CODE_LENGTH).fill(''))
+    const [nickname, setNickname] = useState('')
     const [localError, setLocalError] = useState('')
     const inputs = useRef<Array<HTMLInputElement | null>>([])
+    const nicknameCheck = useNicknameCheck(nickname)
 
     if (!open) return null
 
@@ -53,14 +59,27 @@ export default function DuelJoinModal({
         focusAt(Math.min(index + letters.length, CODE_LENGTH - 1))
     }
 
-    const join = () => {
+    const join = async () => {
         if (joining) return
         if (code.length !== CODE_LENGTH) {
             setLocalError('Enter the 6 character lobby code.')
             return
         }
+        const name = nickname.trim()
+        if (askNickname) {
+            const format = nicknameFormatMessage(name)
+            if (format) {
+                setLocalError(format)
+                return
+            }
+            const { nicknameBlocked } = await import('@/lib/nickname/matcher')
+            if (nicknameBlocked(name)) {
+                setLocalError("That nickname isn't allowed.")
+                return
+            }
+        }
         setLocalError('')
-        onJoin(code)
+        onJoin(code, askNickname ? name : '')
     }
 
     return (
@@ -146,15 +165,41 @@ export default function DuelJoinModal({
                         />
                     ))}
                 </div>
+                {askNickname ? (
+                    <label className='mt-5 block text-left'>
+                        <span className='text-sm text-gray-500 dark:text-zinc-400'>Nickname</span>
+                        <input
+                            value={nickname}
+                            onChange={(event) => {
+                                setNickname(event.target.value)
+                                setLocalError('')
+                            }}
+                            onFocus={nicknameCheck.arm}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') void join()
+                            }}
+                            maxLength={20}
+                            autoComplete='off'
+                            aria-label='Nickname'
+                            placeholder='Letters, numbers, or underscores'
+                            className='mt-1.5 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-black outline-none focus:border-gray-900 dark:border-zinc-600 dark:bg-zinc-950 dark:text-white dark:focus:border-zinc-300'
+                        />
+                    </label>
+                ) : null}
                 <button
                     type='button'
-                    onClick={join}
-                    disabled={joining}
+                    onClick={() => void join()}
+                    disabled={
+                        joining ||
+                        (askNickname && (nicknameCheck.blocked || nicknameCheck.checking))
+                    }
                     className='mt-4 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700 disabled:opacity-50'
                 >
                     {joining ? 'Joining…' : 'Join lobby'}
                 </button>
-                {error || localError ? (
+                {nicknameCheck.blocked ? (
+                    <p className='mt-3 text-sm text-red-600'>That nickname isn&apos;t allowed.</p>
+                ) : error || localError ? (
                     <p className='mt-3 text-sm text-red-600'>{error || localError}</p>
                 ) : null}
             </div>

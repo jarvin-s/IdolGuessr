@@ -76,7 +76,7 @@ export default function DuelLobby({
         const compact = filled.length > 2
         return (
             <div
-                className={`flex w-full flex-col items-center rounded-2xl bg-gray-100 px-4 py-4 sm:max-w-xs sm:rounded-3xl sm:px-5 sm:py-6 dark:bg-zinc-900 ${
+                className={`flex w-full flex-col items-center bg-gray-100 px-4 py-4 rounded-md sm:max-w-xs sm:px-5 sm:py-6 dark:bg-zinc-900 ${
                     team === 1 ? 'sm:justify-self-start' : 'sm:justify-self-end'
                 } ${compact ? 'sm:max-w-sm' : ''}`}
                 role='list'
@@ -125,10 +125,10 @@ export default function DuelLobby({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: reduce ? 0.15 : 0.35 }}
-            className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-3 pb-6 sm:px-8 sm:pb-8'
+            className='mx-auto flex w-full max-w-6xl flex-1 flex-col p-4'
         >
             <header className='flex w-full flex-col gap-3 sm:flex-row sm:items-start'>
-                <div className='order-2 min-w-0 flex-1 rounded-md px-3 py-3 sm:order-1'>
+                <div className='order-2 min-w-0 flex-1 rounded-md px-3 sm:order-1'>
                     <DuelLobbyInvite
                         code={lobby.code}
                         partyTitle={partyTitle}
@@ -291,7 +291,7 @@ function PlayerSeat({
             <span
                 className={`flex max-w-full min-w-0 items-center gap-2 ${
                     compact
-                        ? 'w-full justify-between rounded-xl px-1 py-1'
+                        ? 'w-full justify-between rounded-md px-1 py-1'
                         : 'justify-center'
                 }`}
             >

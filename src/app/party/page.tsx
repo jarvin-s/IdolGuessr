@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useAuth } from '@/components/auth/AuthProvider'
 import DuelJoinModal from '@/components/duels/DuelJoinModal'
 import { createDuelLobby, joinDuelLobby } from '@/lib/duels/api'
 import { loadDuelConfig } from '@/lib/duels/config'
@@ -10,6 +11,7 @@ import { duelErrorMessage } from '@/lib/duels/errors'
 
 export default function PartyPage() {
     const router = useRouter()
+    const { ready, isGuest } = useAuth()
     const [joinOpen, setJoinOpen] = useState(false)
     const [hosting, setHosting] = useState(false)
     const [joining, setJoining] = useState(false)
@@ -30,12 +32,12 @@ export default function PartyPage() {
         }
     }
 
-    const join = async (code: string) => {
+    const join = async (code: string, nickname: string) => {
         if (joining) return
         setJoining(true)
         setJoinError('')
         try {
-            await joinDuelLobby(code)
+            await joinDuelLobby(code, nickname)
             router.push(`/party/${code}`)
         } catch (error) {
             setJoinError(duelErrorMessage(error))
@@ -98,7 +100,8 @@ export default function PartyPage() {
                     setJoinOpen(false)
                     setJoinError('')
                 }}
-                onJoin={(code) => void join(code)}
+                onJoin={(code, nickname) => void join(code, nickname)}
+                askNickname={ready && isGuest}
                 onCodeChange={() => setJoinError('')}
                 joining={joining}
                 error={joinError}

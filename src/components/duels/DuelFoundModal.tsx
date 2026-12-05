@@ -6,9 +6,11 @@ import { COUNTDOWN_SECONDS } from '@/lib/duels/constants'
 export default function DuelFoundModal({
     opponent,
     secondsUntilStart,
+    showTitle = true,
 }: {
     opponent: string
     secondsUntilStart: number
+    showTitle?: boolean
 }) {
     const reduce = useReducedMotion()
     const counting = secondsUntilStart > 0 && secondsUntilStart <= COUNTDOWN_SECONDS
@@ -22,15 +24,19 @@ export default function DuelFoundModal({
                 className='modal-fade-in w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
                 role='dialog'
                 aria-modal='true'
-                aria-labelledby='duel-found-title'
+                aria-labelledby={showTitle ? 'duel-found-title' : 'duel-found-opponent'}
             >
-                <h2 id='duel-found-title' className='text-2xl font-bold'>
-                    Duel found!
-                </h2>
-                <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
+                {showTitle ? (
+                    <h2 id='duel-found-title' className='text-2xl font-bold'>
+                        Duel found!
+                    </h2>
+                ) : null}
+                <p className={`text-base text-gray-500 dark:text-zinc-400 ${showTitle ? 'mt-2' : ''}`}>
                     You are playing against
                 </p>
-                <p className='mt-1 text-xl font-bold'>{opponent}</p>
+                <p id='duel-found-opponent' className='mt-1 text-xl font-bold'>
+                    {opponent}
+                </p>
                 <div className='mt-6 flex h-24 items-center justify-center' aria-live='polite'>
                     {label ? (
                         <AnimatePresence mode='wait'>

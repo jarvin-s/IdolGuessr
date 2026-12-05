@@ -18,6 +18,10 @@ const MESSAGES: Record<string, string> = {
     invalid_config: 'Those duel settings are not valid.',
     not_enough_idols: 'Not enough idols match those filters.',
     ranked_requires_account: 'Sign in and choose a nickname to play ranked.',
+    nickname_required: 'Choose a nickname.',
+    invalid_nickname: 'Use 3-20 letters, numbers, or underscores.',
+    nickname_blocked: "That nickname isn't allowed.",
+    nickname_taken: 'Someone in this lobby already has that nickname.',
 }
 
 const CODES = Object.keys(MESSAGES)

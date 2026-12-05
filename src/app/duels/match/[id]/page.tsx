@@ -105,6 +105,7 @@ export default function DuelMatchPage() {
     const guessToasts = useGuessToasts(match.feed)
     const [confirmLeave, setConfirmLeave] = useState(false)
     const [rematchCode, setRematchCode] = useState<string | null>(null)
+    const [matchOriginReady, setMatchOriginReady] = useState(false)
     const selfId = profile?.id ?? ''
     const displayed = useDisplayedHp(
         match.state?.team_hp ?? null,
@@ -113,6 +114,7 @@ export default function DuelMatchPage() {
 
     useEffect(() => {
         setRematchCode(window.sessionStorage.getItem(duelRematchKey(matchId)))
+        setMatchOriginReady(true)
     }, [matchId])
 
     useEffect(() => {
@@ -153,8 +155,11 @@ export default function DuelMatchPage() {
     const idol = round?.idol
     const playing = match.phase === 'playing' || match.phase === 'resolving'
     const openingRound = (round?.round_no ?? 0) === 1 && !state.last_result
+    const fromParty = matchOriginReady && !!rematchCode
     const showFound =
-        openingRound && (match.phase === 'waiting' || match.phase === 'countdown')
+        matchOriginReady &&
+        openingRound &&
+        (match.phase === 'waiting' || match.phase === 'countdown')
     const showCountdown = match.phase === 'countdown' && !openingRound
     const showWaiting = match.phase === 'waiting' && !showFound
     const showLiveImage = !!idol && playing
@@ -310,6 +315,7 @@ export default function DuelMatchPage() {
                 <DuelFoundModal
                     opponent={opponentLabel(state.players, state.my_team)}
                     secondsUntilStart={match.secondsUntilStart}
+                    showTitle={!fromParty}
                 />
             ) : null}
             {match.error ? <p className='text-center text-sm text-red-500'>{match.error}</p> : null}

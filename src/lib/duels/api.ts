@@ -19,8 +19,20 @@ export function createDuelLobby(config: DuelConfig) {
     return rpc<DuelLobby>('create_duel_lobby', { p_config: config })
 }
 
-export function joinDuelLobby(code: string) {
-    return rpc<DuelLobby>('join_duel_lobby', { p_code: code })
+export async function joinDuelLobby(code: string, nickname = '') {
+    const response = await fetch('/api/party/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, nickname }),
+    })
+    const body = (await response.json().catch(() => null)) as {
+        error?: string
+        lobby?: DuelLobby
+    } | null
+    if (!response.ok || !body?.lobby) {
+        throw new Error(body?.error ?? 'join_failed')
+    }
+    return body.lobby
 }
 
 export function leaveDuelLobby(lobbyId: string) {

@@ -1,7 +1,8 @@
 'use client'
 
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 export interface DropdownOption<T> {
     value: T
@@ -22,13 +23,34 @@ type DropdownProps<T> = {
 export default function Dropdown<T extends string | number>(props: DropdownProps<T>) {
     const { label, options, disabled = false } = props
     const [open, setOpen] = useState(false)
+    const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null)
     const root = useRef<HTMLDivElement>(null)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const listRef = useRef<HTMLUListElement>(null)
     const listId = useId()
+
+    useLayoutEffect(() => {
+        if (!open) return
+        const place = () => {
+            const rect = buttonRef.current?.getBoundingClientRect()
+            if (!rect) return
+            setBox({ top: rect.bottom + 4, left: rect.left, width: rect.width })
+        }
+        place()
+        window.addEventListener('resize', place)
+        window.addEventListener('scroll', place, true)
+        return () => {
+            window.removeEventListener('resize', place)
+            window.removeEventListener('scroll', place, true)
+        }
+    }, [open])
 
     useEffect(() => {
         if (!open) return
         const close = (event: MouseEvent) => {
-            if (!root.current?.contains(event.target as Node)) setOpen(false)
+            const target = event.target as Node
+            if (root.current?.contains(target) || listRef.current?.contains(target)) return
+            setOpen(false)
         }
         const onKey = (event: KeyboardEvent) => {
             if (event.key === 'Escape') setOpen(false)
@@ -63,6 +85,7 @@ export default function Dropdown<T extends string | number>(props: DropdownProps
         <div ref={root} className='relative'>
             <p className='mb-1 text-sm font-medium text-gray-700 dark:text-zinc-300'>{label}</p>
             <button
+                ref={buttonRef}
                 type='button'
                 disabled={disabled}
                 aria-haspopup='listbox'
@@ -85,18 +108,19 @@ export default function Dropdown<T extends string | number>(props: DropdownProps
                     </motion.svg>
                 )}
             </button>
-            <AnimatePresence>
-                {open ? (
-                    <motion.ul
-                        id={listId}
-                        role='listbox'
-                        aria-multiselectable={props.multiple || undefined}
-                        initial={{ opacity: 0, y: -4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -4 }}
-                        transition={{ duration: 0.12 }}
-                        className='absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900'
-                    >
+            {open && box && typeof document !== 'undefined'
+                ? createPortal(
+                      <motion.ul
+                          ref={listRef}
+                          id={listId}
+                          role='listbox'
+                          aria-multiselectable={props.multiple || undefined}
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.12 }}
+                          style={{ top: box.top, left: box.left, width: box.width }}
+                          className='fixed z-[700] max-h-60 overflow-auto rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900'
+                      >
                         {options.map((option) => {
                             const selected = isSelected(option.value)
                             return (
@@ -134,9 +158,10 @@ export default function Dropdown<T extends string | number>(props: DropdownProps
                                 </li>
                             )
                         })}
-                    </motion.ul>
-                ) : null}
-            </AnimatePresence>
+                      </motion.ul>,
+                      document.body
+                  )
+                : null}
         </div>
     )
 }
