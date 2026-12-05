@@ -25,8 +25,8 @@ export default function DuelLobbyInvite({
     const inviteUrl = `${origin}/party/${partyCode}`
 
     useEffect(() => {
-        setJoinLabel(`${window.location.host}/party`)
-        setOrigin(window.location.origin)
+        setJoinLabel(`${siteHost(window.location.host)}/party`)
+        setOrigin(siteOrigin(window.location.origin))
     }, [])
 
     useEffect(() => {
@@ -76,7 +76,7 @@ export default function DuelLobbyInvite({
                                 transition={{
                                     duration: reduce ? 0.12 : 0.18,
                                 }}
-                                className={`${proximaNovaBold.className} min-w-0 flex-1 truncate bg-gradient-to-b from-zinc-800 to-zinc-500 bg-clip-text text-2xl leading-none tracking-tight text-transparent italic transition-[background] duration-150 group-hover:from-black group-hover:to-zinc-700 md:text-4xl lg:text-5xl dark:from-white dark:to-[#c5c0ef] dark:group-hover:from-white dark:group-hover:to-white`}
+                                className={`${proximaNovaBold.className} min-w-0 flex-1 truncate bg-gradient-to-b from-zinc-800 to-zinc-500 bg-clip-text text-lg leading-none tracking-tight text-transparent italic transition-[background] duration-150 group-hover:from-black group-hover:to-zinc-700 md:text-3xl dark:from-white dark:to-[#c5c0ef] dark:group-hover:from-white dark:group-hover:to-white`}
                             >
                                 {copied ? 'COPIED' : joinLabel.toUpperCase()}
                             </motion.span>
@@ -107,6 +107,14 @@ export default function DuelLobbyInvite({
             />
         </div>
     )
+}
+
+function siteHost(host: string) {
+    return host.replace(/^www\./i, '')
+}
+
+function siteOrigin(origin: string) {
+    return origin.replace(/^(https?:\/\/)www\./i, '$1')
 }
 
 function LinkIcon({ className = '' }: { className?: string }) {
