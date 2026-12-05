@@ -1,0 +1,171 @@
+import type { ClassicFeedback } from '@/lib/classic'
+import type { ImageMode } from '@/utils/difficulty'
+
+export type DuelGameMode = 'visual' | 'classic' | 'unshuffled'
+export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
+
+export type DuelRoundSeconds = 0 | 20 | 30 | 45 | 60
+export type DuelMaxGuesses = 4 | 6 | 8 | 10
+
+export interface DuelConfig {
+    game_mode: DuelGameMode
+    image_mode: ImageMode
+    group: DuelGroup
+    gens: number[]
+    max_players: number
+    round_seconds: DuelRoundSeconds
+    max_guesses: DuelMaxGuesses
+    ranked?: boolean
+}
+
+export interface DuelPlayer {
+    user_id: string
+    team: 1 | 2
+    nickname: string
+    avatar_url: string | null
+    left: boolean
+    ready?: boolean
+}
+
+export interface DuelLobby {
+    id: string
+    code: string
+    host_id: string
+    config: DuelConfig
+    status: 'open' | 'in_match' | 'closed'
+    match_id: string | null
+    members: DuelPlayer[]
+}
+
+export interface DuelPublicIdol {
+    id: number
+    group_type: string
+    img_bucket: string
+    group_category: string
+    base64_group: string
+    gen: number | null
+    zoom_x: number | null
+    zoom_y: number | null
+}
+
+export interface DuelRoundPublic {
+    round_no: number
+    starts_at: string
+    deadline: string
+    multiplier: number
+    idol: DuelPublicIdol | null
+    my_guesses: string[]
+    my_feedback?: ClassicFeedback[]
+    my_done: boolean
+    max_guesses: number | null
+    players_done: string[]
+    correct_players: string[]
+}
+
+export interface DuelRoundResult {
+    round_no: number
+    answer: string
+    team_scores: [number, number]
+    player_scores: Record<string, number>
+    damage: number
+    damaged_team: 1 | 2 | null
+    team_hp: [number, number]
+    multiplier: number
+    idol: DuelPublicIdol | null
+}
+
+export interface DuelPlayerStats {
+    correct: number
+    avg_seconds: number | null
+}
+
+export interface DuelState {
+    match_id: string
+    status: 'active' | 'finished' | 'abandoned'
+    config: DuelConfig
+    my_team: 1 | 2
+    players: DuelPlayer[]
+    team_hp: [number, number]
+    current_round: DuelRoundPublic | null
+    last_result: DuelRoundResult | null
+    winner_team: 1 | 2 | null
+    server_now: string
+    player_stats?: Record<string, DuelPlayerStats> | null
+}
+
+export interface DuelGuessResult {
+    correct: boolean
+    done: boolean
+    guesses_left: number | null
+    score: number
+    deadline: string
+    feedback?: ClassicFeedback
+    resolved_state: DuelState | null
+}
+
+export interface DuelLeaderboardRow {
+    rank: number
+    nickname: string
+    avatar_url: string | null
+    wins: number
+    losses: number
+    matches: number
+    win_rate: number
+    is_me: boolean
+}
+
+export interface DuelLeaderboardMe {
+    rank: number | null
+    nickname: string | null
+    avatar_url: string | null
+    wins: number
+    losses: number
+    matches: number
+    win_rate: number
+    is_me: boolean
+    eligible: boolean
+    matches_needed: number
+}
+
+export type DuelMatchEvent =
+    | {
+          type: 'player_guessed'
+          user_id: string
+          round_no: number
+          correct: boolean
+          done: boolean
+          guess_count: number
+          seconds: number | null
+          deadline: string
+      }
+    | {
+          type: 'round_resolved'
+          result: DuelRoundResult
+          next_round: DuelRoundPublic | null
+          server_now: string
+      }
+    | {
+          type: 'match_finished'
+          winner_team: 1 | 2
+          team_hp: [number, number]
+          server_now: string
+          ranked?: Record<
+              string,
+              { delta: number; games_played: number; rating: number | null }
+          > | null
+      }
+    | { type: 'player_left'; user_id: string }
+    | { type: 'player_ready'; user_id: string; server_now?: string }
+    | {
+          type: 'match_ready'
+          round_no: number
+          starts_at: string
+          deadline: string
+          server_now?: string
+      }
+
+export interface GuessFeedItem {
+    id: string
+    userId: string
+    text: string
+}

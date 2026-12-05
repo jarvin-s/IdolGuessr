@@ -1,5 +1,6 @@
 import GuessRow from '@/components/classic/GuessRow'
 import { GUESS_COLUMNS } from '@/components/classic/columns'
+import { useColorblind } from '@/components/theme/ColorblindProvider'
 import type { ClassicFeedback } from '@/lib/classic'
 import localFont from 'next/font/local'
 
@@ -24,6 +25,7 @@ export default function GuessGrid({
     newestId: number | null
     onRevealEnd?: () => void
 }) {
+    const { attributeReveal } = useColorblind()
     if (guesses.length === 0) {
         return (
             <p className='mt-8 text-center text-sm text-gray-500 dark:text-zinc-400'>
@@ -53,7 +55,7 @@ export default function GuessGrid({
                     <GuessRow
                         key={guess.id}
                         guess={guess}
-                        animate={guess.id === newestId}
+                        animate={attributeReveal && guess.id === newestId}
                         onRevealEnd={guess.id === newestId ? onRevealEnd : undefined}
                     />
                 ))}

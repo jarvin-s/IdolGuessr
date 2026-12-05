@@ -226,6 +226,7 @@ export default function GameImage({
                         <div className='absolute inset-0 overflow-hidden rounded-lg'>
                             <motion.div
                                 className='absolute inset-0'
+                                initial={{ scale: zoomScale }}
                                 animate={{ scale: zoomScale }}
                                 transition={{ duration: 0.7, ease: 'easeOut' }}
                                 style={{ transformOrigin: zoomOrigin }}

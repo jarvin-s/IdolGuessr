@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import ClassicModeModal from '@/components/classic/ClassicModeModal'
+import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
 import VisualModeModal from '@/components/modals/VisualModeModal'
 import UnshuffledModeModal from '@/components/unshuffled/UnshuffledModeModal'
 import SiteFooter from '@/components/layout/SiteFooter'
@@ -12,6 +13,8 @@ interface IndexModalProps {
     onInfinite: () => void
     onHangul: () => void
     onChallenge?: () => void
+    onDuels?: () => void
+    onParty?: () => void
     onUnshuffled?: () => void
     onUnshuffledDaily?: () => void
     onClassic?: () => void
@@ -24,6 +27,8 @@ export default function IndexModal({
     onInfinite,
     onHangul,
     onChallenge,
+    onDuels,
+    onParty,
     onUnshuffled,
     onUnshuffledDaily,
     onClassic,
@@ -33,6 +38,7 @@ export default function IndexModal({
     const [visualOpen, setVisualOpen] = useState(false)
     const [unshuffledOpen, setUnshuffledOpen] = useState(false)
     const [classicOpen, setClassicOpen] = useState(false)
+    const [multiplayerOpen, setMultiplayerOpen] = useState(false)
     const [dailyCount, setDailyCount] = useState<number | null>(null)
     const [todayLabel, setTodayLabel] = useState<string | null>(null)
 
@@ -41,6 +47,7 @@ export default function IndexModal({
             setVisualOpen(false)
             setUnshuffledOpen(false)
             setClassicOpen(false)
+            setMultiplayerOpen(false)
         }
     }, [isOpen])
 
@@ -103,11 +110,11 @@ export default function IndexModal({
                     />
                 </div>
 
-                <p className='text-4xl'>
+                <p className='text-2xl md:text-4xl'>
                     Guess your favorite K-pop idol in different ways!
                 </p>
 
-                <div className='mt-8 grid grid-cols-2 justify-items-center gap-3 md:flex md:justify-center'>
+                <div className='mt-8 grid grid-cols-2 justify-items-center gap-3 md:flex md:justify-center [&>*:last-child:nth-child(odd)]:col-span-2'>
                     <div className='relative flex flex-row items-center justify-center'>
                         <span className='absolute -top-2 z-10 rounded-full bg-pink-500 px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-wide text-white uppercase'>
                             Most played
@@ -147,6 +154,18 @@ export default function IndexModal({
                             Hangul
                         </button>
                     </div>
+                    <div className='relative flex flex-row items-center justify-center'>
+                        <span className='absolute -top-2 z-10 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-wide text-white uppercase'>
+                            Beta
+                        </span>
+                        <button
+                            onClick={() => setMultiplayerOpen(true)}
+                            className='flex w-22.5 cursor-pointer flex-col items-center justify-center border border-amber-500 bg-[#f3f3f3] p-3 hover:bg-[#dbdbdb] dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                        >
+                            <MultiplayerIcon />
+                            Multiplayer
+                        </button>
+                    </div>
                 </div>
 
                 <h1 className='mt-6 text-xl font-bold'>
@@ -174,6 +193,12 @@ export default function IndexModal({
                 onClose={() => setClassicOpen(false)}
                 onDaily={() => onClassicDaily?.()}
                 onUnlimited={() => onClassic?.()}
+            />
+            <MultiplayerModeModal
+                open={multiplayerOpen}
+                onClose={() => setMultiplayerOpen(false)}
+                onDuels={() => onDuels?.()}
+                onParty={() => onParty?.()}
             />
         </div>
     )
@@ -238,5 +263,18 @@ function ClassicIcon() {
             <rect x='3' y='14' width='7' height='7' rx='1.5' opacity='0.7' />
             <rect x='14' y='14' width='7' height='7' rx='1.5' opacity='0.3' />
         </svg>
+    )
+}
+
+function MultiplayerIcon() {
+    return (
+        <span
+            aria-hidden
+            className='inline-block h-9 w-9 bg-current mask-contain mask-center mask-no-repeat'
+            style={{
+                maskImage: 'url(/icons/people.svg)',
+                WebkitMaskImage: 'url(/icons/people.svg)',
+            }}
+        />
     )
 }

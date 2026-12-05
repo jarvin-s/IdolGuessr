@@ -135,7 +135,7 @@ function feedback(value: unknown): ClassicFeedback | null {
     }
 }
 
-function feedbackList(value: unknown): ClassicFeedback[] {
+export function parseClassicFeedbackList(value: unknown): ClassicFeedback[] {
     if (!Array.isArray(value)) return []
     return value.flatMap((row) => {
         const parsed = feedback(row)
@@ -172,7 +172,7 @@ function remember(
     const current = getClassicGame(difficulty)
     const status = row.status
     applyClassicGame(difficulty, {
-        guesses: feedbackList(row.guesses ?? current?.guesses ?? []),
+        guesses: parseClassicFeedbackList(row.guesses ?? current?.guesses ?? []),
         status: status === 'in_progress' || status === 'won' || status === 'gave_up' ? status : (current?.status ?? null),
         groupFilter:
             extra?.groupFilter ??
@@ -319,7 +319,7 @@ export async function submitClassic(mode: ClassicMode, guessId: number) {
     if (data.solved === true) noteClassicStreak(mode, data.streak as StreakRow | null)
     return {
         solved: data.solved === true,
-        guesses: feedbackList(data.guesses),
+        guesses: parseClassicFeedbackList(data.guesses),
         answer: answer(data.answer),
     }
 }

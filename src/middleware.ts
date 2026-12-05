@@ -1,22 +1,41 @@
-import { type NextRequest, NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 
 export async function middleware(request: NextRequest) {
-    const { pathname } = request.nextUrl
-    
+    const { pathname, searchParams } = request.nextUrl
+
+    if (pathname === '/join' || pathname === '/duels' || pathname === '/party') {
+        const code = searchParams.get('code')?.trim().toUpperCase()
+        if (code || pathname === '/join') {
+            const url = request.nextUrl.clone()
+            url.pathname = code ? `/party/${encodeURIComponent(code)}` : '/party'
+            url.search = ''
+            return NextResponse.redirect(url)
+        }
+    }
+
+    const legacyLobby = pathname.match(/^\/duels\/([^/]+)$/)
+    if (legacyLobby && legacyLobby[1] !== 'match') {
+        const url = request.nextUrl.clone()
+        url.pathname = `/party/${encodeURIComponent(legacyLobby[1].toUpperCase())}`
+        return NextResponse.redirect(url)
+    }
+
     if (pathname.startsWith('/api/')) {
         return NextResponse.next()
     }
-    
+
     if (pathname.match(/^\/(privacy-policy|faq|changelog|sign-in)/)) {
         return NextResponse.next()
     }
-    
-    if (request.headers.get('x-middleware-prefetch') === '1' || 
-        request.headers.get('purpose') === 'prefetch') {
+
+    if (
+        request.headers.get('x-middleware-prefetch') === '1' ||
+        request.headers.get('purpose') === 'prefetch'
+    ) {
         return NextResponse.next()
     }
-    
+
     return updateSession(request)
 }
 

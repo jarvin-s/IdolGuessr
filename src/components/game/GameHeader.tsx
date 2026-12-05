@@ -9,7 +9,7 @@ interface GameHeaderProps {
     timer: string
     onShowAccount?: () => void
     onShowInfo?: () => void
-    gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic'
+    gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels'
     onGameModeChange: (
         mode: 'daily' | 'unlimited',
         filter?: 'boy-group' | 'girl-group' | 'both',
@@ -54,10 +54,10 @@ export default function GameHeader({
                             aria-label='Go to home screen'
                         >
                             <Image
-                               width={40}
-                               height={40}
-                               src='/icons/icon.svg'
-                               alt='IdolGuessr'
+                                width={40}
+                                height={40}
+                                src='/icons/icon.svg'
+                                alt='IdolGuessr'
                                 className='h-10 w-auto dark:invert'
                             />
                         </button>
@@ -66,7 +66,7 @@ export default function GameHeader({
                     {isChallenge && (
                         <div className='flex items-center justify-end'>
                             <div className='rounded-full bg-linear-to-r from-pink-500 to-pink-600 px-3.5 py-1.5'>
-                                <h1 className='text-[12px] md:text-sm font-bold tracking-widest text-white uppercase'>
+                                <h1 className='text-[12px] font-bold tracking-widest text-white uppercase md:text-sm'>
                                     Challenge
                                 </h1>
                             </div>
@@ -99,7 +99,8 @@ export default function GameHeader({
                     )}
 
                     <div className='flex items-center gap-2'>
-                        {(gameMode === 'daily' || (gameMode === 'classic' && timer)) && (
+                        {(gameMode === 'daily' ||
+                            (gameMode === 'classic' && timer)) && (
                             <div className='flex flex-col items-end text-right'>
                                 <div className='text-xs font-medium text-gray-400 dark:text-zinc-500'>
                                     NEXT IDOL
@@ -126,22 +127,22 @@ export default function GameHeader({
                             onClick={() => {
                                 onLogoClick?.()
                             }}
-                            className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-gray-100 dark:bg-zinc-800 transition-colors hover:bg-gray-200 dark:hover:bg-zinc-700'
+                            className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         >
                             <HomeIcon />
                         </button>
 
                         {onShowInfo && (
-                            <div className="relative">
+                            <div className='relative'>
                                 <button
                                     onClick={onShowInfo}
-                                    className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-gray-100 dark:bg-zinc-800 transition-colors hover:bg-gray-200 dark:hover:bg-zinc-700'
+                                    className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                                     aria-label={
                                         feedbackUnread > 0
                                             ? `View Info, ${feedbackUnread} feedback ${feedbackUnread === 1 ? 'reply' : 'replies'}`
                                             : 'View Info'
                                     }
-                                    >
+                                >
                                     <InfoIcon />
                                 </button>
                                 {feedbackUnread > 0 && (
@@ -152,7 +153,7 @@ export default function GameHeader({
                                 )}
                             </div>
                         )}
-                   
+
                         <button
                             onClick={() => setShowSettings(true)}
                             className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
@@ -233,7 +234,11 @@ export default function GameHeader({
     )
 }
 
-function GameModeIcon({ gameMode }: { gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic' }) {
+function GameModeIcon({
+    gameMode,
+}: {
+    gameMode: 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels'
+}) {
     if (gameMode === 'unlimited' || gameMode === 'hangul') {
         return (
             <svg

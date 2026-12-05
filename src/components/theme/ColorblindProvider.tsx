@@ -11,12 +11,15 @@ import { getProfile, savePlayerSettings, subscribePlayer } from '@/lib/player'
 
 const COLORBLIND_KEY = 'colorblind'
 const ATTRIBUTE_ICONS_KEY = 'attribute-icons'
+const ATTRIBUTE_REVEAL_KEY = 'attribute-reveal'
 
 interface ColorblindContextValue {
     colorblind: boolean
     setColorblind: (value: boolean) => void
     attributeIcons: boolean
     setAttributeIcons: (value: boolean) => void
+    attributeReveal: boolean
+    setAttributeReveal: (value: boolean) => void
 }
 
 const ColorblindContext = createContext<ColorblindContextValue | null>(null)
@@ -33,11 +36,13 @@ function storedFlag(key: string, notice: string, fallback: boolean) {
 export function ColorblindProvider({ children }: { children: ReactNode }) {
     const [colorblind, setColorblindState] = useState(false)
     const [attributeIcons, setAttributeIconsState] = useState(true)
+    const [attributeReveal, setAttributeRevealState] = useState(true)
 
     useEffect(() => {
         const apply = () => {
             setColorblindState(storedFlag(COLORBLIND_KEY, 'colorblind', false))
             setAttributeIconsState(storedFlag(ATTRIBUTE_ICONS_KEY, 'attribute_icons', false))
+            setAttributeRevealState(storedFlag(ATTRIBUTE_REVEAL_KEY, 'attribute_reveal', true))
         }
         apply()
         return subscribePlayer(apply)
@@ -55,9 +60,22 @@ export function ColorblindProvider({ children }: { children: ReactNode }) {
         void savePlayerSettings({ seen_notices: { attribute_icons: value } })
     }
 
+    const setAttributeReveal = (value: boolean) => {
+        setAttributeRevealState(value)
+        localStorage.setItem(ATTRIBUTE_REVEAL_KEY, value ? '1' : '0')
+        void savePlayerSettings({ seen_notices: { attribute_reveal: value } })
+    }
+
     return (
         <ColorblindContext.Provider
-            value={{ colorblind, setColorblind, attributeIcons, setAttributeIcons }}
+            value={{
+                colorblind,
+                setColorblind,
+                attributeIcons,
+                setAttributeIcons,
+                attributeReveal,
+                setAttributeReveal,
+            }}
         >
             {children}
         </ColorblindContext.Provider>

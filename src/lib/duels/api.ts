@@ -1,0 +1,122 @@
+import { parseClassicFeedbackList } from '@/lib/classic'
+import { supabase } from '@/lib/supabase'
+import type {
+    DuelConfig,
+    DuelGuessResult,
+    DuelLeaderboardMe,
+    DuelLeaderboardRow,
+    DuelLobby,
+    DuelState,
+} from '@/lib/duels/types'
+
+export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+    const { data, error } = await supabase.rpc(fn, args)
+    if (error) throw error
+    return data as T
+}
+
+export function createDuelLobby(config: DuelConfig) {
+    return rpc<DuelLobby>('create_duel_lobby', { p_config: config })
+}
+
+export async function joinDuelLobby(code: string, nickname = '') {
+    const response = await fetch('/api/party/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, nickname }),
+    })
+    const body = (await response.json().catch(() => null)) as {
+        error?: string
+        lobby?: DuelLobby
+    } | null
+    if (!response.ok || !body?.lobby) {
+        throw new Error(body?.error ?? 'join_failed')
+    }
+    return body.lobby
+}
+
+export function leaveDuelLobby(lobbyId: string) {
+    return rpc<DuelLobby>('leave_duel_lobby', { p_lobby: lobbyId })
+}
+
+export function updateDuelLobby(lobbyId: string, config: DuelConfig) {
+    return rpc<DuelLobby>('update_duel_lobby', {
+        p_lobby: lobbyId,
+        p_config: config,
+    })
+}
+
+export function setDuelTeam(lobbyId: string, userId: string, team: 1 | 2) {
+    return rpc<DuelLobby>('set_duel_team', {
+        p_lobby: lobbyId,
+        p_user: userId,
+        p_team: team,
+    })
+}
+
+export function kickDuelMember(lobbyId: string, userId: string) {
+    return rpc<DuelLobby>('kick_duel_member', { p_lobby: lobbyId, p_user: userId })
+}
+
+export function startDuelLobby(lobbyId: string) {
+    return rpc<{ match_id: string }>('start_duel_lobby', { p_lobby: lobbyId })
+}
+
+export function getDuelLobby(code: string) {
+    return rpc<DuelLobby>('get_duel_lobby', { p_code: code })
+}
+
+export function joinDuelQueue(config: DuelConfig) {
+    return rpc<{ status: 'queued' | 'matched'; match_id?: string }>('join_duel_queue', {
+        p_config: config,
+    })
+}
+
+export function duelQueueHeartbeat() {
+    return rpc<{ queued: boolean }>('duel_queue_heartbeat')
+}
+
+export function leaveDuelQueue() {
+    return rpc<{ queued: boolean }>('leave_duel_queue')
+}
+
+export function getDuelState(matchId: string) {
+    return rpc<DuelState>('get_duel_state', { p_match: matchId })
+}
+
+export function submitDuelGuess(matchId: string, roundNo: number, guess: string) {
+    return rpc<DuelGuessResult>('submit_duel_guess', {
+        p_match: matchId,
+        p_round: roundNo,
+        p_guess: guess,
+    })
+}
+
+export async function submitDuelClassicGuess(matchId: string, roundNo: number, guessId: number) {
+    const result = await rpc<DuelGuessResult>('submit_duel_classic_guess', {
+        p_match: matchId,
+        p_round: roundNo,
+        p_guess_id: guessId,
+    })
+    const [feedback] = parseClassicFeedbackList(result.feedback == null ? [] : [result.feedback])
+    return { ...result, feedback }
+}
+
+export function resolveDuelRound(matchId: string, roundNo: number) {
+    return rpc<DuelState>('resolve_duel_round', { p_match: matchId, p_round: roundNo })
+}
+
+export function forfeitDuel(matchId: string) {
+    return rpc<DuelState>('forfeit_duel', { p_match: matchId })
+}
+
+export function markDuelReady(matchId: string) {
+    return rpc<DuelState>('mark_duel_ready', { p_match: matchId })
+}
+
+export function fetchDuelLeaderboard(limit = 50, minMatches = 10) {
+    return rpc<{ rows: DuelLeaderboardRow[]; me: DuelLeaderboardMe | null }>(
+        'get_duel_leaderboard',
+        { p_limit: limit, p_min_matches: minMatches }
+    )
+}

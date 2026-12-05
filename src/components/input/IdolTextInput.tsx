@@ -19,6 +19,7 @@ interface IdolTextInputProps {
     gameLost?: boolean
     correctAnswer?: string
     revealOnWin?: boolean
+    resetKey?: string | number
 }
 
 export default function IdolTextInput({
@@ -32,6 +33,7 @@ export default function IdolTextInput({
     gameLost = false,
     correctAnswer = '',
     revealOnWin = false,
+    resetKey,
 }: IdolTextInputProps) {
     const [value, setValue] = useState('')
     const [open, setOpen] = useState(false)
@@ -115,6 +117,19 @@ export default function IdolTextInput({
             inputRef.current?.focus()
         }
     }, [disabled, gameWon, gameLost, correctAnswer])
+
+    useEffect(() => {
+        if (resetKey === undefined) return
+        setValue('')
+        setOpen(false)
+        setActiveIndex(-1)
+        lastSubmittedRef.current = ''
+        if (disabled || gameWon || gameLost) return
+        if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+        const input = inputRef.current
+        input?.focus()
+        input?.select()
+    }, [resetKey, disabled, gameWon, gameLost])
 
     useEffect(() => {
         const started = isAnimating && !wasAnimatingRef.current

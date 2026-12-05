@@ -6,7 +6,13 @@ import copy from 'copy-to-clipboard'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import Confetti from 'react-confetti'
-import { guessShareLines, idolPortrait, type ClassicAnswer, type ClassicFeedback, type ClassicMode } from '@/lib/classic'
+import {
+    guessShareLines,
+    idolPortrait,
+    type ClassicAnswer,
+    type ClassicFeedback,
+    type ClassicMode,
+} from '@/lib/classic'
 
 const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
@@ -66,8 +72,12 @@ export default function ClassicWinModal({
         const text = [
             heading.trim(),
             guessShareLines(guesses),
-            gaveUp ? 'Revealed' : `${guesses.length} ${guesses.length === 1 ? 'guess' : 'guesses'}`,
-            mode === 'daily' ? 'https://idolguessr.fun/classic' : 'https://idolguessr.fun/classic/infinite',
+            gaveUp
+                ? 'Revealed'
+                : `${guesses.length} ${guesses.length === 1 ? 'guess' : 'guesses'}`,
+            mode === 'daily'
+                ? 'https://idolguessr.fun/classic'
+                : 'https://idolguessr.fun/classic/infinite',
         ]
             .filter(Boolean)
             .join('\n')
