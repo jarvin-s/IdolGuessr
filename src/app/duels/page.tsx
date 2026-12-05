@@ -6,6 +6,7 @@ import { useAuth } from '@/components/auth/AuthProvider'
 import DuelChoiceModal from '@/components/duels/DuelChoiceModal'
 import DuelPageHeader from '@/components/duels/DuelPageHeader'
 import DuelSetupModal from '@/components/duels/DuelSetupModal'
+import ModeExplain, { DUELS_EXPLAIN } from '@/components/duels/ModeExplain'
 import QueueScreen from '@/components/duels/QueueScreen'
 import { MATCHMAKING_ENABLED } from '@/lib/duels/constants'
 import { useDuelQueue } from '@/hooks/useDuelQueue'
@@ -53,15 +54,18 @@ export default function DuelsPage() {
                     />
                 </div>
             ) : (
-                <div className='mx-4 rounded-md border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700'>
-                    <p className='text-sm text-zinc-500'>Find an opponent.</p>
-                    <button
-                        type='button'
-                        onClick={() => setStep('choice')}
-                        className='mt-4 cursor-pointer rounded-full bg-pink-600 px-5 py-2 font-semibold text-white transition-colors hover:bg-pink-700'
-                    >
-                        Play
-                    </button>
+                <div className='mx-4 flex flex-col gap-6'>
+                    <div className='rounded-md border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700'>
+                        <p className='text-sm text-zinc-500'>Find an opponent.</p>
+                        <button
+                            type='button'
+                            onClick={() => setStep('choice')}
+                            className='mt-4 cursor-pointer rounded-full bg-pink-600 px-5 py-2 font-semibold text-white transition-colors hover:bg-pink-700'
+                        >
+                            Play
+                        </button>
+                    </div>
+                    <ModeExplain items={DUELS_EXPLAIN} />
                 </div>
             )}
             {MATCHMAKING_ENABLED && queue.error ? (

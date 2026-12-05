@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import DuelJoinModal from '@/components/duels/DuelJoinModal'
+import ModeExplain, { PARTY_EXPLAIN } from '@/components/duels/ModeExplain'
 import { createDuelLobby, joinDuelLobby } from '@/lib/duels/api'
 import { loadDuelConfig } from '@/lib/duels/config'
 import { duelErrorMessage } from '@/lib/duels/errors'
@@ -92,6 +93,9 @@ export default function PartyPage() {
                 {hostError ? (
                     <p className='mt-3 text-sm text-red-600'>{hostError}</p>
                 ) : null}
+                <div className='mt-8 w-full max-w-md'>
+                    <ModeExplain items={PARTY_EXPLAIN} />
+                </div>
             </div>
             <DuelJoinModal
                 open={joinOpen}

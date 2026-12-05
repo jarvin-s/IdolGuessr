@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import DuelButton from '@/components/duels/DuelButton'
+import ModeExplain, { PARTY_EXPLAIN } from '@/components/duels/ModeExplain'
 import DuelLobbyInvite from '@/components/duels/DuelLobbyInvite'
 import DuelLobbySettingsModal, {
     DuelLobbySummary,
@@ -227,13 +228,18 @@ export default function DuelLobby({
                         {starting ? 'Starting...' : 'Start'}
                     </DuelButton>
                 ) : (
-                    <p className='max-w-full text-base leading-snug font-bold tracking-[0.08em] text-black uppercase italic sm:text-xl sm:tracking-[0.14em] dark:text-zinc-100'>
-                        {starting
-                            ? 'Starting...'
-                            : canStart
-                              ? 'Waiting for the host'
-                              : 'Invite players to start...'}
-                    </p>
+                    <div className='flex w-full max-w-lg flex-col items-center gap-3 px-4'>
+                        <p className='max-w-full text-base leading-snug font-bold tracking-[0.08em] text-black uppercase italic sm:text-xl sm:tracking-[0.14em] dark:text-zinc-100'>
+                            {starting
+                                ? 'Starting...'
+                                : canStart
+                                  ? 'Waiting for the host'
+                                  : 'Invite players to start...'}
+                        </p>
+                        {starting || canStart ? null : (
+                            <ModeExplain items={PARTY_EXPLAIN} />
+                        )}
+                    </div>
                 )}
             </footer>
 
