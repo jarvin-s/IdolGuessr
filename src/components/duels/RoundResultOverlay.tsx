@@ -12,7 +12,7 @@ import {
 } from 'motion/react'
 import DuelRoundImage from '@/components/duels/DuelRoundImage'
 import { formatMultiplier } from '@/components/duels/MultiplierBadge'
-import { MAX_GUESSES } from '@/lib/duels/constants'
+import { MAX_GUESSES, MAX_SCORE } from '@/lib/duels/constants'
 import type { DuelPlayer, DuelRoundResult } from '@/lib/duels/types'
 import type { ImageMode } from '@/utils/difficulty'
 
@@ -84,6 +84,9 @@ export default function RoundResultOverlay({
     const rightScore = useMotionValue(0)
     const leftText = useTransform(leftScore, (value) => Math.round(value).toLocaleString())
     const rightText = useTransform(rightScore, (value) => Math.round(value).toLocaleString())
+    const scoreFill = (value: number) => `${Math.min(100, Math.max(0, (value / MAX_SCORE) * 100))}%`
+    const leftFill = useTransform(leftScore, scoreFill)
+    const rightFill = useTransform(rightScore, scoreFill)
     const leftRef = useRef<HTMLSpanElement>(null)
     const rightRef = useRef<HTMLSpanElement>(null)
     const damageRef = useRef<HTMLSpanElement>(null)
@@ -245,6 +248,9 @@ export default function RoundResultOverlay({
                         >
                             {leftText}
                         </motion.span>
+                        <span className='mx-auto mt-1 block h-1 w-14 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700' aria-hidden>
+                            <motion.span className='block h-full rounded-full bg-pink-500' style={{ width: leftFill }} />
+                        </span>
                         <span className='block truncate text-xs sm:text-sm'>{left.name}</span>
                     </div>
                     <div>
@@ -256,6 +262,9 @@ export default function RoundResultOverlay({
                         >
                             {rightText}
                         </motion.span>
+                        <span className='mx-auto mt-1 block h-1 w-14 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700' aria-hidden>
+                            <motion.span className='block h-full rounded-full bg-pink-500' style={{ width: rightFill }} />
+                        </span>
                         <span className='block truncate text-xs sm:text-sm'>{right.name}</span>
                     </div>
                 </div>

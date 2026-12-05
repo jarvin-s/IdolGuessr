@@ -63,7 +63,7 @@ export default function HealthBar({
             </AnimatePresence>
             <motion.div
                 data-duel-health={side}
-                className='relative h-6 overflow-hidden rounded-full bg-zinc-200 sm:h-8 dark:bg-zinc-800'
+                className='relative h-6 w-full min-w-0 overflow-hidden rounded-full bg-zinc-200 sm:h-8 dark:bg-zinc-800'
                 animate={shaking ? { x: [0, -10, 10, -8, 8, -4, 4, 0] } : { x: 0 }}
                 transition={reduce ? { duration: 0.15 } : { duration: shaking ? 0.55 : 0.2 }}
             >
@@ -94,10 +94,10 @@ export default function HealthBar({
                         transition={{ duration: 0.45 }}
                     />
                 ) : null}
-                <motion.span className='absolute inset-0 flex items-center justify-center text-[11px] font-bold sm:text-sm'>
-                    {text}
-                </motion.span>
             </motion.div>
+            <motion.span className='pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-1 text-[11px] leading-none font-bold whitespace-nowrap text-zinc-950 tabular-nums [text-shadow:0_0_3px_rgba(255,255,255,0.9)] sm:text-xs dark:text-white dark:[text-shadow:0_0_3px_rgba(0,0,0,0.9)]'>
+                {text}
+            </motion.span>
         </div>
     )
 }
