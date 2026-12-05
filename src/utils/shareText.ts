@@ -1,12 +1,29 @@
+interface ShareResultProps {
+    mode: 'Visual' | 'Classic'
+    number?: number | null
+    result: string
+    guessCount: number
+}
+
+function guessCountLine(count: number) {
+    const label = count === 1 ? 'guess' : 'guesses'
+    return `${count} ${label}`
+}
+
+export function formatShareResult({ mode, number, result, guessCount }: ShareResultProps): string {
+    const dateStr = new Date().toLocaleDateString('en-GB')
+    const heading = number != null && number > 0 ? `${mode} #${number}` : mode
+    const link = mode === 'Classic' ? 'idolguessr.fun/classic' : 'idolguessr.fun'
+    return `IdolGuessr ${dateStr}\n\n${heading}\n${result}\n${guessCountLine(guessCount)}\n\n${link}`
+}
+
 interface GenerateShareTextProps {
     guessCount: number
     isWin: boolean
+    number?: number | null
 }
 
-export function generateShareText({ guessCount, isWin }: GenerateShareTextProps): string {
-    const today = new Date()
-    const dateStr = today.toLocaleDateString('en-GB')
-
+export function generateShareText({ guessCount, isWin, number }: GenerateShareTextProps): string {
     let blocks = ''
     for (let i = 0; i < 6; i++) {
         if (isWin && i === guessCount - 1) {
@@ -18,10 +35,6 @@ export function generateShareText({ guessCount, isWin }: GenerateShareTextProps)
         }
     }
 
-    const message = isWin 
-        ? `I guessed today's idol in ${guessCount}/6 turns!`
-        : `I failed to guess today's idol!`
-
-    return `IdolGuessr ${dateStr}\n\n${blocks}\n\n${message}\n\nPlay at https://idolguessr.fun`
+    return formatShareResult({ mode: 'Visual', number, result: blocks, guessCount })
 }
 

@@ -766,6 +766,7 @@ export default function DailyClient({
                         todayCompletionData?.guessCount ||
                         6 - guesses.filter((g) => g === 'empty').length
                     }
+                    puzzleNumber={dailyImage?.id}
                     isWin={
                         todayCompletionData ? todayCompletionData.won : gameWon
                     }

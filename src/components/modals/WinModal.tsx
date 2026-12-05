@@ -17,6 +17,7 @@ interface WinModalProps {
     pixelatedImageUrl: string
     guessCount: number
     isWin: boolean
+    puzzleNumber?: number | null
     guessAttempts: string[]
     stats: {
         gamesPlayed: number
@@ -39,6 +40,7 @@ export default function WinModal({
     pixelatedImageUrl,
     guessCount,
     isWin,
+    puzzleNumber,
     guessAttempts,
     stats,
     guessDistribution,
@@ -147,6 +149,7 @@ export default function WinModal({
                             guessCount={guessCount}
                             pixelatedImageSrc={pixelatedImageUrl}
                             isWin={isWin}
+                            puzzleNumber={puzzleNumber}
                             className='mb-4'
                         />
                     ) : isHistoryMode ? (

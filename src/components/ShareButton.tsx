@@ -17,6 +17,7 @@ interface ShareButtonProps {
     guessCount: number
     pixelatedImageSrc: string
     isWin: boolean
+    puzzleNumber?: number | null
     className?: string
 }
 
@@ -25,6 +26,7 @@ export default function ShareButton({
     guessCount,
     pixelatedImageSrc,
     isWin,
+    puzzleNumber,
     className = '',
 }: ShareButtonProps) {
     const [isModalOpen, setIsModalOpen] = useState(false)
@@ -93,7 +95,7 @@ export default function ShareButton({
     }
 
     const handleCopyText = () => {
-        const textResult = generateShareText({ guessCount, isWin })
+        const textResult = generateShareText({ guessCount, isWin, number: puzzleNumber })
 
         const success = copy(textResult)
         if (success) {

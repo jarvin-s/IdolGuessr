@@ -13,6 +13,7 @@ import {
     type ClassicFeedback,
     type ClassicMode,
 } from '@/lib/classic'
+import { formatShareResult } from '@/utils/shareText'
 
 const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
@@ -68,19 +69,12 @@ export default function ClassicWinModal({
     if (!open || !answer) return null
 
     const share = () => {
-        const heading = mode === 'daily' ? `Classic #${dailyId ?? ''}` : 'Classic'
-        const text = [
-            heading.trim(),
-            guessShareLines(guesses),
-            gaveUp
-                ? 'Revealed'
-                : `${guesses.length} ${guesses.length === 1 ? 'guess' : 'guesses'}`,
-            mode === 'daily'
-                ? 'https://idolguessr.fun/classic'
-                : 'https://idolguessr.fun/classic/infinite',
-        ]
-            .filter(Boolean)
-            .join('\n')
+        const text = formatShareResult({
+            mode: 'Classic',
+            number: mode === 'daily' ? dailyId : null,
+            result: guessShareLines(guesses),
+            guessCount: guesses.length,
+        })
         setCopied(copy(text))
     }
 
