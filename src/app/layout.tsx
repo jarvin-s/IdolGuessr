@@ -141,6 +141,12 @@ export default function RootLayout({
                     content='MdKcxKgV8Gu3dX6zl6vvcc2j7s1XCV3d2ta--42CZbU'
                 />
                 <Script
+                    async
+                    src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3110655702437586'
+                    crossOrigin='anonymous'
+                    strategy='afterInteractive'
+                />
+                <Script
                     src='https://www.googletagmanager.com/gtag/js?id=G-6V9ZCS0XZP'
                     strategy='afterInteractive'
                 />
