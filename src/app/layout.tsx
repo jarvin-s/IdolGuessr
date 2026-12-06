@@ -146,18 +146,6 @@ export default function RootLayout({
                     crossOrigin='anonymous'
                     strategy='afterInteractive'
                 />
-                {/* AdSense Banner 1 */}
-                <ins
-                    className='adsbygoogle'
-                    style={{ display: 'block' }}
-                    data-ad-client='ca-pub-3110655702437586'
-                    data-ad-slot='3518306004'
-                    data-ad-format='auto'
-                    data-full-width-responsive='true'
-                />
-                <Script id='adsense-banner-1' strategy='afterInteractive'>
-                    {`(adsbygoogle = window.adsbygoogle || []).push({});`}
-                </Script>
                 <Script
                     src='https://www.googletagmanager.com/gtag/js?id=G-6V9ZCS0XZP'
                     strategy='afterInteractive'
