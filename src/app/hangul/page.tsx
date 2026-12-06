@@ -93,7 +93,8 @@ export default function HangulPage() {
                 <GameHeader
                     timer={''}
                     onShowAccount={() => setShowAccount(true)}
-                    onShowInfo={() => setShowInfo(true)}
+                    onShowHelp={() => setShowHelp(true)}
+                    onShowFeedback={() => setShowFeedback(true)}
                     gameMode={'hangul'}
                     onGameModeChange={() => {
                         /* disabled in hangul mode */

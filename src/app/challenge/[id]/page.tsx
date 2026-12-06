@@ -162,11 +162,11 @@ export default function ChallengePlayPage() {
                     <GameHeader
                         timer={`${currentIndex + 1}/${totalIdols}`}
                         onShowAccount={() => setShowAccount(true)}
-                        onShowInfo={() => setShowInfo(true)}
+                        onShowHelp={() => setShowHelp(true)}
+                        onShowFeedback={() => setShowFeedback(true)}
                         gameMode={'unlimited'}
                         onGameModeChange={() => {}}
                         showModeToggle={false}
-                        currentStreak={totalCorrect}
                         onLogoClick={() => router.push('/')}
                         isChallenge={true}
                     />

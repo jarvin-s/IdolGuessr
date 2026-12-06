@@ -19,7 +19,7 @@ export default function HangulStartModal({
     }
 
     return (
-        <div className='fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4'>
+        <div className='fixed top-14 right-0 bottom-0 left-0 z-[300] flex items-center justify-center bg-black/40 p-4'>
             <div className='modal-fade-in relative w-full max-w-sm rounded-md bg-white dark:bg-zinc-900 p-10'>
                 <div className='mb-4 flex items-center justify-center'>
                     <HangulIcon />

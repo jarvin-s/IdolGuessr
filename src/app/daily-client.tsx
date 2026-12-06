@@ -458,14 +458,16 @@ export default function DailyClient({
                     <GameHeader
                         timer={timer}
                         onShowAccount={() => setShowAccount(true)}
-                        onShowInfo={() => setShowInfo(true)}
+                        onShowHelp={() => setShowHelp(true)}
+                        onShowFeedback={() => setShowFeedback(true)}
+                        onShowHistory={() => setShowHistory(true)}
                         gameMode={gameMode}
                         onGameModeChange={handleGameModeChange}
                         showModeToggle={false}
                         currentStreak={
                             gameMode === 'unlimited'
                                 ? unlimitedCurrentStreak
-                                : undefined
+                                : stats.currentStreak
                         }
                         onLogoClick={() => {
                             setShowIndexModal(true)

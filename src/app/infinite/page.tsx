@@ -178,7 +178,8 @@ export default function InfinitePage() {
                 <GameHeader
                     timer={timer}
                     onShowAccount={() => setShowAccount(true)}
-                    onShowInfo={() => setShowInfo(true)}
+                    onShowHelp={() => setShowHelp(true)}
+                    onShowFeedback={() => setShowFeedback(true)}
                     gameMode={'unlimited'}
                     onGameModeChange={() => {
                         /* disabled in infinite */

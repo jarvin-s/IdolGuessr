@@ -20,7 +20,8 @@ export default function DuelPageHeader() {
             <GameHeader
                 timer=''
                 onShowAccount={() => setShowAccount(true)}
-                onShowInfo={() => setShowInfo(true)}
+                onShowHelp={() => setShowHelp(true)}
+                onShowFeedback={() => setShowFeedback(true)}
                 gameMode='duels'
                 onGameModeChange={() => {}}
                 showModeToggle={false}

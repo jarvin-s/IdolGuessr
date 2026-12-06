@@ -16,7 +16,7 @@ export default function HelpModal({ isOpen, onClose, onBack }: HelpModalProps) {
     if (!isOpen) return null
 
     return (
-        <div className='bg-opacity-50 fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4'>
+        <div className='bg-opacity-50 fixed inset-0 z-[700] flex items-center justify-center bg-black/40 p-4'>
             <div className='modal-fade-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg bg-white dark:bg-zinc-900 p-6'>
                 <div className='mb-4 flex items-center justify-between'>
                     {onBack && (
