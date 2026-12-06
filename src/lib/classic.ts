@@ -53,6 +53,18 @@ export interface ClassicCandidate {
     base64Group: string
     imgBucket: string
     gen: number | null
+    gender: 'Male' | 'Female' | 'Genderless' | null
+}
+
+export function matchesClassicGroup(
+    idol: { groupCategory: string; gender?: string | null },
+    filter: ClassicGroup,
+) {
+    if (filter === 'both' || idol.groupCategory === filter) return true
+    if (idol.groupCategory !== 'mixed-group') return false
+    if (filter === 'girl-group') return idol.gender === 'Female'
+    if (filter === 'boy-group') return idol.gender === 'Male'
+    return false
 }
 
 export interface ClassicGame {
@@ -220,6 +232,10 @@ function fetchClassicPool() {
                     base64Group: typeof row.base64_group === 'string' ? row.base64_group : '',
                     imgBucket: typeof row.img_bucket === 'string' ? row.img_bucket : '',
                     gen: typeof row.gen === 'number' ? row.gen : null,
+                    gender:
+                        row.gender === 'Male' || row.gender === 'Female' || row.gender === 'Genderless'
+                            ? row.gender
+                            : null,
                 },
             ]
         })

@@ -205,7 +205,7 @@ const ATTRIBUTES: Array<{
     },
     {
         name: 'Gender',
-        text: 'A check when the idol has the same gender. Members of co-ed groups show Male or Female.',
+        text: 'A check when the idol has the same gender. Members of co-ed groups show Male or Female. A genderless group shows Genderless.',
         tiles: [
             { label: 'Gender', value: 'Female', tone: 'correct' },
             { label: 'Gender', value: 'Male', tone: 'wrong' },

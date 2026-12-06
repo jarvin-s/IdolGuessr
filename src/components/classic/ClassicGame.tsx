@@ -24,6 +24,7 @@ import {
     syncClassicPool,
     giveUpClassic,
     loadClassicDaily,
+    matchesClassicGroup,
     startClassicRound,
     submitClassic,
     type ClassicCandidate,
@@ -249,11 +250,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         const filter = game?.groupFilter ?? 'both'
         const gens = mode === 'infinite' ? filteredGens : null
         return pool.filter((idol) => {
-            const groupOk =
-                filter === 'both' ||
-                idol.groupCategory === filter ||
-                idol.groupCategory === 'mixed-group'
-            if (!groupOk) return false
+            if (!matchesClassicGroup(idol, filter)) return false
             if (!gens) return true
             return idol.gen != null && gens.includes(idol.gen)
         })

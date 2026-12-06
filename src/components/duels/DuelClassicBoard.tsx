@@ -6,6 +6,7 @@ import GuessGrid from '@/components/classic/GuessGrid'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
 import {
     getClassicPool,
+    matchesClassicGroup,
     parseClassicFeedbackList,
     type ClassicCandidate,
 } from '@/lib/classic'
@@ -64,11 +65,7 @@ export default function DuelClassicBoard({
     const suggestions = useMemo(() => {
         const gens = isActiveInfiniteGenFilter(config.gens) ? config.gens : null
         return pool.filter((idol) => {
-            const groupOk =
-                config.group === 'both' ||
-                idol.groupCategory === config.group ||
-                idol.groupCategory === 'mixed-group'
-            if (!groupOk) return false
+            if (!matchesClassicGroup(idol, config.group)) return false
             if (!gens) return true
             return idol.gen != null && gens.includes(idol.gen)
         })
