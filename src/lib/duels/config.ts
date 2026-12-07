@@ -15,7 +15,7 @@ export const DUEL_MIN_PLAYERS = 2
 export const DUEL_MAX_PLAYERS = 20
 export const DUEL_ROUND_SECOND_OPTIONS = [20, 30, 45, 60] as const
 export const DUEL_GUESS_OPTIONS = [4, 6] as const
-export const CLASSIC_GUESS_OPTIONS = [6, 8, 10] as const
+export const CLASSIC_GUESS_OPTIONS = [4, 6, 8, 10] as const
 
 export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     game_mode: 'visual',
@@ -44,7 +44,7 @@ export function guessOptionsFor(mode: DuelGameMode): readonly DuelMaxGuesses[] {
 }
 
 export function defaultMaxGuesses(mode: DuelGameMode): DuelMaxGuesses {
-    return mode === 'classic' ? 8 : 6
+    return mode === 'classic' ? 6 : 4
 }
 
 function clampMaxGuesses(mode: DuelGameMode, value: unknown): DuelMaxGuesses {

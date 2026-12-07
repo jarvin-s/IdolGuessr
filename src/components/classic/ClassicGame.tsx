@@ -34,6 +34,11 @@ import {
 } from '@/lib/classic'
 import { formatGenFilter, isActiveInfiniteGenFilter } from '@/utils/genFilter'
 import {
+    loadClassicInfiniteSettings,
+    saveClassicInfiniteSettings,
+    type ClassicInfiniteSettings,
+} from '@/utils/classicInfiniteSettings'
+import {
     getClassicGame,
     getProfile,
     getStreaks,
@@ -117,6 +122,8 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const busyRef = useRef(false)
     const holdResult = useRef(false)
     const revealTimer = useRef<number | null>(null)
+    const setupReady = useRef(false)
+    const [savedSetup, setSavedSetup] = useState<ClassicInfiniteSettings | null>(null)
 
     useEffect(() => {
         const sync = () => {
@@ -194,7 +201,6 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                     const idols = fresh ?? (await getClassicPool())
                     if (cancel) return
                     setPool(idols)
-                    if (!getClassicGame('infinite')?.status) setFilterOpen(true)
                 }
             } catch (err) {
                 if (!cancel) setError(friendly(err))
@@ -281,10 +287,13 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         setError('')
         try {
             setNewestId(idol.id)
+            const before = classicStreak(mode)?.current_streak ?? 0
             const result = await submitClassic(mode, idol.id)
-            if (result.solved) {
-                setEndedStreak(null)
-                if (mode === 'daily') setWinCount((count) => (count ?? 0) + 1)
+            const missedLimit = result.status === 'gave_up'
+            if (missedLimit) setEndedStreak(before)
+            if (result.solved || missedLimit) {
+                if (result.solved) setEndedStreak(null)
+                if (result.solved && mode === 'daily') setWinCount((count) => (count ?? 0) + 1)
                 if (!attributeReveal) {
                     holdResult.current = false
                     setRevealHold(false)
@@ -326,17 +335,24 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     }
 
     const next = () => {
+        const saved = loadClassicInfiniteSettings()
         setResultOpen(false)
+        if (saved.saved) {
+            void begin(saved)
+            return
+        }
         setFilterOpen(true)
     }
 
-    const begin = async (group: ClassicGroup, gens: number[]) => {
-        if (busyRef.current || game?.status === 'in_progress') return
+    const begin = useCallback(async (settings: ClassicInfiniteSettings) => {
+        if (busyRef.current || getClassicGame('infinite')?.status === 'in_progress') return
         busyRef.current = true
         setBusy(true)
         setError('')
+        const stored = saveClassicInfiniteSettings(settings)
+        setSavedSetup(stored)
         try {
-            const round = await startClassicRound(group, gens)
+            const round = await startClassicRound(stored.group, stored.gens, stored.maxGuesses)
             setPool(await getClassicPool(round.poolVersion || undefined))
             setNewestId(null)
             setEndedStreak(null)
@@ -345,11 +361,27 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             setResultOpen(false)
         } catch (err) {
             setError(friendly(err))
+            setFilterOpen(true)
         } finally {
             busyRef.current = false
             setBusy(false)
         }
-    }
+    }, [])
+
+    useEffect(() => {
+        if (mode !== 'infinite') return
+        const decide = () => {
+            if (loading || !playerReady() || setupReady.current) return
+            setupReady.current = true
+            const saved = loadClassicInfiniteSettings()
+            setSavedSetup(saved)
+            if (getClassicGame('infinite')?.status) return
+            if (saved.saved) void begin(saved)
+            else setFilterOpen(true)
+        }
+        decide()
+        return subscribePlayer(decide)
+    }, [mode, loading, begin])
 
     const groupLabel = filterLabel(game?.groupFilter ?? 'both')
     const genLabel = mode === 'infinite' && filteredGens ? formatGenFilter(filteredGens) : null
@@ -406,8 +438,22 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                                         {genLabel}
                                     </p>
                                 )}
+                                {game?.maxGuesses ? (
+                                    <p className='rounded-full bg-pink-600 px-3 py-0.5 text-sm font-bold text-white'>
+                                        {game.maxGuesses} guesses
+                                    </p>
+                                ) : null}
                             </div>
                         )}
+                        {mode === 'infinite' && game?.status === 'in_progress' && game.maxGuesses ? (
+                            <p className='mt-2 text-sm text-gray-500 dark:text-zinc-400'>
+                                {Math.max(0, game.maxGuesses - game.guesses.length)}{' '}
+                                {Math.max(0, game.maxGuesses - game.guesses.length) === 1
+                                    ? 'guess'
+                                    : 'guesses'}{' '}
+                                left
+                            </p>
+                        ) : null}
                         {mode === 'infinite' && (
                             <>
                                 <div className='mt-4 flex items-center justify-center gap-5'>
@@ -524,7 +570,15 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                     setResultOpen(false)
                     offerPlayMore()
                 }}
-                onNext={() => void next()}
+                onNext={mode === 'infinite' ? () => void next() : undefined}
+                onChangeSettings={
+                    mode === 'infinite'
+                        ? () => {
+                              setResultOpen(false)
+                              setFilterOpen(true)
+                          }
+                        : undefined
+                }
             />
             <AccountModal
                 isOpen={showAccount}
@@ -622,8 +676,10 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             {mode === 'infinite' && (
                 <ClassicFilterModal
                     open={filterOpen && game?.status !== 'in_progress'}
-                    value={game?.groupFilter ?? 'both'}
-                    gens={game?.genFilter ?? null}
+                    value={game?.groupFilter ?? savedSetup?.group ?? 'both'}
+                    gens={game?.genFilter ?? savedSetup?.gens ?? null}
+                    maxGuesses={game?.maxGuesses ?? savedSetup?.maxGuesses ?? null}
+                    saved={savedSetup?.saved ?? false}
                     busy={busy}
                     onClose={
                         game?.status
@@ -634,7 +690,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                               }
                             : undefined
                     }
-                    onStart={(group, gens) => void begin(group, gens)}
+                    onStart={(settings) => void begin(settings)}
                 />
             )}
         </div>
