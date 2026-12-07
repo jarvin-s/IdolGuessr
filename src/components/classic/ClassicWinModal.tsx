@@ -28,6 +28,7 @@ export default function ClassicWinModal({
     stats,
     onClose,
     onNext,
+    onChangeSettings,
 }: {
     open: boolean
     mode: ClassicMode
@@ -42,6 +43,7 @@ export default function ClassicWinModal({
     } | null
     onClose: () => void
     onNext?: () => void
+    onChangeSettings?: () => void
 }) {
     const [copied, setCopied] = useState(false)
     const [size, setSize] = useState({ width: 0, height: 0 })
@@ -225,6 +227,15 @@ export default function ClassicWinModal({
                                 NEXT IDOL
                             </button>
                         )}
+                        {onChangeSettings ? (
+                            <button
+                                type='button'
+                                onClick={onChangeSettings}
+                                className='mb-3 w-full cursor-pointer rounded-full bg-gray-100 px-6 py-3 font-semibold text-gray-800 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                            >
+                                Change settings
+                            </button>
+                        ) : null}
                         <button
                             type='button'
                             onClick={onClose}
