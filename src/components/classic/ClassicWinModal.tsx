@@ -207,7 +207,7 @@ export default function ClassicWinModal({
                             <button
                                 type='button'
                                 onClick={share}
-                                className='mb-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-pink-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-pink-700'
+                                className='mb-3 flex w-[200px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-purple-900 px-2 py-2 font-semibold text-white transition-colors hover:bg-green-500 hover:via-pink-500 hover:to-pink-900'
                             >
                                 {copied ? (
                                     <motion.svg
