@@ -27,6 +27,7 @@ import type {
     ClassicStatus,
 } from '@/lib/classic'
 import { activeGenFilter } from '@/utils/genFilter'
+import { classicMaxGuesses } from '@/utils/classicInfiniteSettings'
 import type { RankedStats } from '@/lib/ranked/types'
 
 export interface StreakRow {
@@ -72,6 +73,7 @@ interface ActiveGame {
     status?: ClassicStatus | null
     group_filter?: string | null
     gen_filter?: number[] | null
+    max_guesses?: number | null
     daily_id?: number | null
     answer?: ClassicAnswer | null
     hints_remaining: number | null
@@ -404,6 +406,7 @@ export function getClassicGame(difficulty: 'daily' | 'infinite'): ClassicGame | 
         status,
         groupFilter,
         genFilter: activeGenFilter(game.gen_filter),
+        maxGuesses: classicMaxGuesses(game.max_guesses),
         dailyId: classicId(game.daily_id),
         answer: game.answer?.name ? game.answer : null,
     }
@@ -416,6 +419,7 @@ export function applyClassicGame(
         status: ClassicStatus | null
         groupFilter?: ClassicGame['groupFilter']
         genFilter?: ClassicGame['genFilter']
+        maxGuesses?: ClassicGame['maxGuesses']
         dailyId?: number | null
         answer?: ClassicAnswer | null
     },
@@ -438,6 +442,7 @@ export function applyClassicGame(
         status: patch.status,
         group_filter: patch.groupFilter === undefined ? (current?.group_filter ?? null) : patch.groupFilter,
         gen_filter: patch.genFilter === undefined ? (current?.gen_filter ?? null) : patch.genFilter,
+        max_guesses: patch.maxGuesses === undefined ? (current?.max_guesses ?? null) : patch.maxGuesses,
         daily_id: patch.dailyId === undefined ? classicId(current?.daily_id) : patch.dailyId,
         answer: patch.answer === undefined ? (current?.answer ?? null) : patch.answer,
     }
