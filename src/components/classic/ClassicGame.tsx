@@ -618,7 +618,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         role='dialog'
                         aria-modal='true'
                         aria-labelledby='play-more-title'
-                        className='relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
+                        className='relative w-full max-w-sm rounded-md bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
                         initial={{ y: 16, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         transition={{ duration: 0.25, ease: 'easeOut' }}
@@ -654,7 +654,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         </p>
                         <Link
                             href='/classic/infinite'
-                            className='mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-pink-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-pink-700'
+                            className='mx-auto mt-6 flex w-[200px] items-center justify-center gap-2 rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-purple-900 px-2 py-2 font-semibold text-white transition-colors hover:bg-green-500 hover:via-pink-500 hover:to-pink-900'
                         >
                             <svg
                                 xmlns='http://www.w3.org/2000/svg'
