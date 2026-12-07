@@ -17,6 +17,7 @@ const OPTIONS: Array<{ id: ClassicGroup; label: string }> = [
 
 const GUESS_OPTIONS: Array<{ id: number | null; label: string }> = [
     { id: null, label: 'Unlimited' },
+    { id: 4, label: '4' },
     { id: 6, label: '6' },
     { id: 8, label: '8' },
     { id: 10, label: '10' },

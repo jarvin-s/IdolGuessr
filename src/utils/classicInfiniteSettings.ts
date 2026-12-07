@@ -2,7 +2,7 @@ import type { ClassicGroup } from '@/lib/classic'
 import { DEFAULT_INFINITE_GEN_FILTER, isValidInfiniteGenFilter } from '@/utils/genFilter'
 
 const KEY = 'classic-infinite-settings'
-const MAX_GUESSES = [6, 8, 10] as const
+const MAX_GUESSES = [4, 6, 8, 10] as const
 
 export type ClassicInfiniteSettings = {
     group: ClassicGroup
