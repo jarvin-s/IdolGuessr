@@ -1,0 +1,41 @@
+export default function ClassicIcon({ size = 24 }: { size?: number | string }) {
+    return (
+        <svg width={size} height={size} viewBox='0 0 24 24' aria-hidden>
+            <rect
+                x='3'
+                y='3'
+                width='7'
+                height='7'
+                rx='1.5'
+                fill='currentColor'
+            />
+            <rect
+                x='14'
+                y='3'
+                width='7'
+                height='7'
+                rx='1.5'
+                fill='currentColor'
+                opacity='0.45'
+            />
+            <rect
+                x='3'
+                y='14'
+                width='7'
+                height='7'
+                rx='1.5'
+                fill='currentColor'
+                opacity='0.7'
+            />
+            <rect
+                x='14'
+                y='14'
+                width='7'
+                height='7'
+                rx='1.5'
+                fill='currentColor'
+                opacity='0.3'
+            />
+        </svg>
+    )
+}

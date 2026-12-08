@@ -19,23 +19,7 @@ export default function DuelsPage() {
     return (
         <main className='mx-auto flex min-h-dvh w-full max-w-lg flex-col'>
             <DuelPageHeader />
-            <div className='mb-6 flex items-center justify-between gap-2 px-4'>
-                <Link href='/' className={navButton}>
-                    <svg
-                        className='h-4 w-4 text-gray-600 dark:text-zinc-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                    >
-                        <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M10 19l-7-7m0 0l7-7m-7 7h18'
-                        />
-                    </svg>
-                    Back to menu
-                </Link>
+            <div className='mb-6 flex items-center justify-end gap-2 px-4'>
                 <Link
                     href='/leaderboard?tab=duels'
                     className={navButton}

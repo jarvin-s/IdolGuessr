@@ -1,5 +1,7 @@
 'use client'
 
+import MaskIcon from '@/components/icons/MaskIcon'
+
 interface MultiplayerModeModalProps {
     open: boolean
     onClose: () => void
@@ -55,7 +57,7 @@ export default function MultiplayerModeModal({
                         onClick={onDuels}
                         className='flex w-[200px] cursor-pointer items-center justify-center gap-2 rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
                     >
-                        <DuelsIcon />
+                        <MaskIcon src='/icons/duel.svg' />
                         Duels
                     </button>
                     <button
@@ -63,32 +65,11 @@ export default function MultiplayerModeModal({
                         onClick={onParty}
                         className='flex w-[200px] cursor-pointer items-center justify-center gap-2 rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
                     >
-                        <PartyIcon />
+                        <MaskIcon src='/icons/people.svg' />
                         Party
                     </button>
                 </div>
             </div>
         </div>
-    )
-}
-
-function DuelsIcon() {
-    return <ModeIcon src='/icons/duel.svg' />
-}
-
-function PartyIcon() {
-    return <ModeIcon src='/icons/people.svg' />
-}
-
-function ModeIcon({ src }: { src: string }) {
-    return (
-        <span
-            aria-hidden
-            className='inline-block h-6 w-6 bg-current mask-contain mask-center mask-no-repeat'
-            style={{
-                maskImage: `url(${src})`,
-                WebkitMaskImage: `url(${src})`,
-            }}
-        />
     )
 }

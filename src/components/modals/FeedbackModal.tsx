@@ -177,7 +177,7 @@ export default function FeedbackModal({
     }
 
     return (
-        <div className='bg-opacity-50 fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4'>
+        <div className='bg-opacity-50 fixed inset-0 z-[700] flex items-center justify-center bg-black/40 p-4'>
             <div className='relative flex max-h-[90dvh] w-full max-w-md min-w-0 flex-col overflow-y-auto rounded-lg bg-white p-4 sm:p-6 dark:bg-zinc-900'>
                 <div className='mb-6 flex items-center justify-between'>
                     <button

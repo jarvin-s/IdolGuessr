@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import GameHeader from '@/components/game/GameHeader'
-import AccountModal from '@/components/modals/AccountModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import HelpModal from '@/components/modals/HelpModal'
 import InfoModal from '@/components/modals/InfoModal'
@@ -11,7 +10,6 @@ import InfoModal from '@/components/modals/InfoModal'
 export default function DuelPageHeader() {
     const router = useRouter()
     const [showInfo, setShowInfo] = useState(false)
-    const [showAccount, setShowAccount] = useState(false)
     const [showHelp, setShowHelp] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
 
@@ -19,8 +17,8 @@ export default function DuelPageHeader() {
         <>
             <GameHeader
                 timer=''
-                onShowAccount={() => setShowAccount(true)}
-                onShowInfo={() => setShowInfo(true)}
+                onShowHelp={() => setShowHelp(true)}
+                onShowFeedback={() => setShowFeedback(true)}
                 gameMode='duels'
                 onGameModeChange={() => {}}
                 showModeToggle={false}
@@ -41,10 +39,6 @@ export default function DuelPageHeader() {
                     setShowFeedback(false)
                     setShowInfo(true)
                 }}
-            />
-            <AccountModal
-                isOpen={showAccount}
-                onClose={() => setShowAccount(false)}
             />
             <InfoModal
                 isOpen={showInfo}

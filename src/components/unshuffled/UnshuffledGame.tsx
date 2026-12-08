@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import GameHeader from '@/components/game/GameHeader'
+import FeedbackModal from '@/components/modals/FeedbackModal'
 import PuzzleBoard from '@/components/unshuffled/PuzzleBoard'
 import PuzzlePiece from '@/components/unshuffled/PuzzlePiece'
 import UnshuffledGroupFilterModal from '@/components/unshuffled/UnshuffledGroupFilterModal'
@@ -86,6 +87,8 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     const [filterOpen, setFilterOpen] = useState(false)
     const [resultDismissed, setResultDismissed] = useState(false)
     const [modeOpen, setModeOpen] = useState(false)
+    const [showFeedback, setShowFeedback] = useState(false)
+    const [showRules, setShowRules] = useState(false)
     const saved = useRef(false)
     const startedAt = useRef<number | null>(null)
     const elapsedMsRef = useRef(0)
@@ -362,30 +365,18 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     )
 
     return (
-        <main className='mx-auto flex min-h-screen max-w-6xl flex-col px-4 py-8'>
-            <div className='relative z-[550] flex items-center justify-between gap-3'>
-            <Link
-                href='/'
-                className='inline-flex h-8 w-fit cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-200 px-3 transition-colors hover:bg-gray-300 dark:bg-zinc-800 dark:hover:bg-zinc-700'
-                aria-label='Back to the game'
-            >
-                <svg
-                    className='h-4 w-4 text-gray-600 dark:text-zinc-400'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                >
-                    <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M10 19l-7-7m0 0l7-7m-7 7h18'
-                    />
-                </svg>
-                <span className='text-sm text-gray-600 dark:text-zinc-400'>
-                    Back to the game
-                </span>
-            </Link>
+        <main className='mx-auto flex min-h-screen max-w-6xl flex-col px-4 pb-8'>
+            <GameHeader
+                className='relative z-[560] -mx-4 sm:mx-auto sm:w-full sm:max-w-md'
+                timer=''
+                onShowHelp={() => setShowRules(true)}
+                onShowFeedback={() => setShowFeedback(true)}
+                gameMode='daily'
+                onGameModeChange={() => {}}
+                showModeToggle={false}
+                onLogoClick={() => router.push('/', { scroll: false })}
+            />
+            <div className='mt-4 flex justify-end'>
                 <button
                     type='button'
                     onClick={() => setModeOpen(true)}
@@ -623,7 +614,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
             )}
 
             {won && !resultDismissed && song && (
-                <div className='fixed inset-0 z-[500] flex items-center justify-center bg-black/40 px-4'>
+                <div className='fixed inset-0 z-[640] flex items-center justify-center bg-black/40 px-4'>
                     <div
                         className='w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
                         role='dialog'
@@ -714,7 +705,66 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                     onConfirm={applyGroups}
                 />
             )}
+
+            <FeedbackModal
+                isOpen={showFeedback}
+                onClose={() => setShowFeedback(false)}
+                onBack={() => setShowFeedback(false)}
+            />
+            <UnshuffledRulesModal
+                open={showRules}
+                mode={mode}
+                onClose={() => setShowRules(false)}
+            />
         </main>
+    )
+}
+
+function UnshuffledRulesModal({
+    open,
+    mode,
+    onClose,
+}: {
+    open: boolean
+    mode: UnshuffledMode
+    onClose: () => void
+}) {
+    if (!open) return null
+
+    return (
+        <div className='fixed inset-0 z-[700] flex items-center justify-center bg-black/40 px-4'>
+            <div
+                className='w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900'
+                role='dialog'
+                aria-modal='true'
+                aria-labelledby='unshuffled-rules-title'
+            >
+                <h2 id='unshuffled-rules-title' className='text-2xl font-bold'>
+                    How to play
+                </h2>
+                <ul className='mt-4 space-y-2 text-left text-sm text-gray-600 dark:text-zinc-300'>
+                    <li>
+                        {mode === 'daily'
+                            ? "Today's song has been scrambled."
+                            : 'A song has been scrambled.'}
+                    </li>
+                    <li>Tap a piece to hear it, then drag it into the puzzle.</li>
+                    <li>A green square shows where the piece will land.</li>
+                    <li>The two corner pieces are already in place.</li>
+                    <li>
+                        Stuck? Tap Check to see which pieces are right (+10
+                        seconds penalty).
+                    </li>
+                </ul>
+                <button
+                    type='button'
+                    onClick={onClose}
+                    className='mt-6 w-full cursor-pointer rounded-full bg-pink-500 py-3 font-semibold text-white'
+                >
+                    Close
+                </button>
+            </div>
+        </div>
     )
 }
 

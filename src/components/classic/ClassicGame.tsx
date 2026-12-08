@@ -14,7 +14,6 @@ import ClassicWinModal from '@/components/classic/ClassicWinModal'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
 import GameHeader from '@/components/game/GameHeader'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
-import AccountModal from '@/components/modals/AccountModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import ClassicHelpModal from '@/components/classic/ClassicHelpModal'
 import InfoModal from '@/components/modals/InfoModal'
@@ -54,7 +53,8 @@ function friendly(error: unknown) {
     if (message.includes('already_guessed'))
         return 'You already guessed that idol'
     if (message.includes('no_idol')) return 'No idols match this filter yet'
-    if (message.includes('idol_outside_filter')) return 'That idol is outside this generation filter'
+    if (message.includes('idol_outside_filter'))
+        return 'That idol is outside this generation filter'
     if (message.includes('not_authenticated'))
         return 'Still signing you in. Try again.'
     if (message.includes('no_active_game'))
@@ -111,9 +111,9 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const [revealHold, setRevealHold] = useState(false)
     const [confirmGiveUp, setConfirmGiveUp] = useState(false)
     const [streak, setStreak] = useState<StreakRow | null>(null)
+    const [streakHold, setStreakHold] = useState<number | null>(null)
     const [endedStreak, setEndedStreak] = useState<number | null>(null)
     const [filterOpen, setFilterOpen] = useState(false)
-    const [showAccount, setShowAccount] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
     const [showHelp, setShowHelp] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
@@ -123,7 +123,8 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const holdResult = useRef(false)
     const revealTimer = useRef<number | null>(null)
     const setupReady = useRef(false)
-    const [savedSetup, setSavedSetup] = useState<ClassicInfiniteSettings | null>(null)
+    const [savedSetup, setSavedSetup] =
+        useState<ClassicInfiniteSettings | null>(null)
 
     useEffect(() => {
         const sync = () => {
@@ -269,6 +270,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         }
         if (!holdResult.current) return
         holdResult.current = false
+        setStreakHold(null)
         setRevealHold(false)
         setResultOpen(true)
     }, [])
@@ -291,9 +293,11 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             const result = await submitClassic(mode, idol.id)
             const missedLimit = result.status === 'gave_up'
             if (missedLimit) setEndedStreak(before)
+            if (result.solved && attributeReveal) setStreakHold(before)
             if (result.solved || missedLimit) {
                 if (result.solved) setEndedStreak(null)
-                if (result.solved && mode === 'daily') setWinCount((count) => (count ?? 0) + 1)
+                if (result.solved && mode === 'daily')
+                    setWinCount((count) => (count ?? 0) + 1)
                 if (!attributeReveal) {
                     holdResult.current = false
                     setRevealHold(false)
@@ -345,17 +349,26 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     }
 
     const begin = useCallback(async (settings: ClassicInfiniteSettings) => {
-        if (busyRef.current || getClassicGame('infinite')?.status === 'in_progress') return
+        if (
+            busyRef.current ||
+            getClassicGame('infinite')?.status === 'in_progress'
+        )
+            return
         busyRef.current = true
         setBusy(true)
         setError('')
         const stored = saveClassicInfiniteSettings(settings)
         setSavedSetup(stored)
         try {
-            const round = await startClassicRound(stored.group, stored.gens, stored.maxGuesses)
+            const round = await startClassicRound(
+                stored.group,
+                stored.gens,
+                stored.maxGuesses
+            )
             setPool(await getClassicPool(round.poolVersion || undefined))
             setNewestId(null)
             setEndedStreak(null)
+            setStreakHold(null)
             setConfirmGiveUp(false)
             setFilterOpen(false)
             setResultOpen(false)
@@ -384,25 +397,34 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     }, [mode, loading, begin])
 
     const groupLabel = filterLabel(game?.groupFilter ?? 'both')
-    const genLabel = mode === 'infinite' && filteredGens ? formatGenFilter(filteredGens) : null
+    const genLabel =
+        mode === 'infinite' && filteredGens
+            ? formatGenFilter(filteredGens)
+            : null
     const average = averageGuesses(streak)
     const showReveal = mode === 'infinite' && game?.status === 'in_progress'
     const showResult = finished && !resultOpen && !revealHold
     const resultStreak =
-        game?.status === 'gave_up'
-            ? (endedStreak ?? streak?.current_streak ?? 0)
-            : (streak?.current_streak ?? 0)
+        streakHold != null
+            ? streakHold
+            : game?.status === 'gave_up'
+              ? (endedStreak ?? streak?.current_streak ?? 0)
+              : (streak?.current_streak ?? 0)
 
     return (
         <div className='min-h-screen bg-white dark:bg-zinc-950'>
             <div className='mx-auto w-full sm:max-w-md'>
                 <GameHeader
                     timer={mode === 'daily' && countdown ? countdown : ''}
-                    onShowAccount={() => setShowAccount(true)}
-                    onShowInfo={() => setShowInfo(true)}
+                    onShowHelp={() => setShowHelp(true)}
+                    onShowFeedback={() => {
+                        setFeedbackFromInfo(false)
+                        setShowFeedback(true)
+                    }}
                     gameMode='classic'
                     onGameModeChange={() => {}}
                     showModeToggle={false}
+                    currentStreak={resultStreak}
                     onLogoClick={() => router.push('/')}
                 />
             </div>
@@ -438,48 +460,25 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                                         {genLabel}
                                     </p>
                                 )}
-                                {game?.maxGuesses ? (
-                                    <p className='rounded-full bg-pink-600 px-3 py-0.5 text-sm font-bold text-white'>
-                                        {game.maxGuesses} guesses
-                                    </p>
-                                ) : null}
                             </div>
                         )}
-                        {mode === 'infinite' && game?.status === 'in_progress' && game.maxGuesses ? (
+                        {mode === 'infinite' &&
+                        game?.status === 'in_progress' &&
+                        game.maxGuesses ? (
                             <p className='mt-2 text-sm text-gray-500 dark:text-zinc-400'>
-                                {Math.max(0, game.maxGuesses - game.guesses.length)}{' '}
-                                {Math.max(0, game.maxGuesses - game.guesses.length) === 1
+                                {Math.max(
+                                    0,
+                                    game.maxGuesses - game.guesses.length
+                                )}{' '}
+                                {Math.max(
+                                    0,
+                                    game.maxGuesses - game.guesses.length
+                                ) === 1
                                     ? 'guess'
                                     : 'guesses'}{' '}
                                 left
                             </p>
                         ) : null}
-                        {mode === 'infinite' && (
-                            <>
-                                <div className='mt-4 flex items-center justify-center gap-5'>
-                                    <span className='inline-flex items-center gap-1 text-xl font-bold text-[#e09200]'>
-                                        <FireIcon />
-                                        {streak?.current_streak ?? 0}
-                                    </span>
-                                    {/* <div className='flex items-center gap-2'>
-                                        <span className='rounded-full border border-pink-600 bg-pink-600/40 px-4 py-1 text-base text-pink-300 uppercase'>
-                                            Best{' '}
-                                        </span>
-                                        <span className='font-semibold text-black dark:text-white'>
-                                            {streak?.max_streak ?? 0}
-                                        </span>
-                                    </div>
-                                    <div className='flex items-center gap-2'>
-                                        <span className='rounded-full border border-pink-600 bg-pink-600/40 px-4 py-1 text-base text-pink-300 uppercase'>
-                                            Average{' '}
-                                        </span>
-                                        <span className='font-semibold text-black dark:text-white'>
-                                            {average ?? '-'}
-                                        </span>
-                                    </div> */}
-                                </div>
-                            </>
-                        )}
                     </div>
                     {loading ? (
                         <p className='mt-6 text-center text-sm text-gray-500 dark:text-zinc-400'>
@@ -580,10 +579,6 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         : undefined
                 }
             />
-            <AccountModal
-                isOpen={showAccount}
-                onClose={() => setShowAccount(false)}
-            />
             <InfoModal
                 isOpen={showInfo}
                 onClose={() => setShowInfo(false)}
@@ -678,7 +673,9 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                     open={filterOpen && game?.status !== 'in_progress'}
                     value={game?.groupFilter ?? savedSetup?.group ?? 'both'}
                     gens={game?.genFilter ?? savedSetup?.gens ?? null}
-                    maxGuesses={game?.maxGuesses ?? savedSetup?.maxGuesses ?? null}
+                    maxGuesses={
+                        game?.maxGuesses ?? savedSetup?.maxGuesses ?? null
+                    }
                     saved={savedSetup?.saved ?? false}
                     busy={busy}
                     onClose={
@@ -751,27 +748,6 @@ function GiveUpModal({
                 </div>
             </div>
         </div>
-    )
-}
-
-function FireIcon() {
-    return (
-        <svg
-            xmlns='http://www.w3.org/2000/svg'
-            width='36'
-            height='36'
-            viewBox='0 0 24 24'
-            aria-hidden
-        >
-            <path
-                fill='#e09200'
-                d='M12.832 21.801c3.126-.626 7.168-2.875 7.168-8.69c0-5.291-3.873-8.815-6.658-10.434c-.619-.36-1.342.113-1.342.828v1.828c0 1.442-.606 4.074-2.29 5.169c-.86.559-1.79-.278-1.894-1.298l-.086-.838c-.1-.974-1.092-1.565-1.87-.971C4.461 8.46 3 10.33 3 13.11C3 20.221 8.289 22 10.933 22q.232 0 .484-.015c.446-.056 0 .099 1.415-.185'
-            />
-            <path
-                fill='#faeb9f'
-                d='M8 18.444c0 2.62 2.111 3.43 3.417 3.542c.446-.056 0 .099 1.415-.185C13.871 21.434 15 20.492 15 18.444c0-1.297-.819-2.098-1.46-2.473c-.196-.115-.424.03-.441.256c-.056.718-.746 1.29-1.215.744c-.415-.482-.59-1.187-.59-1.638v-.59c0-.354-.357-.59-.663-.408C9.495 15.008 8 16.395 8 18.445'
-            />
-        </svg>
     )
 }
 

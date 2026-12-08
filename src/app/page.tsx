@@ -1,36 +1,25 @@
-import DailyClient from './daily-client'
-import { createClient } from '@supabase/supabase-js'
-import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
+'use client'
 
-export const revalidate = 300
+import { useRouter } from 'next/navigation'
+import IndexModal from '@/components/modals/IndexModal'
 
-type Row = Record<string, unknown>
+export default function HomePage() {
+    const router = useRouter()
+    const go = (href: string) => router.push(href, { scroll: false })
 
-async function loadCurrentDailyCached() {
-    const supabase = createClient(supabaseUrl(), supabaseAnonKey())
-    const { data, error } = await supabase.rpc('get_current_daily')
-    if (error || !Array.isArray(data) || !data.length) {
-        if (error) console.error('get_current_daily error:', error)
-        return null
-    }
-    const row = { ...(data[0] as Row) }
-    if (typeof row.name !== 'string' || row.name.length === 0) row.name = ''
-    delete row.alt_name
-    delete row.group_name
-    return row as {
-        id: number
-        name: string
-        group_type: string
-        play_date: string
-        img_bucket: string
-        end_at: string
-        server_now: string
-        chosen_by: string | null
-        chosen_by_url: string | null
-    }
-}
-
-export default async function Home() {
-    const initialDaily = await loadCurrentDailyCached()
-    return <DailyClient initialDaily={initialDaily} />
+    return (
+        <IndexModal
+            isOpen
+            onDaily={() => go('/visual')}
+            onInfinite={() => go('/visual/infinite')}
+            onHangul={() => go('/hangul')}
+            onChallenge={() => go('/challenge')}
+            onDuels={() => go('/duels')}
+            onParty={() => go('/party')}
+            onUnshuffled={() => go('/unshuffled/infinite')}
+            onUnshuffledDaily={() => go('/unshuffled')}
+            onClassic={() => go('/classic/infinite')}
+            onClassicDaily={() => go('/classic')}
+        />
+    )
 }

@@ -9,7 +9,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
             lastModified: new Date(),
         },
         {
-            url: `${baseUrl}/infinite`,
+            url: `${baseUrl}/visual`,
+            lastModified: new Date(),
+        },
+        {
+            url: `${baseUrl}/visual/infinite`,
             lastModified: new Date(),
         },
         {

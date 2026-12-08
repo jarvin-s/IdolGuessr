@@ -28,18 +28,14 @@ function ThemeIconMask({
     )
 }
 
-function ThemeOptionIcon({ id }: { id: ThemeChoice }) {
+export function ThemeOptionIcon({ id }: { id: ThemeChoice }) {
     if (id === 'light') {
         return <ThemeIconMask src='/icons/sun.svg' />
     }
     if (id === 'dark') {
         return <ThemeIconMask src='/icons/moon.svg' />
     }
-    return (
-        <span className='inline-flex items-center' aria-hidden>
-            <p>System</p>
-        </span>
-    )
+    return <ThemeIconMask src='/icons/system.svg' />
 }
 
 export default function ThemeToggle({
