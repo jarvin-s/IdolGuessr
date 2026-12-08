@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import GameHeader from '@/components/game/GameHeader'
-import AccountModal from '@/components/modals/AccountModal'
 import { useAuth } from '@/components/auth/AuthProvider'
 import DuelJoinModal from '@/components/duels/DuelJoinModal'
 import ModeExplain, { PARTY_EXPLAIN } from '@/components/duels/ModeExplain'
@@ -15,7 +14,6 @@ export default function PartyPage() {
     const router = useRouter()
     const { ready, isGuest } = useAuth()
     const [joinOpen, setJoinOpen] = useState(false)
-    const [showAccount, setShowAccount] = useState(false)
     const [hosting, setHosting] = useState(false)
     const [joining, setJoining] = useState(false)
     const [hostError, setHostError] = useState('')
@@ -52,7 +50,6 @@ export default function PartyPage() {
         <main className='mx-auto flex min-h-dvh w-full max-w-lg flex-col'>
             <GameHeader
                 timer=''
-                onShowAccount={() => setShowAccount(true)}
                 gameMode='duels'
                 onGameModeChange={() => {}}
                 showModeToggle={false}
@@ -88,10 +85,6 @@ export default function PartyPage() {
                     <ModeExplain items={PARTY_EXPLAIN} />
                 </div>
             </div>
-            <AccountModal
-                isOpen={showAccount}
-                onClose={() => setShowAccount(false)}
-            />
             <DuelJoinModal
                 open={joinOpen}
                 onClose={() => {

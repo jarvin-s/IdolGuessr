@@ -10,7 +10,6 @@ import type { ImageMode, InfiniteDifficulty } from '@/utils/difficulty'
 
 interface GameHeaderProps {
     timer: string
-    onShowAccount?: () => void
     onShowHelp?: () => void
     onShowFeedback?: () => void
     onShowHistory?: () => void
@@ -35,7 +34,6 @@ const meshGradient =
 
 export default function GameHeader({
     timer,
-    onShowAccount,
     onShowHelp,
     onShowFeedback,
     onShowHistory,
@@ -87,7 +85,6 @@ export default function GameHeader({
                     timer={showTimer ? timer : undefined}
                     tools={modeToggle}
                     onLogoClick={onLogoClick}
-                    onShowAccount={onShowAccount}
                     onShowHelp={onShowHelp}
                     onShowFeedback={onShowFeedback}
                     onShowHistory={onShowHistory}

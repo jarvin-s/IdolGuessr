@@ -22,7 +22,6 @@ interface NavbarProps {
     timer?: string
     tools?: ReactNode
     onLogoClick?: () => void
-    onShowAccount?: () => void
     onShowHelp?: () => void
     onShowFeedback?: () => void
     onShowHistory?: () => void
@@ -36,7 +35,6 @@ export default function Navbar({
     timer,
     tools,
     onLogoClick,
-    onShowAccount,
     onShowHelp,
     onShowFeedback,
     onShowHistory,
@@ -66,8 +64,9 @@ export default function Navbar({
     }
 
     const openAccount = () => {
-        if (onShowAccount) menu.closeMenu(onShowAccount)
-        else menu.closeMenu(() => router.push('/profile', { scroll: false }))
+        menu.closeMenu(() =>
+            router.push(isGuest ? '/sign-in' : '/profile', { scroll: false })
+        )
     }
 
     return (

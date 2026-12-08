@@ -11,7 +11,6 @@ import StatsModal from '@/components/modals/StatsModal'
 import HelpModal from '@/components/modals/HelpModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import InfoModal from '@/components/modals/InfoModal'
-import AccountModal from '@/components/modals/AccountModal'
 import WinModal from '@/components/modals/WinModal'
 import HangulStartModal from '@/components/modals/HangulStartModal'
 import HangulFilterModal from '@/components/filters/HangulFilterModal'
@@ -27,7 +26,6 @@ export default function HangulPage() {
     const [startOpen, setStartOpen] = useState(false)
     const [showFilterModal, setShowFilterModal] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
-    const [showAccount, setShowAccount] = useState(false)
     const {
         isLoading,
         hangulImage,
@@ -92,7 +90,6 @@ export default function HangulPage() {
             <div className='mx-auto flex h-full w-full max-w-none flex-col sm:max-h-[900px] sm:max-w-md sm:rounded-[15px] sm:border-1 sm:border-gray-200 sm:dark:border-zinc-700 sm:shadow-lg'>
                 <GameHeader
                     timer={''}
-                    onShowAccount={() => setShowAccount(true)}
                     onShowHelp={() => setShowHelp(true)}
                     onShowFeedback={() => setShowFeedback(true)}
                     onShowStats={() => setShowStats(true)}
@@ -184,11 +181,6 @@ export default function HangulPage() {
                     setShowFeedback(false)
                     setShowInfo(true)
                 }}
-            />
-
-            <AccountModal
-                isOpen={showAccount}
-                onClose={() => setShowAccount(false)}
             />
 
             <InfoModal

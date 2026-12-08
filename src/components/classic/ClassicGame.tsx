@@ -15,7 +15,6 @@ import IdolSearchInput from '@/components/classic/IdolSearchInput'
 import GameHeader from '@/components/game/GameHeader'
 import FireIcon from '@/components/icons/FireIcon'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
-import AccountModal from '@/components/modals/AccountModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import ClassicHelpModal from '@/components/classic/ClassicHelpModal'
 import InfoModal from '@/components/modals/InfoModal'
@@ -114,7 +113,6 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const [streak, setStreak] = useState<StreakRow | null>(null)
     const [endedStreak, setEndedStreak] = useState<number | null>(null)
     const [filterOpen, setFilterOpen] = useState(false)
-    const [showAccount, setShowAccount] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
     const [showHelp, setShowHelp] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
@@ -399,7 +397,6 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             <div className='mx-auto w-full sm:max-w-md'>
                 <GameHeader
                     timer={mode === 'daily' && countdown ? countdown : ''}
-                    onShowAccount={() => setShowAccount(true)}
                     onShowHelp={() => setShowHelp(true)}
                     onShowFeedback={() => {
                         setFeedbackFromInfo(false)
@@ -585,10 +582,6 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                           }
                         : undefined
                 }
-            />
-            <AccountModal
-                isOpen={showAccount}
-                onClose={() => setShowAccount(false)}
             />
             <InfoModal
                 isOpen={showInfo}

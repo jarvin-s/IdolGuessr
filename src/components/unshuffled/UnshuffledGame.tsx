@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import GameHeader from '@/components/game/GameHeader'
-import AccountModal from '@/components/modals/AccountModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import PuzzleBoard from '@/components/unshuffled/PuzzleBoard'
 import PuzzlePiece from '@/components/unshuffled/PuzzlePiece'
@@ -88,7 +87,6 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     const [filterOpen, setFilterOpen] = useState(false)
     const [resultDismissed, setResultDismissed] = useState(false)
     const [modeOpen, setModeOpen] = useState(false)
-    const [showAccount, setShowAccount] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
     const [showRules, setShowRules] = useState(false)
     const saved = useRef(false)
@@ -371,7 +369,6 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
             <GameHeader
                 className='relative z-[560] -mx-4 sm:mx-auto sm:w-full sm:max-w-md'
                 timer=''
-                onShowAccount={() => setShowAccount(true)}
                 onShowHelp={() => setShowRules(true)}
                 onShowFeedback={() => setShowFeedback(true)}
                 gameMode='daily'
@@ -709,10 +706,6 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                 />
             )}
 
-            <AccountModal
-                isOpen={showAccount}
-                onClose={() => setShowAccount(false)}
-            />
             <FeedbackModal
                 isOpen={showFeedback}
                 onClose={() => setShowFeedback(false)}

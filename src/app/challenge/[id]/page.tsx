@@ -9,7 +9,6 @@ import GuessInput from '@/components/game/GuessInput'
 import OnScreenKeyboard from '@/components/input/OnScreenKeyboard'
 import IdolTextInput from '@/components/input/IdolTextInput'
 import InfoModal from '@/components/modals/InfoModal'
-import AccountModal from '@/components/modals/AccountModal'
 import HelpModal from '@/components/modals/HelpModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import { useInputMode } from '@/utils/inputMode'
@@ -60,7 +59,6 @@ export default function ChallengePlayPage() {
 
     const [showIntro, setShowIntro] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
-    const [showAccount, setShowAccount] = useState(false)
     const [showHelp, setShowHelp] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
     const [inputMode, , inputModeReady] = useInputMode()
@@ -161,7 +159,6 @@ export default function ChallengePlayPage() {
                 <div className='mx-auto flex h-full w-full max-w-none flex-col sm:max-h-[900px] sm:max-w-md sm:rounded-[15px] sm:border-1 sm:border-gray-200 sm:dark:border-zinc-700 sm:shadow-lg'>
                     <GameHeader
                         timer={`${currentIndex + 1}/${totalIdols}`}
-                        onShowAccount={() => setShowAccount(true)}
                         onShowHelp={() => setShowHelp(true)}
                         onShowFeedback={() => setShowFeedback(true)}
                         gameMode={'unlimited'}
@@ -243,11 +240,6 @@ export default function ChallengePlayPage() {
                     </div>
                 </div>
             )}
-
-            <AccountModal
-                isOpen={showAccount}
-                onClose={() => setShowAccount(false)}
-            />
 
             <InfoModal
                 isOpen={showInfo}
