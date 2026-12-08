@@ -127,7 +127,7 @@ export default function HistoryModal({
     const days = getDaysInMonth(currentMonth)
 
     return (
-        <div className='bg-opacity-50 fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4'>
+        <div className='bg-opacity-50 fixed inset-0 z-[700] flex items-center justify-center bg-black/40 p-4'>
             <div className='modal-fade-in relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg bg-white dark:bg-zinc-900 p-6'>
                 <button
                     onClick={onClose}

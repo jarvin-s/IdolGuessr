@@ -1,10 +1,13 @@
 import Image from 'next/image'
 import { useState, useEffect } from 'react'
+import ClassicIcon from '@/components/icons/ClassicIcon'
+import HangulIcon from '@/components/icons/HangulIcon'
+import MaskIcon from '@/components/icons/MaskIcon'
+import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
 import ClassicModeModal from '@/components/classic/ClassicModeModal'
 import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
 import VisualModeModal from '@/components/modals/VisualModeModal'
 import UnshuffledModeModal from '@/components/unshuffled/UnshuffledModeModal'
-import SiteFooter from '@/components/layout/SiteFooter'
 import { getDailyCount } from '@/lib/supabase'
 
 interface IndexModalProps {
@@ -123,7 +126,7 @@ export default function IndexModal({
                             onClick={() => setClassicOpen(true)}
                             className='flex w-22.5 cursor-pointer flex-col items-center justify-center border-2 border-pink-500 bg-[#f3f3f3] p-3 hover:bg-[#dbdbdb] dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         >
-                            <ClassicIcon />
+                            <ClassicIcon size={36} />
                             Classic
                         </button>
                     </div>
@@ -132,7 +135,7 @@ export default function IndexModal({
                             onClick={() => setVisualOpen(true)}
                             className='flex w-22.5 cursor-pointer flex-col items-center justify-center border bg-[#f3f3f3] p-3 hover:bg-[#dbdbdb] dark:border-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         >
-                            <VisualIcon />
+                            <MaskIcon src='/icons/image.svg' size={36} />
                             Visual
                         </button>
                     </div>
@@ -141,7 +144,7 @@ export default function IndexModal({
                             onClick={handleUnshuffled}
                             className='flex w-22.5 cursor-pointer flex-col items-center justify-center border bg-[#f3f3f3] p-3 hover:bg-[#dbdbdb] dark:border-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         >
-                            <UnshuffledIcon />
+                            <UnshuffledIcon size={36} />
                             Unshuffled
                         </button>
                     </div>
@@ -150,7 +153,7 @@ export default function IndexModal({
                             onClick={handleHangul}
                             className='flex w-22.5 cursor-pointer flex-col items-center justify-center border bg-[#f3f3f3] p-3 hover:bg-[#dbdbdb] dark:border-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         >
-                            <HangulIcon />
+                            <HangulIcon size={36} />
                             Hangul
                         </button>
                     </div>
@@ -162,7 +165,7 @@ export default function IndexModal({
                             onClick={() => setMultiplayerOpen(true)}
                             className='flex w-22.5 cursor-pointer flex-col items-center justify-center border border-amber-500 bg-[#f3f3f3] p-3 hover:bg-[#dbdbdb] dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         >
-                            <MultiplayerIcon />
+                            <MaskIcon src='/icons/people.svg' size={36} />
                             Multiplayer
                         </button>
                     </div>
@@ -172,8 +175,6 @@ export default function IndexModal({
                     {todayLabel ?? '\u00A0'}
                 </h1>
                 <p className='text-lg'>Daily #{dailyCount ?? ''}</p>
-
-                <SiteFooter className='mt-10' />
             </div>
             <VisualModeModal
                 open={visualOpen}
@@ -201,80 +202,5 @@ export default function IndexModal({
                 onParty={() => onParty?.()}
             />
         </div>
-    )
-}
-
-function VisualIcon() {
-    return (
-        <span
-            aria-hidden
-            className='inline-block h-9 w-9 bg-current mask-contain mask-center mask-no-repeat'
-            style={{
-                maskImage: 'url(/icons/image.svg)',
-                WebkitMaskImage: 'url(/icons/image.svg)',
-            }}
-        />
-    )
-}
-
-function HangulIcon() {
-    return (
-        <svg
-            xmlns='http://www.w3.org/2000/svg'
-            width='36'
-            height='36'
-            viewBox='0 0 24 24'
-        >
-            <path
-                fill='currentColor'
-                d='M8 4v2H4v2h2.39C5.55 8.74 5 9.8 5 11c0 2.2 1.8 4 4 4s4-1.8 4-4c0-1.2-.55-2.26-1.39-3H14V6h-4V4m5 0v12h2v-5h3V9h-3V4M9 9c1.12 0 2 .88 2 2s-.88 2-2 2s-2-.88-2-2s.88-2 2-2m-2 7v4h10v-2H9v-2Z'
-            />
-        </svg>
-    )
-}
-
-function UnshuffledIcon() {
-    return (
-        <svg
-            xmlns='http://www.w3.org/2000/svg'
-            width='36'
-            height='36'
-            viewBox='0 0 24 24'
-        >
-            <path
-                fill='currentColor'
-                d='M14 20v-2h2.6l-3.175-3.175L14.85 13.4L18 16.55V14h2v6zm-8.6 0L4 18.6L16.6 6H14V4h6v6h-2V7.4zm3.775-9.425L4 5.4L5.4 4l5.175 5.175z'
-            />
-        </svg>
-    )
-}
-
-function ClassicIcon() {
-    return (
-        <svg
-            xmlns='http://www.w3.org/2000/svg'
-            width='36'
-            height='36'
-            viewBox='0 0 24 24'
-            fill='currentColor'
-        >
-            <rect x='3' y='3' width='7' height='7' rx='1.5' />
-            <rect x='14' y='3' width='7' height='7' rx='1.5' opacity='0.45' />
-            <rect x='3' y='14' width='7' height='7' rx='1.5' opacity='0.7' />
-            <rect x='14' y='14' width='7' height='7' rx='1.5' opacity='0.3' />
-        </svg>
-    )
-}
-
-function MultiplayerIcon() {
-    return (
-        <span
-            aria-hidden
-            className='inline-block h-9 w-9 bg-current mask-contain mask-center mask-no-repeat'
-            style={{
-                maskImage: 'url(/icons/people.svg)',
-                WebkitMaskImage: 'url(/icons/people.svg)',
-            }}
-        />
     )
 }

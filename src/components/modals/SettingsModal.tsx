@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import localFont from 'next/font/local'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
-import ThemeToggle from '@/components/theme/ThemeToggle'
 import { useInputMode } from '@/utils/inputMode'
 
 function SettingInfo({ label, children }: { label: string; children: string }) {
@@ -128,7 +127,7 @@ export default function SettingsModal({
     if (!isOpen) return null
 
     return (
-        <div className='bg-opacity-50 fixed inset-0 z-[300] flex items-center justify-center bg-black/40 p-4'>
+        <div className='bg-opacity-50 fixed inset-0 z-[700] flex items-center justify-center bg-black/40 p-4'>
             <div className='modal-fade-in relative w-full max-w-md rounded-lg bg-white p-6 dark:bg-zinc-900'>
                 <button
                     onClick={onClose}
@@ -161,12 +160,6 @@ export default function SettingsModal({
 
                 <div className='mt-6 border-t border-gray-200 pt-4 dark:border-zinc-700'>
                     <div className='flex items-center justify-between gap-4'>
-                        <p className='text-sm font-semibold text-black md:text-lg dark:text-zinc-100'>
-                            Appearance
-                        </p>
-                        <ThemeToggle className='shrink-0' />
-                    </div>
-                    <div className='mt-4 flex items-center justify-between gap-4'>
                         <div className='flex min-w-0 items-center gap-2'>
                             <p className='text-sm font-semibold text-black md:text-lg dark:text-zinc-100'>
                                 Colorblind mode
