@@ -177,7 +177,6 @@ export default function InfinitePage() {
                     timer={timer}
                     onShowHelp={() => setShowHelp(true)}
                     onShowFeedback={() => setShowFeedback(true)}
-                    onShowStats={() => setShowStats(true)}
                     gameMode={'unlimited'}
                     onGameModeChange={() => {
                         /* disabled in infinite */

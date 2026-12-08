@@ -92,7 +92,6 @@ export default function HangulPage() {
                     timer={''}
                     onShowHelp={() => setShowHelp(true)}
                     onShowFeedback={() => setShowFeedback(true)}
-                    onShowStats={() => setShowStats(true)}
                     gameMode={'hangul'}
                     onGameModeChange={() => {
                         /* disabled in hangul mode */

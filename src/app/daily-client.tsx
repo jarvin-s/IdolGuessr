@@ -458,7 +458,6 @@ export default function DailyClient({
                         onShowHelp={() => setShowHelp(true)}
                         onShowFeedback={() => setShowFeedback(true)}
                         onShowHistory={() => setShowHistory(true)}
-                        onShowStats={() => setShowStats(true)}
                         gameMode={gameMode}
                         onGameModeChange={handleGameModeChange}
                         showModeToggle={false}

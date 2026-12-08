@@ -84,7 +84,6 @@ export default function MenuPanel({
     onShowHelp,
     onShowFeedback,
     onShowHistory,
-    onShowStats,
     onOpenSettings,
     onOpenFeedback,
 }: {
@@ -102,7 +101,6 @@ export default function MenuPanel({
     onShowHelp?: () => void
     onShowFeedback?: () => void
     onShowHistory?: () => void
-    onShowStats?: () => void
     onOpenSettings: () => void
     onOpenFeedback: () => void
 }) {
@@ -111,11 +109,6 @@ export default function MenuPanel({
     const more: MenuItem[] = [
         { label: 'Leaderboard', href: '/leaderboard' },
         { label: 'Profile', href: '/profile' },
-        {
-            label: 'Stats',
-            onSelect: () =>
-                onShowStats ? closeMenu(onShowStats) : onGo('/profile'),
-        },
     ]
     if (onShowHistory && gameMode === 'daily') {
         more.push({
