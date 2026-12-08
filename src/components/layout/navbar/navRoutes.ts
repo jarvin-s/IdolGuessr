@@ -29,8 +29,8 @@ export function gameFromPath(pathname: string): GameId | null {
         return 'multiplayer'
     }
     if (
-        pathname === '/' ||
-        pathname.startsWith('/infinite') ||
+        pathname === '/infinite' ||
+        pathname.startsWith('/visual') ||
         pathname.startsWith('/challenge')
     ) {
         return 'visual'

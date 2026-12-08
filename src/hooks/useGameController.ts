@@ -528,7 +528,7 @@ export function useGameController(
             const difficultyChanged =
                 mode === 'unlimited' && nextDifficulty !== difficulty
             const shouldLoadAnyway =
-                pathname === '/infinite' && mode === 'unlimited' && !dailyImage
+                pathname === '/visual/infinite' && mode === 'unlimited' && !dailyImage
             if (mode === gameMode && !shouldLoadAnyway && !difficultyChanged)
                 return
             if (isSwitchingModeRef.current) return
@@ -991,7 +991,7 @@ export function useGameController(
         (key: string, guessOverride?: string) => {
             if (suspendInputRef.current || poolExhaustedRef.current) return
             if (gameMode === 'daily' && todayCompleted) return
-            if ((gameMode === 'unlimited' || pathname === '/infinite') && !dailyImage) return
+            if ((gameMode === 'unlimited' || pathname === '/visual/infinite') && !dailyImage) return
 
             if (key === 'ENTER') {
                 const activeGuess = guessOverride ?? currentGuess
@@ -1262,7 +1262,7 @@ export function useGameController(
             setGroupFilter('both')
         }
 
-        if (pathname === '/infinite') {
+        if (pathname === '/visual/infinite') {
             loadGenFilter()
             const savedDifficulty = loadSavedDifficulty()
             const savedImageMode = loadSavedImageMode()
@@ -1288,7 +1288,7 @@ export function useGameController(
 
     useEffect(() => {
         // Don't auto-load on infinite page - let the page handle it via handleGameModeChange
-        if (pathname === '/infinite') return
+        if (pathname === '/visual/infinite') return
 
         if (!hasLoadedInitialRef.current && gameMode === 'daily') return
         hasLoadedInitialRef.current = true

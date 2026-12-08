@@ -21,8 +21,6 @@ import {
 } from '@/lib/supabase'
 import { useGameController } from '@/hooks/useGameController'
 import { savePlayerSettings } from '@/lib/player'
-import IndexModal from '@/components/modals/IndexModal'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import idolNames from '@/data/idolNames.json'
 import IdolTextInput from '@/components/input/IdolTextInput'
@@ -67,8 +65,6 @@ export default function DailyClient({
 }: {
     initialDaily: CurrentDaily | null
 }) {
-    const router = useRouter()
-    const [showIndexModal, setShowIndexModal] = useState(true)
     const [showInfo, setShowInfo] = useState(false)
     const [showHistory, setShowHistory] = useState(false)
     const [historyDate, setHistoryDate] = useState<string | null>(null)
@@ -466,9 +462,6 @@ export default function DailyClient({
                                 ? unlimitedCurrentStreak
                                 : stats.currentStreak
                         }
-                        onLogoClick={() => {
-                            setShowIndexModal(true)
-                        }}
                     />
                 )}
 
@@ -692,38 +685,6 @@ export default function DailyClient({
                 onBack={() => {
                     setShowHistory(false)
                     setShowInfo(true)
-                }}
-            />
-
-            <IndexModal
-                isOpen={showIndexModal}
-                onDaily={() => setShowIndexModal(false)}
-                onInfinite={() => {
-                    router.push('/infinite', { scroll: false })
-                }}
-                onHangul={() => {
-                    router.push('/hangul', { scroll: false })
-                }}
-                onChallenge={() => {
-                    router.push('/challenge', { scroll: false })
-                }}
-                onDuels={() => {
-                    router.push('/duels', { scroll: false })
-                }}
-                onParty={() => {
-                    router.push('/party', { scroll: false })
-                }}
-                onUnshuffled={() => {
-                    router.push('/unshuffled/infinite', { scroll: false })
-                }}
-                onUnshuffledDaily={() => {
-                    router.push('/unshuffled', { scroll: false })
-                }}
-                onClassic={() => {
-                    router.push('/classic/infinite', { scroll: false })
-                }}
-                onClassicDaily={() => {
-                    router.push('/classic', { scroll: false })
                 }}
             />
 

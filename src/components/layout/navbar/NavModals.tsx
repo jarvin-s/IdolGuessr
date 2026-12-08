@@ -52,8 +52,8 @@ export default function NavModals({
                     <VisualModeModal
                         open={picker === 'visual'}
                         onClose={() => setPicker(null)}
-                        onDaily={() => onGo('/')}
-                        onInfinite={() => onGo('/infinite')}
+                        onDaily={() => onGo('/visual')}
+                        onInfinite={() => onGo('/visual/infinite')}
                         onChallenge={() => onGo('/challenge')}
                     />
                     <UnshuffledModeModal
