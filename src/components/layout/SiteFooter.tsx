@@ -7,11 +7,7 @@ const links = [
     { href: '/faq', label: 'FAQ' },
 ] as const
 
-export default function SiteFooter({
-    className = '',
-}: {
-    className?: string
-}) {
+export default function SiteFooter({ className = '' }: { className?: string }) {
     return (
         <footer
             className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-500 dark:text-zinc-500 ${className}`}

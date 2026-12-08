@@ -1,5 +1,6 @@
 import type { ClassicMode } from '@/lib/classic'
 import type { UnshuffledMode } from '@/lib/unshuffled'
+import type { ThemeChoice } from '@/components/theme/theme'
 
 export type NavGameMode = 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels'
 
@@ -16,6 +17,18 @@ export const legalLinks = [
     { href: 'mailto:idolguessr@gmail.com', label: 'Contact' },
     { href: '/faq', label: 'FAQ' },
 ] as const
+
+export const themeChoices = [
+    { id: 'light', label: 'Light' },
+    { id: 'dark', label: 'Dark' },
+    { id: 'system', label: 'System' },
+] as const satisfies readonly { id: ThemeChoice; label: string }[]
+
+export function nextTheme(current: ThemeChoice): ThemeChoice {
+    const index = themeChoices.findIndex((choice) => choice.id === current)
+    const next = themeChoices[(index + 1) % themeChoices.length]
+    return next.id
+}
 
 export function gameFromPath(pathname: string): GameId | null {
     if (pathname.startsWith('/classic')) return 'classic'
