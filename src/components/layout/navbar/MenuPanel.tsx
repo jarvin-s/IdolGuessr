@@ -21,7 +21,6 @@ type ModeConfig = {
     badgeTone?: 'pink' | 'amber'
     featured?: boolean
     icon: ReactNode
-    className?: string
     href?: string
 }
 
@@ -33,7 +32,6 @@ const modes: ModeConfig[] = [
         badge: 'Most played',
         featured: true,
         icon: <ClassicIcon />,
-        className: 'min-[768px]:row-span-2',
     },
     {
         id: 'visual',
@@ -109,8 +107,6 @@ export default function MenuPanel({
     onOpenFeedback: () => void
 }) {
     const reduced = useReducedMotion() === true
-    const primary = modes.slice(0, 3)
-    const secondary = modes.slice(3)
 
     const more: MenuItem[] = [
         { label: 'Leaderboard', href: '/leaderboard' },
@@ -178,8 +174,8 @@ export default function MenuPanel({
                     >
                         <motion.div variants={menuPartVariants(reduced)}>
                             <div className='box-border flex w-full flex-col px-4 pt-4 pb-5'>
-                                <div className='grid grid-cols-1 gap-[10px] min-[768px]:grid-cols-[1.5fr_1fr] min-[768px]:gap-3'>
-                                    {primary.map((mode) => (
+                                <div className='grid grid-cols-1 gap-[10px]'>
+                                    {modes.map((mode) => (
                                         <ModeTile
                                             key={mode.id}
                                             title={mode.title}
@@ -189,23 +185,6 @@ export default function MenuPanel({
                                             featured={mode.featured}
                                             active={active === mode.id}
                                             icon={mode.icon}
-                                            className={mode.className}
-                                            onClick={() => openMode(mode)}
-                                        />
-                                    ))}
-                                </div>
-                                <div className='mt-[10px] grid gap-[10px] min-[768px]:grid-cols-[1.5fr_1fr]'>
-                                    {secondary.map((mode) => (
-                                        <ModeTile
-                                            key={mode.id}
-                                            title={mode.title}
-                                            subtitle={mode.subtitle}
-                                            badge={mode.badge}
-                                            badgeTone={mode.badgeTone}
-                                            featured={mode.featured}
-                                            active={active === mode.id}
-                                            icon={mode.icon}
-                                            className={mode.className}
                                             onClick={() => openMode(mode)}
                                         />
                                     ))}

@@ -18,7 +18,6 @@ export default function ModeTile({
     active = false,
     icon,
     onClick,
-    className = '',
 }: {
     title: string
     subtitle: string
@@ -28,7 +27,6 @@ export default function ModeTile({
     active?: boolean
     icon: ReactNode
     onClick: () => void
-    className?: string
 }) {
     const surface = active
         ? `${surfaceClass} border-2 border-pink-600 dark:border-pink-600`
@@ -38,11 +36,7 @@ export default function ModeTile({
         <NavButton
             onClick={onClick}
             aria-current={active ? 'page' : undefined}
-            className={`${tileClass} ${surface} ${
-                featured
-                    ? 'min-[768px]:min-h-[168px] min-[768px]:flex-col min-[768px]:items-start min-[768px]:justify-between'
-                    : ''
-            } ${className}`}
+            className={`${tileClass} ${surface}`}
         >
             <span className='grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-white text-black transition-[transform,scale,rotate] duration-[180ms] group-hover:scale-[1.04] group-hover:-rotate-[4deg] dark:bg-zinc-900 dark:text-zinc-100'>
                 {icon}
