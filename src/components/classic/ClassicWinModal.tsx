@@ -28,6 +28,7 @@ export default function ClassicWinModal({
     stats,
     onClose,
     onNext,
+    onChangeSettings,
 }: {
     open: boolean
     mode: ClassicMode
@@ -42,6 +43,7 @@ export default function ClassicWinModal({
     } | null
     onClose: () => void
     onNext?: () => void
+    onChangeSettings?: () => void
 }) {
     const [copied, setCopied] = useState(false)
     const [size, setSize] = useState({ width: 0, height: 0 })
@@ -51,7 +53,8 @@ export default function ClassicWinModal({
     useEffect(() => {
         if (!open) return
         document.body.style.overflow = 'hidden'
-        const update = () => setSize({ width: window.innerWidth, height: window.innerHeight })
+        const update = () =>
+            setSize({ width: window.innerWidth, height: window.innerHeight })
         update()
         window.addEventListener('resize', update)
         return () => {
@@ -93,7 +96,7 @@ export default function ClassicWinModal({
             )}
             <div className='hide-scrollbar fixed inset-0 z-[500] flex items-start justify-center overflow-y-auto bg-black/50'>
                 <motion.div
-                    className='relative w-full max-w-md bg-white shadow-xl sm:my-8 sm:rounded-2xl dark:bg-zinc-900'
+                    className='relative w-full max-w-md rounded-md bg-white sm:my-8 dark:bg-zinc-900'
                     role='dialog'
                     aria-modal='true'
                     aria-labelledby='classic-result-title'
@@ -107,8 +110,18 @@ export default function ClassicWinModal({
                         className='absolute top-4 right-4 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         aria-label='Close'
                     >
-                        <svg className='h-4 w-4 text-gray-600 dark:text-zinc-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
+                        <svg
+                            className='h-4 w-4 text-gray-600 dark:text-zinc-400'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                        >
+                            <path
+                                strokeLinecap='round'
+                                strokeLinejoin='round'
+                                strokeWidth={2}
+                                d='M6 18L18 6M6 6l12 12'
+                            />
                         </svg>
                     </button>
 
@@ -123,17 +136,26 @@ export default function ClassicWinModal({
                             {gaveUp ? (
                                 <>
                                     You failed to guess{' '}
-                                    <span className='font-bold text-red-500'>{answer.name}</span>
+                                    <span className='font-bold text-red-500'>
+                                        {answer.name}
+                                    </span>
                                 </>
                             ) : (
                                 <>
                                     You guessed{' '}
-                                    <span className='font-bold text-green-400'>{answer.name}</span> in{' '}
-                                    {guesses.length} {guesses.length === 1 ? 'guess!' : 'guesses!'}
+                                    <span className='font-bold text-green-400'>
+                                        {answer.name}
+                                    </span>{' '}
+                                    in {guesses.length}{' '}
+                                    {guesses.length === 1
+                                        ? 'guess!'
+                                        : 'guesses!'}
                                 </>
                             )}
                         </p>
-                        <p className='mb-6 text-sm text-gray-500 dark:text-zinc-400'>{answer.group_name}</p>
+                        <p className='mb-6 text-sm text-gray-500 dark:text-zinc-400'>
+                            {answer.group_name}
+                        </p>
 
                         {stats ? (
                             <div className='mb-6 grid w-full grid-cols-3 gap-2 text-center'>
@@ -142,7 +164,9 @@ export default function ClassicWinModal({
                                         {stats.streak}
                                     </div>
                                     <div className='text-xs text-gray-500 dark:text-zinc-400'>
-                                        {stats.ended ? 'Streak ended' : 'Streak'}
+                                        {stats.ended
+                                            ? 'Streak ended'
+                                            : 'Streak'}
                                     </div>
                                 </div>
                                 <div>
@@ -155,7 +179,7 @@ export default function ClassicWinModal({
                                 </div>
                                 <div>
                                     <div className='text-2xl font-bold text-black dark:text-zinc-100'>
-                                        {stats.average ?? '—'}
+                                        {stats.average ?? '-'}
                                     </div>
                                     <div className='text-xs text-gray-500 dark:text-zinc-400'>
                                         Average guesses
@@ -183,14 +207,18 @@ export default function ClassicWinModal({
                             <button
                                 type='button'
                                 onClick={share}
-                                className='mb-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-pink-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-pink-700'
+                                className='mb-3 flex w-[200px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-purple-900 px-2 py-2 font-semibold text-white transition-colors hover:bg-green-500 hover:via-pink-500 hover:to-pink-900'
                             >
                                 {copied ? (
                                     <motion.svg
                                         key='copied'
                                         initial={{ scale: 0.5, opacity: 0 }}
                                         animate={{ scale: 1, opacity: 1 }}
-                                        transition={{ type: 'spring', duration: 0.35, bounce: 0.45 }}
+                                        transition={{
+                                            type: 'spring',
+                                            duration: 0.35,
+                                            bounce: 0.45,
+                                        }}
                                         className='h-5 w-5'
                                         fill='none'
                                         stroke='currentColor'
@@ -210,7 +238,8 @@ export default function ClassicWinModal({
                                         className='inline-block h-5 w-5 bg-current mask-contain mask-center mask-no-repeat'
                                         style={{
                                             maskImage: 'url(/icons/copy.svg)',
-                                            WebkitMaskImage: 'url(/icons/copy.svg)',
+                                            WebkitMaskImage:
+                                                'url(/icons/copy.svg)',
                                         }}
                                     />
                                 )}
@@ -220,15 +249,24 @@ export default function ClassicWinModal({
                             <button
                                 type='button'
                                 onClick={onNext}
-                                className='mb-3 w-full cursor-pointer rounded-full bg-green-500 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-green-500'
+                                className='mb-3 w-[200px] cursor-pointer rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-purple-900 px-2 py-2 text-base font-bold text-white transition-colors hover:bg-green-500 hover:via-pink-500 hover:to-pink-900'
                             >
                                 NEXT IDOL
                             </button>
                         )}
+                        {onChangeSettings ? (
+                            <button
+                                type='button'
+                                onClick={onChangeSettings}
+                                className='mb-3 w-[200px] cursor-pointer rounded-full bg-gray-100 px-2 py-2 font-semibold text-gray-800 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                            >
+                                Change settings
+                            </button>
+                        ) : null}
                         <button
                             type='button'
                             onClick={onClose}
-                            className='w-full cursor-pointer rounded-full bg-gray-100 px-6 py-3 font-semibold text-gray-800 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                            className='w-[200px] cursor-pointer rounded-full bg-gray-100 px-2 py-2 font-semibold text-gray-800 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
                         >
                             Close
                         </button>

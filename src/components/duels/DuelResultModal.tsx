@@ -113,10 +113,10 @@ export default function DuelResultModal({
                                         </span>
                                         <span className='shrink-0 text-right text-xs leading-tight text-zinc-500 tabular-nums'>
                                             <span className='block'>
-                                                {loading ? '—' : `${row.correct} correct`}
+                                                {loading ? '-' : `${row.correct} correct`}
                                             </span>
                                             <span className='block'>
-                                                {loading || row.avg == null ? '—' : `${row.avg.toFixed(1)}s avg`}
+                                                {loading || row.avg == null ? '-' : `${row.avg.toFixed(1)}s avg`}
                                             </span>
                                         </span>
                                     </motion.li>
