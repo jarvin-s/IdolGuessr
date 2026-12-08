@@ -133,11 +133,11 @@ export default function DuelResultModal({
                 <div className='mt-8 flex w-full max-w-md flex-col gap-3'>
                     {onRematch ? (
                         <button type='button' onClick={onRematch} className={primaryButton}>
-                            Back to lobby
+                            Play again
                         </button>
                     ) : null}
                     <button type='button' onClick={onHome} className={onRematch ? secondaryButton : primaryButton}>
-                        Back to Duels
+                        Back to main menu
                     </button>
                 </div>
             </motion.div>

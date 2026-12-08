@@ -134,10 +134,10 @@ export default function DuelMatchPage() {
                 <p>{match.error}</p>
                 <button
                     type='button'
-                    onClick={() => router.push('/duels')}
+                    onClick={() => router.push('/')}
                     className='mt-4 cursor-pointer rounded-full bg-pink-600 px-5 py-2 font-semibold text-white transition-colors hover:bg-pink-700'
                 >
-                    Back to Duels
+                    Back to main menu
                 </button>
             </main>
         )
@@ -177,7 +177,7 @@ export default function DuelMatchPage() {
                 abandoned={state.status === 'abandoned'}
                 ranked={match.ranked}
                 onRematch={rematchCode ? () => router.push(`/party/${rematchCode}`) : undefined}
-                onHome={() => router.push('/duels')}
+                onHome={() => router.push('/')}
             />
         )
     }
