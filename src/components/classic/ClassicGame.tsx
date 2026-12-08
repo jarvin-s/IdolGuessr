@@ -13,6 +13,7 @@ import ClassicFilterModal from '@/components/classic/ClassicFilterModal'
 import ClassicWinModal from '@/components/classic/ClassicWinModal'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
 import GameHeader from '@/components/game/GameHeader'
+import FireIcon from '@/components/icons/FireIcon'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
 import AccountModal from '@/components/modals/AccountModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
@@ -463,7 +464,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             <>
                                 <div className='mt-4 flex items-center justify-center gap-5'>
                                     <span className='inline-flex items-center gap-1 text-xl font-bold text-[#e09200]'>
-                                        <FireIcon />
+                                        <FireIcon size={22} />
                                         {streak?.current_streak ?? 0}
                                     </span>
                                     {/* <div className='flex items-center gap-2'>

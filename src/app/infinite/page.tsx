@@ -180,6 +180,7 @@ export default function InfinitePage() {
                     onShowAccount={() => setShowAccount(true)}
                     onShowHelp={() => setShowHelp(true)}
                     onShowFeedback={() => setShowFeedback(true)}
+                    onShowStats={() => setShowStats(true)}
                     gameMode={'unlimited'}
                     onGameModeChange={() => {
                         /* disabled in infinite */

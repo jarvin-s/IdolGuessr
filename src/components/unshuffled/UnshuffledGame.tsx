@@ -369,7 +369,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     return (
         <main className='mx-auto flex min-h-screen max-w-6xl flex-col px-4 pb-8'>
             <GameHeader
-                className='relative z-[560] -mx-4'
+                className='relative z-[560] -mx-4 sm:mx-auto sm:w-full sm:max-w-md'
                 timer=''
                 onShowAccount={() => setShowAccount(true)}
                 onShowHelp={() => setShowRules(true)}

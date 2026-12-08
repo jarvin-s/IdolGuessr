@@ -1,0 +1,47 @@
+.navbar-container {
+    --nav-h: 50px;
+    --nav-open-radius: 25px;
+    --nav-closed-bg: color-mix(in oklab, var(--color-white) 80%, transparent);
+    --nav-open-bg: var(--color-gray-100);
+    --nav-border: var(--color-gray-200);
+}
+
+.dark .navbar-container {
+    --nav-closed-bg: color-mix(in oklab, var(--color-zinc-950) 80%, transparent);
+    --nav-open-bg: var(--color-zinc-900);
+    --nav-border: var(--color-zinc-800);
+}
+
+@media (min-width: 600px) {
+    .navbar-container {
+        --nav-h: 58px;
+        --nav-open-radius: 29px;
+    }
+}
+
+.navbar-bar {
+    --nav-t: 0;
+}
+
+.slide-menu {
+    height: calc(100dvh - var(--nav-h) - 21px);
+}
+
+.slide-menu-scroll {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@media (min-width: 600px) {
+    .slide-menu {
+        height: auto;
+        max-height: min(calc(100dvh - var(--nav-h) - 26px), 640px);
+    }
+
+    .slide-menu-scroll {
+        height: auto;
+        max-height: min(calc(100dvh - var(--nav-h) - 26px), 640px);
+    }
+}
