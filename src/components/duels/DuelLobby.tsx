@@ -9,6 +9,7 @@ import DuelLobbySettingsModal, {
     DuelLobbySummary,
 } from '@/components/duels/DuelLobbySettings'
 import DuelPartySettingsModal from '@/components/duels/DuelPartySettings'
+import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
 import SeatBadge from '@/components/duels/SeatBadge'
 import { normalizeDuelConfig, saveDuelConfig } from '@/lib/duels/config'
 import type {
@@ -28,6 +29,7 @@ export default function DuelLobby({
     onKick,
     onStart,
     onLeave,
+    onReconnect,
     canStart,
     starting = false,
     error = '',
@@ -44,6 +46,7 @@ export default function DuelLobby({
     onKick: (userId: string) => void
     onStart: () => void
     onLeave: () => void
+    onReconnect?: () => void
     starting?: boolean
 }) {
     const reduce = useReducedMotion()
@@ -65,6 +68,7 @@ export default function DuelLobby({
     const partyTitle = host ? `${host.nickname.toUpperCase()}'S PARTY` : 'PARTY'
 
     const config = normalizeDuelConfig(lobby.config)
+    const inMatch = lobby.status === 'in_match' && !!lobby.match_id
 
     const changeConfig = (next: DuelConfig) => {
         const nextConfig = normalizeDuelConfig(next)
@@ -143,9 +147,19 @@ export default function DuelLobby({
                         />
                     </div>
                     {reconnecting ? (
-                        <p className='mt-3 text-xs font-semibold text-amber-600 dark:text-amber-300'>
-                            Reconnecting...
-                        </p>
+                        <div className='mt-3 flex flex-wrap items-center gap-3'>
+                            <p className='text-xs font-semibold text-amber-600 dark:text-amber-300'>
+                                Reconnecting...
+                            </p>
+                            {onReconnect && !inMatch ? (
+                                <DuelButton
+                                    onClick={onReconnect}
+                                    className='px-3 py-1 text-xs'
+                                >
+                                    Reconnect
+                                </DuelButton>
+                            ) : null}
+                        </div>
                     ) : null}
                 </div>
                 <div className='order-1 ml-auto flex shrink-0 items-center gap-2 sm:order-2'>
@@ -188,7 +202,7 @@ export default function DuelLobby({
                         >
                             VS
                         </motion.p>
-                        {me ? (
+                        {me && !inMatch ? (
                             <button
                                 type='button'
                                 disabled={Math.max(0, swapUntil - now) > 0}
@@ -223,7 +237,9 @@ export default function DuelLobby({
                         {error}
                     </p>
                 ) : null}
-                {isHost && canStart ? (
+                {inMatch && onReconnect ? (
+                    <DuelReconnectNotice onReconnect={onReconnect} />
+                ) : isHost && canStart ? (
                     <DuelButton onClick={onStart} disabled={starting}>
                         {starting ? 'Starting...' : 'Start'}
                     </DuelButton>

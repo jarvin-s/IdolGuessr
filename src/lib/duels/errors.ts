@@ -5,6 +5,7 @@ const MESSAGES: Record<string, string> = {
     lobby_full: 'That lobby is full.',
     lobby_over_capacity: 'That cap is below the number of people already in the lobby.',
     lobby_not_found: 'No open lobby uses that code.',
+    match_in_progress: 'A match is already in progress.',
     wrong_team_sizes: 'Each team needs at least one player.',
     not_member: 'You are not in this duel.',
     round_not_active: 'That round is not open for guesses.',
