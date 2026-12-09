@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import DuelClassicBoard from '@/components/duels/DuelClassicBoard'
 import DuelFoundModal from '@/components/duels/DuelFoundModal'
+import DuelButton from '@/components/duels/DuelButton'
 import DuelGuessInput from '@/components/duels/DuelGuessInput'
 import DuelHud from '@/components/duels/DuelHud'
 import DuelResultModal from '@/components/duels/DuelResultModal'
@@ -188,6 +189,16 @@ export default function DuelMatchPage() {
                 classic ? 'max-w-5xl' : 'max-w-3xl'
             }`}
         >
+            {match.reconnecting ? (
+                <div className='flex flex-col items-center gap-2 text-center' role='status'>
+                    <p className='text-xs font-semibold text-amber-600 dark:text-amber-300'>
+                        Connection lost
+                    </p>
+                    <DuelButton onClick={() => match.reconnect()} className='px-4 py-1 text-sm'>
+                        Reconnect
+                    </DuelButton>
+                </div>
+            ) : null}
             {state.status === 'active' ? (
                 <div className={`flex justify-end ${showFound ? 'relative z-[650]' : ''}`}>
                     <button type='button' onClick={() => setConfirmLeave(true)} className={`${primaryButton} px-4 py-1 text-sm`}>

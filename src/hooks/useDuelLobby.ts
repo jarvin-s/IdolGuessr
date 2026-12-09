@@ -18,11 +18,10 @@ import {
     subscribeDuelUser,
     type DuelSocketStatus,
 } from '@/lib/duels/realtime'
+import { inProgressMatchId, openDuelMatch } from '@/lib/duels/resume'
 import type { DuelConfig, DuelLobby } from '@/lib/duels/types'
 
-export function duelRematchKey(matchId: string) {
-    return `idol-guessr-duel-rematch:${matchId}`
-}
+export { duelRematchKey } from '@/lib/duels/resume'
 
 function teamCounts(lobby: DuelLobby) {
     return {
@@ -45,15 +44,26 @@ export function useDuelLobby(code: string) {
     const [error, setError] = useState('')
     const [actionError, setActionError] = useState('')
     const [starting, setStarting] = useState(false)
+    const [generation, setGeneration] = useState(0)
     const startingRef = useRef(false)
     const myId = profile?.id ?? ''
 
     const openMatch = useCallback(
         (matchId: string, lobbyCode: string) => {
-            window.sessionStorage.setItem(duelRematchKey(matchId), lobbyCode)
-            router.push(`/duels/match/${matchId}`)
+            openDuelMatch(router, matchId, lobbyCode)
         },
         [router]
+    )
+
+    const follow = useCallback(
+        (snapshot: DuelLobby) => {
+            const matchId = inProgressMatchId(snapshot)
+            if (!matchId) return false
+            setStarting(true)
+            openMatch(matchId, snapshot.code)
+            return true
+        },
+        [openMatch]
     )
 
     useEffect(() => {
@@ -61,8 +71,33 @@ export function useDuelLobby(code: string) {
         let cancelled = false
         let unsubscribe = () => {}
         let unsubscribeUser = () => {}
-        let status = ''
+        let removeWake = () => {}
+        let status: DuelSocketStatus = 'connecting'
         let lobbyId = ''
+        let resyncToken = 0
+        let resyncTimer = 0
+
+        const applySnapshot = (snapshot: DuelLobby) => {
+            if (cancelled) return
+            setLobby(snapshot)
+            follow(snapshot)
+        }
+
+        const resync = () => {
+            const token = ++resyncToken
+            void getDuelLobby(code)
+                .then((snapshot) => {
+                    if (cancelled || token !== resyncToken) return
+                    applySnapshot(snapshot)
+                })
+                .catch(() => undefined)
+        }
+
+        const scheduleResync = () => {
+            if (document.visibilityState === 'hidden') return
+            window.clearTimeout(resyncTimer)
+            resyncTimer = window.setTimeout(resync, 150)
+        }
 
         const load = async () => {
             const authReady = ensureRealtimeAuth()
@@ -70,9 +105,8 @@ export function useDuelLobby(code: string) {
             void authReady.catch(() => undefined)
             if (cancelled) return
             lobbyId = snapshot.id
-            if (snapshot.status === 'in_match' && snapshot.match_id) {
-                setLobby(snapshot)
-                openMatch(snapshot.match_id, snapshot.code)
+            if (inProgressMatchId(snapshot)) {
+                applySnapshot(snapshot)
                 return
             }
             let live = false
@@ -81,9 +115,21 @@ export function useDuelLobby(code: string) {
                 const previous = status
                 status = next
                 setConnection(next)
-                if (next === 'open' && previous === 'reconnecting') {
-                    void getDuelLobby(code).then(setLobby).catch(() => undefined)
-                }
+                const wokeUp =
+                    (next === 'open' && previous === 'reconnecting') ||
+                    (next === 'reconnecting' &&
+                        (previous === 'open' || previous === 'connecting'))
+                if (wokeUp) resync()
+            }
+            const onWake = () => scheduleResync()
+            document.addEventListener('visibilitychange', onWake)
+            window.addEventListener('focus', onWake)
+            window.addEventListener('pageshow', onWake)
+            removeWake = () => {
+                window.clearTimeout(resyncTimer)
+                document.removeEventListener('visibilitychange', onWake)
+                window.removeEventListener('focus', onWake)
+                window.removeEventListener('pageshow', onWake)
             }
             unsubscribe = subscribeDuelLobby(snapshot.id, myId, {
                 onLobby: (next) => {
@@ -91,7 +137,7 @@ export function useDuelLobby(code: string) {
                         queued.push(next)
                         return
                     }
-                    setLobby(next)
+                    applySnapshot(next)
                 },
                 onMatchStarted: (matchId) => {
                     setStarting(true)
@@ -109,13 +155,14 @@ export function useDuelLobby(code: string) {
                 },
             })
             if (cancelled) {
+                removeWake()
                 unsubscribe()
                 unsubscribeUser()
                 return
             }
             setLobby(snapshot)
             live = true
-            for (const next of queued) setLobby(next)
+            for (const next of queued) applySnapshot(next)
         }
 
         void load().catch((err) => {
@@ -123,21 +170,37 @@ export function useDuelLobby(code: string) {
         })
         return () => {
             cancelled = true
+            window.clearTimeout(resyncTimer)
+            removeWake()
             unsubscribe()
             unsubscribeUser()
         }
-    }, [ready, myId, code, openMatch])
+    }, [ready, myId, code, openMatch, follow, generation])
 
-    const run = useCallback(async (action: () => Promise<DuelLobby>) => {
-        try {
-            setLobby(await action())
-            setActionError('')
-            return true
-        } catch (err) {
-            setActionError(duelErrorMessage(err))
-            return false
+    const run = useCallback(
+        async (action: () => Promise<DuelLobby>) => {
+            try {
+                const next = await action()
+                setLobby(next)
+                follow(next)
+                setActionError('')
+                return true
+            } catch (err) {
+                setActionError(duelErrorMessage(err))
+                return false
+            }
+        },
+        [follow]
+    )
+
+    const reconnect = useCallback(() => {
+        const matchId = lobby ? inProgressMatchId(lobby) : ''
+        if (matchId && lobby) {
+            setStarting(true)
+            openMatch(matchId, lobby.code)
         }
-    }, [])
+        setGeneration((value) => value + 1)
+    }, [lobby, openMatch])
 
     const canStart = useMemo(() => (lobby ? lobbyCanStart(lobby) : false), [lobby])
 
@@ -152,6 +215,7 @@ export function useDuelLobby(code: string) {
         actionError,
         starting,
         ready,
+        reconnect,
         changeConfig: (config: DuelConfig) => {
             if (!lobby) return
             return run(() => updateDuelLobby(lobby.id, config))
