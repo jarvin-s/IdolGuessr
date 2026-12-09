@@ -119,6 +119,8 @@ $$;
 -- ============================================================================
 -- 3. Update get_my_overview to clean deleted idols before building game state
 -- ============================================================================
+-- NOTE: This version MUST be applied AFTER PR #104's 001_fix_daily_streaks.sql
+-- because it includes the apply_streak_decay() call from that migration.
 
 create or replace function public.get_my_overview()
 returns jsonb
@@ -152,13 +154,20 @@ begin
     where (d.play_date at time zone 'Europe/Amsterdam')::date = public.amsterdam_today()
     order by d.play_date desc limit 1;
     
-    -- Get streaks
+    -- Get streaks with decay applied (from PR #104)
     select coalesce(jsonb_agg(jsonb_build_object(
-        'mode', s.mode, 'difficulty', s.difficulty, 'image_mode', s.image_mode,
-        'current_streak', s.current_streak, 'max_streak', s.max_streak,
-        'total_games', s.total_games, 'total_wins', s.total_wins,
-        'guess_distribution', s.guess_distribution, 'last_played_on', s.last_played_on,
-        'imported_max_streak', s.imported_max_streak, 'leaderboard_eligible', s.leaderboard_eligible, 'win_guesses', s.win_guesses
+        'mode', s.mode, 
+        'difficulty', s.difficulty, 
+        'image_mode', s.image_mode,
+        'current_streak', public.apply_streak_decay(s.current_streak, s.last_played_on, s.mode, s.difficulty),
+        'max_streak', s.max_streak,
+        'total_games', s.total_games, 
+        'total_wins', s.total_wins,
+        'guess_distribution', s.guess_distribution, 
+        'last_played_on', s.last_played_on,
+        'imported_max_streak', s.imported_max_streak, 
+        'leaderboard_eligible', s.leaderboard_eligible, 
+        'win_guesses', s.win_guesses
     )), '[]'::jsonb) into v_streaks
     from public.player_streaks s where s.user_id = v_uid;
     
@@ -279,3 +288,5 @@ grant execute on function public.get_my_overview() to authenticated;
 -- 3. get_my_overview calls clean_deleted_idols before building game objects
 -- 4. This migration is idempotent - safe to run multiple times
 -- 5. The self-healing happens automatically on each get_my_overview call
+-- 6. IMPORTANT: This migration must be applied AFTER PR #104's 001_fix_daily_streaks.sql
+--    because it uses the apply_streak_decay() function defined in that migration
