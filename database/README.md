@@ -13,6 +13,15 @@ Current streaks never decay when players skip days because they only reset on th
 
 **Desired behavior**: When a streak is read (e.g., `get_my_overview`, or `getDailyStats` in player.ts), show `current_streak` as 0 if `last_played_on < today - 1` (Amsterdam time).
 
+## Migration Order
+
+Apply in this order:
+1. **001_fix_daily_streaks.sql** - Function updates (this PR)
+2. **002_repair_daily_streaks.sql** - Data repair (this PR, run at low traffic)
+3. **003 and 004 from PR #106** (if applicable)
+
+**Important**: PR #106's migration 004 depends on the `apply_streak_decay` function from 001, so apply 001 before 004.
+
 ## Files
 
 ### 001_fix_daily_streaks.sql
@@ -22,6 +31,7 @@ Core migration that updates the database functions to fix both bugs:
    - Uses the daily's actual play_date instead of always using `amsterdam_today()`
    - Prevents duplicate plays on the same date with `last_played_on >= v_today` check
    - Maintains backward compatibility with existing calls (defaults to current date)
+   - **Drops the old 6-arg overload** to prevent function ambiguity (infinite/hangul modes still work via default parameter)
 
 2. **`submit_daily_guess`**: Extracts and passes the daily's play_date to `apply_player_streak`
    - Ensures streaks are stamped with the correct date even for stale dailies
@@ -42,15 +52,22 @@ Core migration that updates the database functions to fix both bugs:
    - Affects all client-side displays
 
 ### 002_repair_daily_streaks.sql
-Idempotent repair script that rebuilds `player_streaks` from actual game results:
+Idempotent set-based repair script that rebuilds `player_streaks` from actual game results:
 
-1. **Daily Mode Repair**:
-   - Processes each user's `daily_results` in chronological order by play_date
+1. **Performance Characteristics**:
+   - Single-pass set-based query (no per-user loops)
+   - Only writes rows whose values actually change
+   - Skips NULL user_ids (classic_results FK is ON DELETE SET NULL)
+   - Emits 2 notices instead of ~100k
+   - Row locks only on changed player_streaks rows (no table locks)
+
+2. **Daily Mode Repair**:
+   - Processes all users' `daily_results` in chronological order by play_date
    - Recalculates `current_streak`, `max_streak`, `total_games`, `total_wins`, and `guess_distribution`
    - Updates or inserts corrected `player_streaks` rows
    - Preserves `imported_max_streak` values
 
-2. **Classic Daily Mode Repair**:
+3. **Classic Daily Mode Repair**:
    - Similar process for `classic_results` where `mode = 'daily'`
    - Recalculates `current_streak`, `max_streak`, `total_games`, `total_wins`, and `win_guesses`
    - Handles `gave_up` status correctly
@@ -71,19 +88,21 @@ supabase db execute -f migrations/001_fix_daily_streaks.sql
 psql <connection-string> -f migrations/001_fix_daily_streaks.sql
 ```
 
-### Step 2: Apply the Repair Script
+### Step 2: Apply the Repair Script (Recommended at Low Traffic)
 ```bash
 # Using Supabase CLI
-supabase db execute -f migrations/002_repair_daily_streaks.sql
+supabase db execute -f database/002_repair_daily_streaks.sql
 
 # Or via psql
-psql <connection-string> -f migrations/002_repair_daily_streaks.sql
+psql <connection-string> -f database/002_repair_daily_streaks.sql
 ```
 
 The repair script:
 - Is **idempotent** (safe to run multiple times)
-- Provides progress notices for each user processed
-- Can be run on all users or filtered if needed
+- Uses set-based queries (single pass, no loops)
+- Only writes rows whose values change (second run updates 0 rows)
+- **Recommended to run during low traffic** (though it only locks rows that change)
+- Provides summary notices (2 total, not per-user)
 
 ### Step 3: Verify
 Check a few affected users to confirm their streaks are correct:
@@ -119,10 +138,11 @@ ORDER BY (d.play_date at time zone 'Europe/Amsterdam')::date;
 
 The migration was designed for the production database but can be tested in dev:
 
-1. Apply `001_fix_daily_streaks.sql` to dev database
-2. Test with a few daily submissions
-3. Apply `002_repair_daily_streaks.sql` to dev database
+1. Apply `database/001_fix_daily_streaks.sql` to dev database
+2. Test with a few daily submissions (verify 6-arg calls work via default parameter)
+3. Apply `database/002_repair_daily_streaks.sql` to dev database
 4. Verify results with the queries above
+5. Run `002_repair_daily_streaks.sql` again to confirm 0 rows change (idempotency)
 
 ## Rollback
 

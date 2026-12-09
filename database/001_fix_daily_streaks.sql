@@ -1,3 +1,4 @@
+
 -- Migration: Fix daily streak date stamping and decay logic
 -- Date: 2026-12-08
 -- Description: Fixes Bug A (daily streaks stamped with wrong date) and Bug B (streaks don't decay)
@@ -559,3 +560,8 @@ begin
     );
 end;
 $function$;
+
+
+
+-- ADDED (not in PR #104): drop the old 6-arg overload, otherwise every 6-arg caller fails with 42725 'function is not unique'
+DROP FUNCTION IF EXISTS public.apply_player_streak(uuid, text, text, text, boolean, integer);
