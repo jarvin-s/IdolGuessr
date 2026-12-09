@@ -297,84 +297,94 @@ function issuedResume(game: ActiveGame): { idol: NonNullable<ActiveGame['idol']>
 }
 
 export function getUnlimitedGame(difficulty: InfiniteDifficulty, mode: ImageMode): UnlimitedGameState | null {
-    const game = overview?.active_games.find(
-        (row) => row.mode === 'infinite' && row.difficulty === difficulty && row.image_mode === mode,
-    )
-    if (!game) return null
-    const resumed = issuedResume(game)
-    if (!resumed?.idol.group_category || !resumed.idol.base64_group) return null
-    const idol = resumed.idol
-    const queue = game.queue ?? []
-    const max = difficulty === 'challenger' ? 3 : 6
-    return {
-        groupType: idol.group_type ?? '',
-        imgBucket: idol.img_bucket ?? '',
-        idolId: idol.id,
-        groupCategory: idol.group_category,
-        base64Group: idol.base64_group,
-        base64Idol: idol.base64_idol,
-        encodedIdolName: encodeIdolName('\u200b'),
-        groupName: idol.group_name,
-        zoomX: idol.zoom_x,
-        zoomY: idol.zoom_y,
-        difficulty,
-        hintsRemaining: game.hints_remaining ?? undefined,
-        skipsRemaining: game.skips_remaining ?? undefined,
-        guesses: padGuesses(game.guesses, max),
-        savedAt: new Date().toISOString(),
-        currentImageIndex: queue.length > 0 ? resumed.cursor + 1 : undefined,
-        prefetchedImages: queue.length
-            ? queue.map((row) => ({
-                  id: row.id ?? 0,
-                  name: row.name ?? '',
-                  group_type: row.group_type ?? '',
-                  img_bucket: row.img_bucket ?? '',
-                  group_category: row.group_category,
-                  base64_group: row.base64_group,
-                  base64_idol: row.base64_idol,
-                  group_name: row.group_name,
-                  zoom_x: row.zoom_x,
-                  zoom_y: row.zoom_y,
-              }))
-            : undefined,
+    try {
+        const game = overview?.active_games.find(
+            (row) => row.mode === 'infinite' && row.difficulty === difficulty && row.image_mode === mode,
+        )
+        if (!game) return null
+        const resumed = issuedResume(game)
+        if (!resumed?.idol.group_category || !resumed.idol.base64_group) return null
+        const idol = resumed.idol
+        const queue = (game.queue ?? []).filter((row) => row != null && playableIdol(row))
+        const max = difficulty === 'challenger' ? 3 : 6
+        return {
+            groupType: idol.group_type ?? '',
+            imgBucket: idol.img_bucket ?? '',
+            idolId: idol.id,
+            groupCategory: idol.group_category,
+            base64Group: idol.base64_group,
+            base64Idol: idol.base64_idol,
+            encodedIdolName: encodeIdolName('\u200b'),
+            groupName: idol.group_name,
+            zoomX: idol.zoom_x,
+            zoomY: idol.zoom_y,
+            difficulty,
+            hintsRemaining: game.hints_remaining ?? undefined,
+            skipsRemaining: game.skips_remaining ?? undefined,
+            guesses: padGuesses(game.guesses, max),
+            savedAt: new Date().toISOString(),
+            currentImageIndex: queue.length > 0 ? resumed.cursor + 1 : undefined,
+            prefetchedImages: queue.length
+                ? queue.map((row) => ({
+                      id: row.id ?? 0,
+                      name: row.name ?? '',
+                      group_type: row.group_type ?? '',
+                      img_bucket: row.img_bucket ?? '',
+                      group_category: row.group_category,
+                      base64_group: row.base64_group,
+                      base64_idol: row.base64_idol,
+                      group_name: row.group_name,
+                      zoom_x: row.zoom_x,
+                      zoom_y: row.zoom_y,
+                  }))
+                : undefined,
+        }
+    } catch (error) {
+        console.error('getUnlimitedGame error:', error)
+        return null
     }
 }
 
 export function getHangulGame(): HangulGameState | null {
-    const game = overview?.active_games.find((row) => row.mode === 'hangul')
-    if (!game) return null
-    const resumed = issuedResume(game)
-    if (!resumed?.idol.hangul_name) return null
-    const idol = resumed.idol
-    const queue = game.queue ?? []
-    return {
-        groupType: idol.group_type ?? '',
-        imgBucket: idol.img_bucket ?? '',
-        idolId: idol.id,
-        groupCategory: idol.group_category,
-        base64Group: idol.base64_group,
-        base64Idol: idol.base64_idol,
-        encodedIdolName: encodeIdolName('\u200b'),
-        hangulName: resumed.idol.hangul_name,
-        groupName: idol.group_name,
-        skipsRemaining: game.skips_remaining ?? undefined,
-        guesses: padGuesses(game.guesses, 3),
-        savedAt: new Date().toISOString(),
-        currentImageIndex: queue.length > 0 ? resumed.cursor + 1 : undefined,
-        prefetchedImages: queue.length
-            ? queue.map((row) => ({
-                  id: row.id ?? 0,
-                  name: row.name ?? '',
-                  alt_name: undefined,
-                  hangul_name: row.hangul_name ?? '',
-                  group_type: row.group_type ?? '',
-                  img_bucket: row.img_bucket ?? '',
-                  group_category: row.group_category,
-                  base64_group: row.base64_group,
-                  base64_idol: row.base64_idol,
-                  group_name: row.group_name,
-              }))
-            : undefined,
+    try {
+        const game = overview?.active_games.find((row) => row.mode === 'hangul')
+        if (!game) return null
+        const resumed = issuedResume(game)
+        if (!resumed?.idol.hangul_name) return null
+        const idol = resumed.idol
+        const queue = (game.queue ?? []).filter((row) => row != null && playableIdol(row))
+        return {
+            groupType: idol.group_type ?? '',
+            imgBucket: idol.img_bucket ?? '',
+            idolId: idol.id,
+            groupCategory: idol.group_category,
+            base64Group: idol.base64_group,
+            base64Idol: idol.base64_idol,
+            encodedIdolName: encodeIdolName('\u200b'),
+            hangulName: resumed.idol.hangul_name,
+            groupName: idol.group_name,
+            skipsRemaining: game.skips_remaining ?? undefined,
+            guesses: padGuesses(game.guesses, 3),
+            savedAt: new Date().toISOString(),
+            currentImageIndex: queue.length > 0 ? resumed.cursor + 1 : undefined,
+            prefetchedImages: queue.length
+                ? queue.map((row) => ({
+                      id: row.id ?? 0,
+                      name: row.name ?? '',
+                      alt_name: undefined,
+                      hangul_name: row.hangul_name ?? '',
+                      group_type: row.group_type ?? '',
+                      img_bucket: row.img_bucket ?? '',
+                      group_category: row.group_category,
+                      base64_group: row.base64_group,
+                      base64_idol: row.base64_idol,
+                      group_name: row.group_name,
+                  }))
+                : undefined,
+        }
+    } catch (error) {
+        console.error('getHangulGame error:', error)
+        return null
     }
 }
 
