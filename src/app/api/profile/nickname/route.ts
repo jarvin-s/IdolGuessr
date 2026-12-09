@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { nicknameBlocked } from '@/lib/nickname/matcher'
-import { createAdminSupabase } from '@/lib/supabase/admin'
 import { createServerSupabase } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -26,9 +25,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'nickname_blocked' }, { status: 400 })
     }
 
-    const admin = createAdminSupabase()
-    const { error } = await admin.rpc('_set_nickname', {
-        p_uid: user.id,
+    const { error } = await supabase.rpc('set_nickname', {
         p_nickname: nickname,
     })
     if (error) {
