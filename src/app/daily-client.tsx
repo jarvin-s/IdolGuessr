@@ -415,7 +415,7 @@ export default function DailyClient({
 
     return (
         <div className='fixed inset-0 flex flex-col justify-center overflow-hidden bg-white dark:bg-zinc-950'>
-            <div className='mx-auto flex h-full w-full max-w-none flex-col sm:max-h-350 sm:max-w-md sm:rounded-[15px] sm:border sm:border-gray-200 sm:shadow-lg sm:dark:border-zinc-700'>
+            <div className='mx-auto flex h-full w-full max-w-none flex-col sm:max-h-350 sm:max-w-md'>
                 {isInHistoryMode ? (
                     <div className='flex w-full shrink-0 flex-col gap-3 p-4'>
                         <div className='flex w-full items-center justify-between'>

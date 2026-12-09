@@ -98,7 +98,7 @@ export default function IndexModal({
 
     return (
         <div
-            className={`fixed inset-0 z-500 flex items-center justify-center bg-[#e6e6e3] transition-opacity duration-300 dark:bg-zinc-950 ${isClosing ? 'opacity-0' : 'opacity-100'}`}
+            className={`fixed inset-0 z-500 flex items-center justify-center bg-white transition-opacity duration-300 dark:bg-zinc-950 ${isClosing ? 'opacity-0' : 'opacity-100'}`}
         >
             <div
                 className={`flex w-full max-w-2xl flex-col items-center px-6 text-center transition-transform duration-300 ${isClosing ? 'scale-95' : 'scale-100'}`}
@@ -113,7 +113,7 @@ export default function IndexModal({
                     />
                 </div>
 
-                <p className='text-2xl md:text-4xl'>
+                <p className='text-xl font-bold md:text-2xl'>
                     Guess your favorite K-pop idol in different ways!
                 </p>
 

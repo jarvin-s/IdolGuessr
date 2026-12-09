@@ -161,7 +161,13 @@ export default function InfinitePage() {
                 ? savedGroupFilter
                 : 'both'
 
-        handleGameModeChange('unlimited', group, parsedGenFilter, savedDifficulty, savedImageMode)
+        handleGameModeChange(
+            'unlimited',
+            group,
+            parsedGenFilter,
+            savedDifficulty,
+            savedImageMode
+        )
         setStartOpen(false)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
@@ -172,7 +178,7 @@ export default function InfinitePage() {
 
     return (
         <div className='fixed inset-0 flex flex-col justify-center overflow-hidden bg-white dark:bg-zinc-950'>
-            <div className='mx-auto flex h-full w-full max-w-none flex-col sm:max-h-[900px] sm:max-w-md sm:rounded-[15px] sm:border-1 sm:border-gray-200 sm:dark:border-zinc-700 sm:shadow-lg'>
+            <div className='mx-auto flex h-full w-full max-w-none flex-col sm:max-h-[900px] sm:max-w-md'>
                 <GameHeader
                     timer={timer}
                     onShowHelp={() => setShowHelp(true)}
@@ -237,11 +243,16 @@ export default function InfinitePage() {
                     </div>
 
                     {!inputModeReady ? (
-                        <div className='flex-shrink-0 pb-4 invisible' aria-hidden='true' />
+                        <div
+                            className='invisible flex-shrink-0 pb-4'
+                            aria-hidden='true'
+                        />
                     ) : inputMode === 'text' ? (
                         <div className='flex-shrink-0 pb-4'>
                             <IdolTextInput
-                                onSubmit={(guess) => handleKeyPress('ENTER', guess)}
+                                onSubmit={(guess) =>
+                                    handleKeyPress('ENTER', guess)
+                                }
                                 disabled={gameWon || gameLost || poolExhausted}
                                 busy={isAnimating}
                                 isAnimating={isAnimating}

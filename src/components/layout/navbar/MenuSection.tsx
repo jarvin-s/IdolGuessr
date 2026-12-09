@@ -20,7 +20,7 @@ export default function MenuSection({
                 {title}
             </p>
             <div
-                className={`divide-y divide-gray-200 overflow-hidden rounded-2xl border dark:divide-zinc-700 ${surface}`}
+                className={`divide-y divide-gray-200 overflow-hidden border dark:divide-zinc-700 ${surface}`}
             >
                 {children}
             </div>

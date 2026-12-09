@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import NavButton from './NavButton'
 
 const tileClass =
-    'group relative flex w-full items-center gap-3 rounded-2xl px-[14px] py-[13px] text-left text-black transition-[background-color,border-color,transform,scale,rotate] duration-[150ms] ease hover:-translate-y-0.5 dark:text-zinc-100'
+    'group relative flex w-full items-center gap-3 px-[14px] py-[13px] text-left text-black transition-[background-color,border-color,transform,scale,rotate] duration-[150ms] ease hover:-translate-y-0.5 dark:text-zinc-100'
 
 const surfaceClass =
     'bg-[#f3f3f3] hover:bg-[#dbdbdb] dark:bg-zinc-800 dark:hover:bg-zinc-700'
@@ -38,7 +38,7 @@ export default function ModeTile({
             aria-current={active ? 'page' : undefined}
             className={`${tileClass} ${surface}`}
         >
-            <span className='grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-white text-black transition-[transform,scale,rotate] duration-[180ms] group-hover:scale-[1.04] group-hover:-rotate-[4deg] dark:bg-zinc-900 dark:text-zinc-100'>
+            <span className='grid size-[34px] shrink-0 place-items-center bg-white text-black transition-[transform,scale,rotate] duration-[180ms] group-hover:scale-[1.04] group-hover:-rotate-[4deg] dark:bg-zinc-900 dark:text-zinc-100'>
                 {icon}
             </span>
             <span className='min-w-0 flex-1'>

@@ -159,11 +159,11 @@ export default function MenuPanel({
                     initial='closed'
                     animate='open'
                     exit='closed'
-                    className='slide-menu absolute top-full right-0 left-0 z-[1] box-border flex flex-col rounded-b-[24px] border border-t-0 border-gray-200 bg-gray-100 shadow-xl backdrop-blur-[18px] backdrop-saturate-[1.4] focus:outline-none min-[600px]:rounded-b-[28px] dark:border-zinc-800 dark:bg-zinc-900'
+                    className='slide-menu absolute top-full right-0 left-0 z-[1] box-border flex flex-col border border-t-0 border-gray-200 bg-gray-100 shadow-xl backdrop-blur-[18px] backdrop-saturate-[1.4] focus:outline-none dark:border-zinc-800 dark:bg-zinc-900'
                 >
                     <div
                         ref={scrollRef}
-                        className='slide-menu-scroll flex flex-col rounded-b-[24px] min-[600px]:rounded-b-[28px]'
+                        className='slide-menu-scroll flex flex-col'
                     >
                         <motion.div variants={menuPartVariants(reduced)}>
                             <div className='box-border flex w-full flex-col px-4 pt-4 pb-5'>
@@ -201,7 +201,7 @@ export default function MenuPanel({
                         />
                         <motion.div
                             aria-hidden
-                            className='pointer-events-none sticky bottom-0 z-[2] -mt-12 h-12 rounded-b-[24px] bg-gradient-to-b from-transparent to-gray-100 min-[600px]:rounded-b-[28px] dark:to-zinc-900'
+                            className='pointer-events-none sticky bottom-0 z-[2] -mt-12 h-12 bg-gradient-to-b from-transparent to-gray-100 dark:to-zinc-900'
                             initial={false}
                             animate={{ opacity: canScroll ? 1 : 0 }}
                             transition={{

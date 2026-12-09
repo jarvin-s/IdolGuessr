@@ -1,6 +1,5 @@
 .navbar-container {
     --nav-h: 50px;
-    --nav-open-radius: 25px;
     --nav-closed-bg: color-mix(in oklab, var(--color-white) 80%, transparent);
     --nav-open-bg: var(--color-gray-100);
     --nav-border: var(--color-gray-200);
@@ -15,7 +14,6 @@
 @media (min-width: 600px) {
     .navbar-container {
         --nav-h: 58px;
-        --nav-open-radius: 29px;
     }
 }
 
