@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { duelHeartbeat, duelHeartbeatKeepalive } from '@/lib/duels/api'
 import { duelErrorCode } from '@/lib/duels/errors'
 import { DEFAULT_HEARTBEAT_SECONDS, DEFAULT_ONLINE_SECONDS, PRESENCE_TICK_MS } from '@/lib/duels/presence'
@@ -160,7 +160,8 @@ export function useDuelHeartbeat({
         }
     }, [])
 
-    const nowMs = useMemo(() => now(), [now, tick])
+    // `tick` forces a render so callers recompute dots from the server clock.
+    const nowMs = now() + tick * 0
 
     return { seen, onlineSeconds, error, nowMs, visible, sync }
 }

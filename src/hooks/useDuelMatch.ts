@@ -751,9 +751,10 @@ export function useDuelMatch(matchId: string) {
         [announceGuess, matchId, selfId]
     )
 
+    const syncPresence = presence.sync
     useEffect(() => {
-        if (model.duel?.server_now) presence.sync(model.duel.server_now)
-    }, [model.duel?.server_now, presence.sync])
+        if (model.duel?.server_now) syncPresence(model.duel.server_now)
+    }, [model.duel?.server_now, syncPresence])
 
     const playerOnline = useCallback(
         (userId: string): boolean | null => {
