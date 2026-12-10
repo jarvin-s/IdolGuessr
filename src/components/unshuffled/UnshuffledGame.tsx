@@ -654,13 +654,24 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                                 </button>
                             </>
                         ) : (
-                            <button
-                                type='button'
-                                onClick={playAgain}
-                                className='mt-6 w-full cursor-pointer rounded-full bg-black py-3 font-semibold text-white dark:bg-white dark:text-black'
-                            >
-                                Play again
-                            </button>
+                            <div className='mt-6 flex flex-col gap-2'>
+                                <button
+                                    type='button'
+                                    onClick={() => void loadRandomSong()}
+                                    disabled={songLoading}
+                                    className='w-full cursor-pointer rounded-full bg-black py-3 font-semibold text-white disabled:cursor-wait disabled:opacity-60 dark:bg-white dark:text-black'
+                                >
+                                    {songLoading ? 'Loading…' : 'Next song'}
+                                </button>
+                                <button
+                                    type='button'
+                                    onClick={playAgain}
+                                    disabled={songLoading}
+                                    className='w-full cursor-pointer rounded-full bg-gray-100 py-3 font-semibold text-black disabled:cursor-wait disabled:opacity-60 dark:bg-zinc-800 dark:text-white'
+                                >
+                                    Play again
+                                </button>
+                            </div>
                         )}
                     </div>
                 </div>

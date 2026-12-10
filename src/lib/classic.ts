@@ -61,7 +61,7 @@ export function matchesClassicGroup(
     idol: { groupCategory: string; gender?: string | null },
     filter: ClassicGroup,
 ) {
-    if (filter === 'both' || idol.groupCategory === filter) return true
+    if (filter === 'both' || idol.groupCategory === filter || idol.gender === 'Genderless') return true
     if (idol.groupCategory !== 'mixed-group') return false
     if (filter === 'girl-group') return idol.gender === 'Female'
     if (filter === 'boy-group') return idol.gender === 'Male'
