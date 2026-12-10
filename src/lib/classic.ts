@@ -83,6 +83,8 @@ export interface ClassicDaily {
     endAt: string
     serverNow: string
     winCount: number
+    yesterdayName: string | null
+    yesterdayNumber: number | null
     poolVersion: string
     game: ClassicGame
 }
@@ -297,12 +299,16 @@ export async function loadClassicDaily(): Promise<ClassicDaily> {
     if (error || !isRecord(data)) throw new Error(error?.message ?? 'Could not load today')
     const dailyId = typeof data.daily_id === 'number' ? data.daily_id : Number(data.daily_id)
     const winCount = typeof data.win_count === 'number' ? data.win_count : Number(data.win_count)
+    const yesterdayNumber =
+        typeof data.yesterday_number === 'number' ? data.yesterday_number : Number(data.yesterday_number)
     remember('daily', data, { dailyId })
     return {
         dailyId,
         endAt: typeof data.end_at === 'string' ? data.end_at : '',
         serverNow: typeof data.server_now === 'string' ? data.server_now : new Date().toISOString(),
         winCount: Number.isFinite(winCount) ? winCount : 0,
+        yesterdayName: typeof data.yesterday_name === 'string' && data.yesterday_name.length > 0 ? data.yesterday_name : null,
+        yesterdayNumber: Number.isFinite(yesterdayNumber) ? yesterdayNumber : null,
         poolVersion: typeof data.pool_version === 'string' ? data.pool_version : '',
         game: getClassicGame('daily') ?? {
             guesses: [],

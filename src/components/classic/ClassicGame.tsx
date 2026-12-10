@@ -104,6 +104,10 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const [newestId, setNewestId] = useState<number | null>(null)
     const [endAt, setEndAt] = useState<string | null>(null)
     const [winCount, setWinCount] = useState<number | null>(null)
+    const [yesterday, setYesterday] = useState<{
+        name: string
+        number: number
+    } | null>(null)
     const [serverOffset, setServerOffset] = useState(0)
     const [now, setNow] = useState(() => Date.now())
     const [resultOpen, setResultOpen] = useState(true)
@@ -197,6 +201,14 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         new Date(daily.serverNow).getTime() - Date.now()
                     )
                     setWinCount(daily.winCount)
+                    setYesterday(
+                        daily.yesterdayName && daily.yesterdayNumber
+                            ? {
+                                  name: daily.yesterdayName,
+                                  number: daily.yesterdayNumber,
+                              }
+                            : null
+                    )
                 } else {
                     const fresh = await syncClassicPool()
                     const idols = fresh ?? (await getClassicPool())
@@ -240,6 +252,14 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                 setEndAt(daily.endAt)
                 setServerOffset(offset)
                 setWinCount(daily.winCount)
+                setYesterday(
+                    daily.yesterdayName && daily.yesterdayNumber
+                        ? {
+                              name: daily.yesterdayName,
+                              number: daily.yesterdayNumber,
+                          }
+                        : null
+                )
                 setResultOpen(true)
                 rolled.current =
                     new Date(daily.endAt).getTime() - (Date.now() + offset) <= 0
@@ -485,6 +505,18 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             Loading...
                         </p>
                     ) : (
+                        <>
+                        {mode === 'daily' && yesterday && (
+                            <p className='mb-3 text-center text-sm text-gray-500 dark:text-zinc-400'>
+                                Yesterday&apos;s idol was{' '}
+                                <span className='font-semibold text-gray-900 dark:text-zinc-100'>
+                                    {yesterday.name}
+                                </span>{' '}
+                                <span className='font-semibold text-pink-600'>
+                                    #{yesterday.number}
+                                </span>
+                            </p>
+                        )}
                         <IdolSearchInput
                             pool={suggestions}
                             excludedIds={
@@ -500,6 +532,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             onOpen={() => {}}
                             onPick={(idol) => void pick(idol)}
                         />
+                        </>
                     )}
                 </div>
 
