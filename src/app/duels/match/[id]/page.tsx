@@ -213,7 +213,7 @@ export default function DuelMatchPage() {
                 secondsLeft={playing ? match.secondsLeft : state.config.round_seconds}
                 multiplier={round?.multiplier ?? 1}
                 roundNo={round?.round_no ?? state.last_result?.round_no ?? 1}
-                onlineIds={match.onlineIds}
+                playerOnline={match.playerOnline}
                 reconnecting={match.reconnecting}
                 correctIds={round?.correct_players ?? []}
                 doneIds={round?.players_done ?? []}

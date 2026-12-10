@@ -1,13 +1,39 @@
 import { parseClassicFeedbackList } from '@/lib/classic'
+import { readBrowserSession } from '@/lib/browserSession'
 import { supabase } from '@/lib/supabase'
+import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
 import type {
     DuelConfig,
     DuelGuessResult,
+    DuelHeartbeat,
     DuelLeaderboardMe,
     DuelLeaderboardRow,
     DuelLobby,
+    DuelStartResult,
     DuelState,
 } from '@/lib/duels/types'
+
+let cachedAccessToken: string | null = null
+
+function rememberAccessToken(token: string | null | undefined) {
+    if (token) cachedAccessToken = token
+}
+
+if (typeof window !== 'undefined') {
+    void supabase.auth.getSession().then(({ data }) => {
+        rememberAccessToken(data.session?.access_token)
+    })
+    supabase.auth.onAuthStateChange((_event, session) => {
+        rememberAccessToken(session?.access_token)
+    })
+}
+
+function currentAccessToken() {
+    if (cachedAccessToken) return cachedAccessToken
+    const saved = readBrowserSession()?.access_token ?? null
+    if (saved) cachedAccessToken = saved
+    return saved
+}
 
 export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
     const { data, error } = await supabase.rpc(fn, args)
@@ -59,7 +85,35 @@ export function kickDuelMember(lobbyId: string, userId: string) {
 }
 
 export function startDuelLobby(lobbyId: string) {
-    return rpc<{ match_id: string }>('start_duel_lobby', { p_lobby: lobbyId })
+    return rpc<DuelStartResult>('start_duel_lobby', { p_lobby: lobbyId })
+}
+
+export function duelHeartbeat(args: { lobbyId?: string; matchId?: string; away?: boolean }) {
+    return rpc<DuelHeartbeat>('duel_heartbeat', {
+        p_lobby: args.lobbyId ?? null,
+        p_match: args.matchId ?? null,
+        p_away: !!args.away,
+    })
+}
+
+// pagehide cannot wait on getSession, and sendBeacon cannot set Authorization.
+export function duelHeartbeatKeepalive(args: { lobbyId?: string; matchId?: string; away?: boolean }) {
+    const token = currentAccessToken()
+    if (!token || (!args.lobbyId && !args.matchId)) return
+    void fetch(`${supabaseUrl()}/rest/v1/rpc/duel_heartbeat`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+            apikey: supabaseAnonKey(),
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            p_lobby: args.lobbyId ?? null,
+            p_match: args.matchId ?? null,
+            p_away: true,
+        }),
+    }).catch(() => undefined)
 }
 
 export function getDuelLobby(code: string) {

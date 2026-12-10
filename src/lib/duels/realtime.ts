@@ -83,6 +83,12 @@ function openChannel(
         if (next === 'open') {
             openTopics.add(topic)
             settle(topic)
+            // TODO(party-presence): one-release compatibility. Old clients still
+            // read Realtime presence, so this single track() (and the presence
+            // key below) keeps them showing new-frontend users as online. Do not
+            // read presence anywhere. Remove track(), `tracked`, `presenceKey`,
+            // and the presence config in the follow-up that ships with
+            // phase2_after_frontend.sql, which drops the presence-track policy.
             if (presenceKey && channel && !tracked) {
                 tracked = true
                 void channel.track({ online_at: Date.now() })
@@ -160,13 +166,17 @@ export function subscribeDuelUser(
     }, handlers.onStatus)
 }
 
+function playerIds(value: unknown): string[] | undefined {
+    if (!Array.isArray(value)) return undefined
+    return value.filter((item): item is string => typeof item === 'string' && item.length > 0)
+}
+
 export function subscribeDuelLobby(
     lobbyId: string,
     userId: string,
     handlers: {
         onLobby: (lobby: DuelLobby) => void
-        onMatchStarted: (matchId: string) => void
-        onPresence: (onlineIds: string[]) => void
+        onMatchStarted: (matchId: string, players?: string[]) => void
         onStatus?: (status: DuelSocketStatus) => void
     },
 ): () => void {
@@ -178,10 +188,8 @@ export function subscribeDuelLobby(
                 if (data.lobby) handlers.onLobby(data.lobby as DuelLobby)
             })
             onBroadcast(channel, 'match_started', (data) => {
-                if (data.match_id) handlers.onMatchStarted(String(data.match_id))
-            })
-            channel.on('presence', { event: 'sync' }, () => {
-                handlers.onPresence(Object.keys(channel.presenceState()))
+                if (!data.match_id) return
+                handlers.onMatchStarted(String(data.match_id), playerIds(data.players))
             })
         },
         handlers.onStatus,
@@ -193,7 +201,6 @@ export function subscribeDuelMatch(
     userId: string,
     handlers: {
         onEvent: (event: DuelMatchEvent) => void
-        onPresence: (onlineIds: string[]) => void
         onStatus?: (status: DuelSocketStatus) => void
     },
 ): () => void {
@@ -241,9 +248,6 @@ export function subscribeDuelMatch(
                     deadline: String(data.deadline ?? ''),
                     server_now: typeof data.server_now === 'string' ? data.server_now : undefined,
                 })
-            })
-            channel.on('presence', { event: 'sync' }, () => {
-                handlers.onPresence(Object.keys(channel.presenceState()))
             })
         },
         handlers.onStatus,

@@ -22,7 +22,9 @@ export default function DuelLobby({
     lobby,
     myId,
     isHost,
-    onlineIds,
+    memberOnline,
+    absentCount = 0,
+    notice = '',
     reconnecting = false,
     onChangeConfig,
     onMove,
@@ -37,7 +39,9 @@ export default function DuelLobby({
     lobby: Lobby
     myId: string
     isHost: boolean
-    onlineIds: string[]
+    memberOnline: (userId: string) => boolean | null
+    absentCount?: number
+    notice?: string
     reconnecting?: boolean
     canStart: boolean
     error?: string
@@ -110,7 +114,7 @@ export default function DuelLobby({
                                 host={member.user_id === lobby.host_id}
                                 self={member.user_id === myId}
                                 compact={compact}
-                                online={onlineIds.includes(member.user_id)}
+                                online={memberOnline(member.user_id)}
                                 canManage={isHost && member.user_id !== myId}
                                 onMove={() =>
                                     onMove(member.user_id, team === 1 ? 2 : 1)
@@ -237,7 +241,11 @@ export default function DuelLobby({
                         {error}
                     </p>
                 ) : null}
-                {inMatch && onReconnect ? (
+                {notice ? (
+                    <p className='max-w-lg text-sm font-semibold text-amber-700 dark:text-amber-300'>
+                        {notice}
+                    </p>
+                ) : inMatch && onReconnect ? (
                     <DuelReconnectNotice onReconnect={onReconnect} />
                 ) : isHost && canStart ? (
                     <DuelButton onClick={onStart} disabled={starting}>
@@ -257,6 +265,11 @@ export default function DuelLobby({
                         )}
                     </div>
                 )}
+                {absentCount > 0 ? (
+                    <p className='text-sm text-gray-500 dark:text-zinc-400'>
+                        {absentCount} away. They won&apos;t be in this match.
+                    </p>
+                ) : null}
             </footer>
 
             <DuelLobbySettingsModal
@@ -295,7 +308,7 @@ function PlayerSeat({
     host: boolean
     self: boolean
     compact: boolean
-    online: boolean
+    online: boolean | null
     canManage: boolean
     onMove: () => void
     onKick: () => void
@@ -319,11 +332,17 @@ function PlayerSeat({
             >
                 <span className='flex min-w-0 items-center gap-2'>
                     <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`}
-                        title={online ? 'Online' : 'Offline'}
+                        className={`h-2 w-2 shrink-0 rounded-full ${
+                            online === true
+                                ? 'bg-emerald-500'
+                                : online === false
+                                  ? 'bg-zinc-300 dark:bg-zinc-600'
+                                  : 'border border-zinc-400 bg-transparent dark:border-zinc-500'
+                        }`}
+                        title={online === true ? 'Online' : online === false ? 'Away' : 'Status unknown'}
                     />
                     <span className='sr-only'>
-                        {online ? 'Online' : 'Offline'}
+                        {online === true ? 'Online' : online === false ? 'Away' : 'Status unknown'}
                     </span>
                     <span
                         className={`min-w-0 truncate font-bold text-black dark:text-zinc-100 ${

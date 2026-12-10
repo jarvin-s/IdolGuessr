@@ -204,7 +204,9 @@ export default function PartyLobbyPage() {
                 lobby={lobby.lobby}
                 myId={lobby.myId}
                 isHost={lobby.isHost}
-                onlineIds={lobby.onlineIds}
+                memberOnline={lobby.memberOnline}
+                absentCount={lobby.absentCount}
+                notice={lobby.notice}
                 reconnecting={lobby.reconnecting}
                 canStart={lobby.canStart}
                 error={lobby.actionError}
