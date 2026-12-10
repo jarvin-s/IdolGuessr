@@ -247,7 +247,9 @@ function PartyLobbyFrame({ children }: { children: React.ReactNode }) {
     return (
         <main className='min-h-dvh overflow-x-clip'>
             <div className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col'>
-                <DuelPageHeader />
+                <div className='mx-auto w-full sm:max-w-md'>
+                    <DuelPageHeader />
+                </div>
                 {children}
             </div>
         </main>

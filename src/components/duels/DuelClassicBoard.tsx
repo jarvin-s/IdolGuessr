@@ -94,19 +94,21 @@ export default function DuelClassicBoard({
                 </span>
                 <span className='text-right text-gray-500 dark:text-zinc-400'>{status}</span>
             </div>
-            <IdolSearchInput
-                key={roundNo}
-                pool={suggestions}
-                excludedIds={guesses.map((guess) => guess.id)}
-                disabled={disabled || pending || solved || pool.length === 0}
-                pending={pending}
-                success={solved}
-                keepGuess={solved}
-                lockedName={solved ? (guesses[guesses.length - 1]?.name ?? '') : ''}
-                onPick={(idol) => void pick(idol)}
-            />
+            <div className='mx-auto w-full max-w-md'>
+                <IdolSearchInput
+                    key={roundNo}
+                    pool={suggestions}
+                    excludedIds={guesses.map((guess) => guess.id)}
+                    disabled={disabled || pending || solved || pool.length === 0}
+                    pending={pending}
+                    success={solved}
+                    keepGuess={solved}
+                    lockedName={solved ? (guesses[guesses.length - 1]?.name ?? '') : ''}
+                    onPick={(idol) => void pick(idol)}
+                />
+            </div>
             <ColorLegend />
-            <GuessGrid guesses={guesses} newestId={newestId} />
+            <GuessGrid guesses={guesses} newestId={newestId} fit />
         </div>
     )
 }

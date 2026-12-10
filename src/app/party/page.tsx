@@ -74,13 +74,15 @@ export default function PartyPage() {
 
     return (
         <main className='mx-auto flex min-h-dvh w-full max-w-lg flex-col'>
-            <GameHeader
-                timer=''
-                gameMode='duels'
-                onGameModeChange={() => {}}
-                showModeToggle={false}
-                onLogoClick={() => router.push('/')}
-            />
+            <div className='mx-auto w-full sm:max-w-md'>
+                <GameHeader
+                    timer=''
+                    gameMode='duels'
+                    onGameModeChange={() => {}}
+                    showModeToggle={false}
+                    onLogoClick={() => router.push('/')}
+                />
+            </div>
             <div className='flex flex-1 flex-col items-center justify-center px-4 pb-16 text-center'>
                 <h1 className='text-2xl font-bold'>Party</h1>
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>

@@ -186,7 +186,7 @@ export default function DuelMatchPage() {
     return (
         <main
             className={`relative mx-auto flex min-h-dvh flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4 ${
-                classic ? 'max-w-5xl' : 'max-w-3xl'
+                classic ? 'max-w-7xl' : 'max-w-3xl'
             }`}
         >
             {match.reconnecting ? (
