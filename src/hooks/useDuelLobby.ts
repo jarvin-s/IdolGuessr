@@ -6,14 +6,13 @@ import { useAuth } from '@/components/auth/AuthProvider'
 import { useDuelHeartbeat } from '@/hooks/useDuelHeartbeat'
 import {
     getDuelLobby,
-    getDuelState,
     kickDuelMember,
     leaveDuelLobby,
     setDuelTeam,
     startDuelLobby,
     updateDuelLobby,
 } from '@/lib/duels/api'
-import { duelErrorCode, duelErrorMessage } from '@/lib/duels/errors'
+import { duelErrorMessage } from '@/lib/duels/errors'
 import { resolveOnline } from '@/lib/duels/presence'
 import {
     ensureRealtimeAuth,
@@ -21,7 +20,7 @@ import {
     subscribeDuelUser,
     type DuelSocketStatus,
 } from '@/lib/duels/realtime'
-import { inProgressMatchId, openDuelMatch } from '@/lib/duels/resume'
+import { inProgressMatchId, isMatchPlayer, openDuelMatch } from '@/lib/duels/resume'
 import type { DuelConfig, DuelLobby } from '@/lib/duels/types'
 
 export { duelRematchKey } from '@/lib/duels/resume'
@@ -94,14 +93,7 @@ export function useDuelLobby(code: string) {
     )
 
     const playingIn = useCallback(
-        async (matchId: string) => {
-            try {
-                const state = await getDuelState(matchId)
-                return state.players.some((player) => player.user_id === myId && !player.left)
-            } catch (err) {
-                return duelErrorCode(err) !== 'not_member'
-            }
-        },
+        (matchId: string) => isMatchPlayer(matchId, myId),
         [myId]
     )
 

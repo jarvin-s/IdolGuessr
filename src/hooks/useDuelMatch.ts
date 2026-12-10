@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { useDuelHeartbeat } from '@/hooks/useDuelHeartbeat'
 import { useServerClock } from '@/hooks/useServerClock'
@@ -353,6 +354,7 @@ function firstFrameUrl(idol: DuelPublicIdol, imageMode: ImageMode) {
 }
 
 export function useDuelMatch(matchId: string) {
+    const router = useRouter()
     const { profile, ready } = useAuth()
     const { now, sync } = useServerClock()
     const [model, dispatch] = useReducer(reduce, undefined, initial)
@@ -457,13 +459,26 @@ export function useDuelMatch(matchId: string) {
             for (const event of queued) applyEvent(event)
         }
         void load(true).catch((error) => {
-            if (!cancelled) dispatch({ type: 'error', error: duelErrorMessage(error) })
+            if (cancelled) return
+            if (duelErrorCode(error) === 'not_member') {
+                let lobbyCode = ''
+                try {
+                    lobbyCode = window.sessionStorage.getItem(duelRematchKey(matchId)) ?? ''
+                } catch {
+                    lobbyCode = ''
+                }
+                if (lobbyCode) {
+                    router.replace(`/party/${lobbyCode}`)
+                    return
+                }
+            }
+            dispatch({ type: 'error', error: duelErrorMessage(error) })
         })
         return () => {
             cancelled = true
             unsubscribe()
         }
-    }, [ready, selfId, matchId, applySnapshot, generation])
+    }, [ready, selfId, matchId, applySnapshot, generation, router])
 
     const reconnect = useCallback(() => {
         setConnection('connecting')

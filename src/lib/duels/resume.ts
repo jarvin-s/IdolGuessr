@@ -1,4 +1,4 @@
-import { getDuelLobby } from '@/lib/duels/api'
+import { getDuelLobby, getDuelState } from '@/lib/duels/api'
 import { duelErrorCode } from '@/lib/duels/errors'
 import type { DuelLobby } from '@/lib/duels/types'
 
@@ -9,6 +9,16 @@ export function duelRematchKey(matchId: string) {
 export function inProgressMatchId(lobby: DuelLobby | null | undefined) {
     if (!lobby || lobby.status !== 'in_match' || !lobby.match_id) return ''
     return lobby.match_id
+}
+
+export async function isMatchPlayer(matchId: string, userId: string) {
+    if (!matchId || !userId) return false
+    try {
+        const state = await getDuelState(matchId)
+        return state.players.some((player) => player.user_id === userId && !player.left)
+    } catch (error) {
+        return duelErrorCode(error) !== 'not_member'
+    }
 }
 
 export async function recoverableMatchId(code: string, error: unknown) {
