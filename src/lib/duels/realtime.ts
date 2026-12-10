@@ -233,6 +233,13 @@ export function subscribeDuelMatch(
             onBroadcast(channel, 'player_left', (data) => {
                 handlers.onEvent({ type: 'player_left', ...data } as DuelMatchEvent)
             })
+            onBroadcast(channel, 'player_joined', (data) => {
+                handlers.onEvent({
+                    type: 'player_joined',
+                    user_id: typeof data.user_id === 'string' ? data.user_id : undefined,
+                    server_now: typeof data.server_now === 'string' ? data.server_now : undefined,
+                })
+            })
             onBroadcast(channel, 'player_ready', (data) => {
                 handlers.onEvent({
                     type: 'player_ready',

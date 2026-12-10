@@ -427,6 +427,14 @@ export function useDuelMatch(matchId: string) {
             const queued: DuelMatchEvent[] = []
             const applyEvent = (event: DuelMatchEvent) => {
                 if ('server_now' in event && event.server_now) syncRef.current(event.server_now)
+                if (event.type === 'player_joined') {
+                    void getDuelState(matchId)
+                        .then((duel) => {
+                            if (!cancelled) applySnapshot(duel)
+                        })
+                        .catch(() => undefined)
+                    return
+                }
                 dispatch({ type: 'event', event, selfId, now: nowRef.current() })
             }
             if (resubscribe) {

@@ -174,6 +174,7 @@ export type DuelMatchEvent =
           > | null
       }
     | { type: 'player_left'; user_id: string }
+    | { type: 'player_joined'; user_id?: string; server_now?: string }
     | { type: 'player_ready'; user_id: string; server_now?: string }
     | {
           type: 'match_ready'
