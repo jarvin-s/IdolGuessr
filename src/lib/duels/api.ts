@@ -80,6 +80,10 @@ export function leaveDuelQueue() {
     return rpc<{ queued: boolean }>('leave_duel_queue')
 }
 
+export function getDuelQueueCounts() {
+    return rpc<{ unranked: number; ranked: number }>('duel_queue_counts')
+}
+
 export function getDuelState(matchId: string) {
     return rpc<DuelState>('get_duel_state', { p_match: matchId })
 }

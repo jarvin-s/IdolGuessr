@@ -241,7 +241,7 @@ export default function DuelLobby({
                     <DuelReconnectNotice onReconnect={onReconnect} />
                 ) : isHost && canStart ? (
                     <DuelButton onClick={onStart} disabled={starting}>
-                        {starting ? 'Starting...' : 'Start'}
+                        {starting ? 'Starting...' : 'Start game!'}
                     </DuelButton>
                 ) : (
                     <div className='flex w-full max-w-lg flex-col items-center gap-3 px-4'>

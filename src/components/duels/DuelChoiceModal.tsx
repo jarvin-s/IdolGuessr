@@ -1,6 +1,9 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { getDuelQueueCounts } from '@/lib/duels/api'
+
+const QUEUE_COUNT_POLL_MS = 5000
 
 export default function DuelChoiceModal({
     open,
@@ -15,6 +18,7 @@ export default function DuelChoiceModal({
     onRanked?: () => void
     rankedDisabled?: boolean
 }) {
+    const counts = useQueueCounts(open)
     if (!open) return null
 
     return (
@@ -41,7 +45,12 @@ export default function DuelChoiceModal({
                 </p>
                 <div className='mt-6 flex flex-col gap-3'>
                     {onQuickMatch ? (
-                        <ChoiceButton onClick={onQuickMatch} tone='primary' icon={<QuickMatchIcon />}>
+                        <ChoiceButton
+                            onClick={onQuickMatch}
+                            tone='primary'
+                            icon={<QuickMatchIcon />}
+                            waiting={counts?.unranked}
+                        >
                             Quick match
                         </ChoiceButton>
                     ) : null}
@@ -53,6 +62,7 @@ export default function DuelChoiceModal({
                                 tone='secondary'
                                 icon={<RankedIcon />}
                                 describedBy={rankedDisabled ? 'ranked-login-note' : undefined}
+                                waiting={counts?.ranked}
                             >
                                 Ranked match
                             </ChoiceButton>
@@ -70,7 +80,37 @@ export default function DuelChoiceModal({
 }
 
 const choiceButton =
-    'relative flex h-11 w-full cursor-pointer items-center justify-center rounded-full px-12 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+    'relative flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full px-12 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+
+function useQueueCounts(open: boolean) {
+    const [counts, setCounts] = useState<{ unranked: number; ranked: number } | null>(null)
+
+    useEffect(() => {
+        if (!open) return
+        let cancel = false
+        const load = () => {
+            void getDuelQueueCounts()
+                .then((next) => {
+                    if (!cancel) setCounts(next)
+                })
+                .catch(() => {
+                    if (!cancel) setCounts(null)
+                })
+        }
+        load()
+        const id = window.setInterval(load, QUEUE_COUNT_POLL_MS)
+        return () => {
+            cancel = true
+            window.clearInterval(id)
+        }
+    }, [open])
+
+    return counts
+}
+
+function queueLabel(count: number) {
+    return count === 1 ? '1 in queue' : `${count} in queue`
+}
 
 const tones = {
     primary: 'border-2 border-transparent bg-pink-600 text-white hover:bg-pink-700',
@@ -84,6 +124,7 @@ function ChoiceButton({
     disabled = false,
     tone,
     describedBy,
+    waiting,
 }: {
     children: ReactNode
     icon: ReactNode
@@ -91,6 +132,7 @@ function ChoiceButton({
     disabled?: boolean
     tone: keyof typeof tones
     describedBy?: string
+    waiting?: number
 }) {
     return (
         <button
@@ -101,7 +143,12 @@ function ChoiceButton({
             className={`${choiceButton} ${tones[tone]}`}
         >
             <span className='absolute left-4 flex h-5 w-5 items-center justify-center'>{icon}</span>
-            {children}
+            <span className='flex flex-col items-center leading-tight'>
+                <span>{children}</span>
+                {waiting == null ? null : (
+                    <span className='text-xs font-medium opacity-80'>{queueLabel(waiting)}</span>
+                )}
+            </span>
         </button>
     )
 }
