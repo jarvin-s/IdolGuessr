@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/AuthProvider'
 import SignInButton from '@/components/auth/SignInButton'
+import PartySummary from '@/components/duels/PartySummary'
 import RankedSummary from '@/components/ranked/RankedSummary'
 import { useNicknameCheck } from '@/hooks/useNicknameCheck'
 import { getStreaks, saveNickname, type StreakRow } from '@/lib/player'
@@ -192,6 +193,7 @@ export default function ProfilePage() {
             )}
 
             <RankedSummary />
+            <PartySummary />
 
             <h2 className='mt-8 text-xl font-bold uppercase'>Streaks</h2>
             <p className='mt-1 text-sm text-gray-500 dark:text-zinc-400'>

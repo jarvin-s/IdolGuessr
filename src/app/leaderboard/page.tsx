@@ -11,7 +11,7 @@ import RankBadge from '@/components/ranked/RankBadge'
 import RatingDisplay from '@/components/ranked/RatingDisplay'
 import BetaTag from '@/components/ui/BetaTag'
 import { fetchLeaderboard } from '@/lib/player'
-import { fetchDuelLeaderboard } from '@/lib/duels/api'
+import { fetchDuelLeaderboard, fetchPartyLeaderboard } from '@/lib/duels/api'
 import { getRankedLeaderboard } from '@/lib/ranked/api'
 import type { DuelLeaderboardMe, DuelLeaderboardRow } from '@/lib/duels/types'
 import type { RankedLeaderboardMe, RankedLeaderboardRow } from '@/lib/ranked/types'
@@ -29,6 +29,7 @@ const TABS = [
     { id: 'hangul', label: 'Hangul' },
     { id: 'classic', label: 'Classic' },
     { id: 'duels', label: 'Duels' },
+    { id: 'party', label: 'Party' },
 ] as const
 
 const DUEL_BOARDS = [
@@ -182,6 +183,30 @@ function percent(rate: number) {
     return `${Math.round(rate * 100)}%`
 }
 
+function partyFooter(me: DuelLeaderboardMe) {
+    if (!me.eligible) {
+        return (
+            <>
+                {me.matches === 0 ? 'Sign in, then choose' : 'Choose'} a nickname on your{' '}
+                <Link href='/profile' className='font-semibold underline'>
+                    profile page
+                </Link>{' '}
+                and you will show up on the leaderboard.
+            </>
+        )
+    }
+    if (me.matches_needed > 0) {
+        return <>Play {me.matches_needed} more party games to qualify.</>
+    }
+    return (
+        <>
+            <span className='font-bold'>You:</span> {me.nickname} · {me.matches} games · {me.wins}{' '}
+            wins · {percent(me.win_rate)}
+            {me.rank ? ` · Rank ${me.rank}` : ''}
+        </>
+    )
+}
+
 function duelFooter(me: DuelLeaderboardMe) {
     if (!me.eligible) {
         return (
@@ -223,6 +248,8 @@ export default function LeaderboardPage() {
     const [duelBoard, setDuelBoard] = useState<(typeof DUEL_BOARDS)[number]['id']>('unranked')
     const [duelRows, setDuelRows] = useState<DuelLeaderboardRow[]>([])
     const [duelMe, setDuelMe] = useState<DuelLeaderboardMe | null>(null)
+    const [partyRows, setPartyRows] = useState<DuelLeaderboardRow[]>([])
+    const [partyMe, setPartyMe] = useState<DuelLeaderboardMe | null>(null)
     const [rankedRows, setRankedRows] = useState<RankedLeaderboardRow[]>([])
     const [rankedMe, setRankedMe] = useState<RankedLeaderboardMe | null>(null)
     const [classicList, setClassicList] =
@@ -243,6 +270,10 @@ export default function LeaderboardPage() {
 
     useEffect(() => {
         const requested = new URLSearchParams(window.location.search).get('tab')
+        if (requested === 'party') {
+            setTab('party')
+            return
+        }
         if (requested === 'duels' || requested === 'ranked') {
             setTab('duels')
             setDuelBoard(requested === 'ranked' ? 'ranked' : 'unranked')
@@ -253,6 +284,20 @@ export default function LeaderboardPage() {
         let cancelled = false
         const load = async () => {
             try {
+                if (tab === 'party') {
+                    const data = await fetchPartyLeaderboard(PAGE_SIZE, 10)
+                    if (cancelled) return
+                    setPartyRows(data.rows ?? [])
+                    setPartyMe(data.me)
+                    setDuelRows([])
+                    setDuelMe(null)
+                    setRankedRows([])
+                    setRankedMe(null)
+                    setRows([])
+                    setMe(null)
+                    setError('')
+                    return
+                }
                 if (tab === 'duels' && duelBoard === 'unranked') {
                     const data = await fetchDuelLeaderboard(PAGE_SIZE, 10)
                     if (cancelled) return
@@ -260,6 +305,8 @@ export default function LeaderboardPage() {
                     setDuelMe(data.me)
                     setRankedRows([])
                     setRankedMe(null)
+                    setPartyRows([])
+                    setPartyMe(null)
                     setRows([])
                     setMe(null)
                     setError('')
@@ -272,6 +319,8 @@ export default function LeaderboardPage() {
                     setRankedMe(data.me)
                     setDuelRows([])
                     setDuelMe(null)
+                    setPartyRows([])
+                    setPartyMe(null)
                     setRows([])
                     setMe(null)
                     setError('')
@@ -290,6 +339,8 @@ export default function LeaderboardPage() {
                 if (cancelled) return
                 setRows(data.rows ?? [])
                 setMe(data.me)
+                setPartyRows([])
+                setPartyMe(null)
                 setError('')
             } catch (err) {
                 if (!cancelled)
@@ -339,6 +390,8 @@ export default function LeaderboardPage() {
                     </>
                 ) : tab === 'duels' ? (
                     'Win rate after at least 10 duels. Guests and accounts without a nickname are left off.'
+                ) : tab === 'party' ? (
+                    'Win rate after at least 10 party games. Guests and accounts without a nickname are left off.'
                 ) : tab === 'classic' ? (
                     'Highest streak. Equal streaks go to the lower average guesses. Guests and accounts without a nickname are left off.'
                 ) : (
@@ -469,6 +522,19 @@ export default function LeaderboardPage() {
                     )}
                     footer={duelMe ? duelFooter(duelMe) : null}
                 />
+            ) : tab === 'party' ? (
+                <LeaderboardList
+                    rows={partyRows}
+                    empty='No party games yet.'
+                    statLabel='Games · wins · %'
+                    columns='grid grid-cols-[minmax(0,1fr)_3.25rem_10.5rem] items-center gap-3'
+                    renderStats={(row) => (
+                        <>
+                            {row.matches} · {row.wins} · {percent(row.win_rate)}
+                        </>
+                    )}
+                    footer={partyMe ? partyFooter(partyMe) : null}
+                />
             ) : tab === 'duels' ? (
                 <LeaderboardList
                     rows={rankedRows.map((row) => ({ ...row, rank: row.position }))}
@@ -484,11 +550,11 @@ export default function LeaderboardPage() {
             ) : (
                 <TopThree rows={rows} showAverage={tab === 'classic'} />
             )}
-            {tab !== 'duels' && rows.length === 0 ? (
+            {tab !== 'duels' && tab !== 'party' && rows.length === 0 ? (
                 <p className='mt-6 text-sm text-gray-500'>
                     No ranked streaks yet.
                 </p>
-            ) : tab !== 'duels' && rows.some((row) => row.rank > 3) ? (
+            ) : tab !== 'duels' && tab !== 'party' && rows.some((row) => row.rank > 3) ? (
                 <ol
                     className='hide-scrollbar mt-6 flex flex-col gap-2 overflow-y-auto'
                     style={{
@@ -538,7 +604,7 @@ export default function LeaderboardPage() {
                         ))}
                 </ol>
             ) : null}
-            {tab !== 'duels' && me ? (
+            {tab !== 'duels' && tab !== 'party' && me ? (
                 <p className='mt-6 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-zinc-700'>
                     <span className='font-bold'>You:</span> {me.nickname ?? '?'}{' '}
                     · <span className='font-bold'>Best streak:</span>{' '}

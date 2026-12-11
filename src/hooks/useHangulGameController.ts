@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import posthog from 'posthog-js'
 import { revealHangulGroup } from '@/lib/game/actions'
-import { clearRunEnded, consumeRoundSkip, endedRunStreak, flushPlayerSettingsNow, getHangulGame, getProfile, judgeRoundGuess, refreshOverview, runAwaitingPlayAgain, savePlayerSettings, takeHangulImages } from '@/lib/player'
+import { clearRunEnded, consumeRoundSkip, endedRunStreak, flushPlayerSettingsNow, focusIssuedIdol, getHangulGame, getProfile, judgeRoundGuess, refreshOverview, runAwaitingPlayAgain, savePlayerSettings, takeHangulImages } from '@/lib/player'
 import {
     type HangulImage,
     getHangulImageUrl,
@@ -355,7 +355,11 @@ export function useHangulGameController() {
                     justLoadedGuessesRef.current = false
                 }, 300)
 
-                hangulStats.saveGameState(buildGameState(row, nextImageIndex, prefetchedImages))
+                void hangulStats
+                    .saveGameState(buildGameState(row, nextImageIndex, prefetchedImages))
+                    .then((ok) => {
+                        if (!ok) void refreshOverview().catch(() => undefined)
+                    })
 
                 if (prefetchedImages.length > nextImageIndex) {
                     const nextRow = prefetchedImages[nextImageIndex]
@@ -401,9 +405,13 @@ export function useHangulGameController() {
                             justLoadedGuessesRef.current = false
                         }, 300)
 
-                        hangulStats.saveGameState(
-                            buildGameState(row, nextImageIndex + 1, updatedPrefetched)
-                        )
+                        void hangulStats
+                            .saveGameState(
+                                buildGameState(row, nextImageIndex + 1, updatedPrefetched),
+                            )
+                            .then((ok) => {
+                                if (!ok) void refreshOverview().catch(() => undefined)
+                            })
 
                         newImages.forEach((img) => {
                             if (img.img_bucket) addSeenHangulIdol(img.img_bucket)
@@ -717,36 +725,9 @@ export function useHangulGameController() {
                 return
             }
             issuedFocusBucketRef.current = hangulImage.img_bucket
-            hangulStats.saveGameState({
-                groupType: hangulImage.group_type || '',
-                imgBucket: hangulImage.img_bucket,
-                groupCategory: hangulImage.group_category,
-                base64Group: hangulImage.base64_group,
-                base64Idol: hangulImage.base64_idol,
-                encodedIdolName: encodeIdolName(hangulImage.name || ''),
-                encodedAltName: hangulImage.alt_name
-                    ? encodeIdolName(hangulImage.alt_name)
-                    : undefined,
-                hangulName: hangulImage.hangul_name,
-                idolId: hangulImage.id,
-                groupName: hangulImage.group_name,
-                imageRevealed: imageRevealed,
-                skipsRemaining: skipsRemaining,
-                guesses: guesses,
-                savedAt: new Date().toISOString(),
-                prefetchedImages: prefetchedImages.map((img) => ({
-                    id: img.id,
-                    name: img.name,
-                    alt_name: img.alt_name,
-                    hangul_name: img.hangul_name,
-                    group_type: img.group_type || '',
-                    img_bucket: img.img_bucket,
-                    group_category: img.group_category,
-                    base64_group: img.base64_group,
-                    base64_idol: img.base64_idol,
-                    group_name: img.group_name,
-                })),
-                currentImageIndex: currentImageIndex,
+            const issuedKey = hangulImage.id > 0 ? String(hangulImage.id) : hangulImage.img_bucket
+            void focusIssuedIdol('hangul', issuedKey).then((ok) => {
+                if (!ok) void refreshOverview().catch(() => undefined)
             })
         }
     }, [
@@ -754,11 +735,6 @@ export function useHangulGameController() {
         gameWon,
         gameLost,
         guesses,
-        imageRevealed,
-        skipsRemaining,
-        prefetchedImages,
-        currentImageIndex,
-        hangulStats,
     ])
 
     const revealGroup = useCallback(async () => {
