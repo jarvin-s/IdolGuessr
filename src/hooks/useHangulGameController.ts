@@ -605,6 +605,7 @@ export function useHangulGameController() {
             hangulImage,
             lastIncorrectGuess,
             hangulStats,
+            remainingGuesses,
         ]
     )
 
