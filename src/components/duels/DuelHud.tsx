@@ -14,7 +14,7 @@ export default function DuelHud({
     secondsLeft,
     multiplier,
     roundNo,
-    onlineIds,
+    playerOnline,
     reconnecting = false,
     correctIds,
     doneIds,
@@ -30,7 +30,7 @@ export default function DuelHud({
     secondsLeft: number
     multiplier: number
     roundNo: number
-    onlineIds: string[]
+    playerOnline: (userId: string) => boolean | null
     reconnecting?: boolean
     correctIds: string[]
     doneIds: string[]
@@ -61,7 +61,7 @@ export default function DuelHud({
                     <PlayerBadge
                         key={player.user_id}
                         player={player}
-                        online={onlineIds.includes(player.user_id)}
+                        online={playerOnline(player.user_id) !== false}
                         done={doneIds.includes(player.user_id)}
                         correct={correctIds.includes(player.user_id)}
                         toast={toasts[player.user_id]}

@@ -11,7 +11,7 @@ import { useNicknameCheck } from '@/hooks/useNicknameCheck'
 import { joinDuelLobby } from '@/lib/duels/api'
 import { duelErrorCode, duelErrorMessage } from '@/lib/duels/errors'
 import { nicknameFormatMessage } from '@/lib/nickname/format'
-import { inProgressMatchId, openDuelMatch, recoverableMatchId } from '@/lib/duels/resume'
+import { inProgressMatchId, isMatchPlayer, openDuelMatch, recoverableMatchId } from '@/lib/duels/resume'
 import { useDuelLobby } from '@/hooks/useDuelLobby'
 import type { DuelLobby as Lobby } from '@/lib/duels/types'
 
@@ -19,7 +19,8 @@ export default function PartyLobbyPage() {
     const params = useParams()
     const router = useRouter()
     const code = String(params.code ?? '').toUpperCase()
-    const { ready } = useAuth()
+    const { ready, profile } = useAuth()
+    const myId = profile?.id ?? ''
     const [nickname, setNickname] = useState('')
     const [needsNickname, setNeedsNickname] = useState(false)
     const [joined, setJoined] = useState(false)
@@ -37,54 +38,74 @@ export default function PartyLobbyPage() {
         [router, code]
     )
 
-    const acceptLobby = useCallback((next: Lobby) => {
-        const matchId = inProgressMatchId(next)
-        if (matchId) {
-            setResumeMatchId(matchId)
-            return
-        }
-        setJoined(true)
-    }, [])
+    const acceptLobby = useCallback(
+        async (next: Lobby) => {
+            const matchId = inProgressMatchId(next)
+            if (matchId && (await isMatchPlayer(matchId, myId))) {
+                setResumeMatchId(matchId)
+                return
+            }
+            setJoined(true)
+        },
+        [myId]
+    )
 
-    const failJoin = useCallback(async (error: unknown) => {
-        if (duelErrorCode(error) === 'nickname_required') {
-            setNeedsNickname(true)
-            return
-        }
-        const matchId = await recoverableMatchId(code, error)
-        if (matchId) {
-            setResumeMatchId(matchId)
-            return
-        }
-        setJoinError(duelErrorMessage(error))
-    }, [code])
+    const failJoin = useCallback(
+        async (error: unknown) => {
+            if (duelErrorCode(error) === 'nickname_required') {
+                setNeedsNickname(true)
+                return
+            }
+            const matchId = await recoverableMatchId(code, error)
+            if (matchId && (await isMatchPlayer(matchId, myId))) {
+                setResumeMatchId(matchId)
+                return
+            }
+            if (matchId) {
+                setJoined(true)
+                return
+            }
+            setJoinError(duelErrorMessage(error))
+        },
+        [code, myId]
+    )
 
     useEffect(() => {
-        if (!ready || !code) return
+        if (!ready || !code || !myId) return
         let cancelled = false
         void joinDuelLobby(code)
-            .then((next) => {
-                if (!cancelled) acceptLobby(next)
+            .then(async (next) => {
+                if (cancelled) return
+                const matchId = inProgressMatchId(next)
+                if (matchId && (await isMatchPlayer(matchId, myId))) {
+                    if (!cancelled) setResumeMatchId(matchId)
+                    return
+                }
+                if (!cancelled) setJoined(true)
             })
-            .catch((error: unknown) => {
+            .catch(async (error: unknown) => {
                 if (cancelled) return
                 if (duelErrorCode(error) === 'nickname_required') {
                     setNeedsNickname(true)
                     return
                 }
-                void recoverableMatchId(code, error).then((matchId) => {
-                    if (cancelled) return
-                    if (matchId) {
-                        setResumeMatchId(matchId)
-                        return
-                    }
-                    setJoinError(duelErrorMessage(error))
-                })
+                const matchId = await recoverableMatchId(code, error)
+                if (cancelled) return
+                if (matchId && (await isMatchPlayer(matchId, myId))) {
+                    if (!cancelled) setResumeMatchId(matchId)
+                    return
+                }
+                if (cancelled) return
+                if (matchId) {
+                    setJoined(true)
+                    return
+                }
+                setJoinError(duelErrorMessage(error))
             })
         return () => {
             cancelled = true
         }
-    }, [ready, code, acceptLobby])
+    }, [ready, code, myId])
 
     useEffect(() => {
         if (!resumeMatchId) return
@@ -107,7 +128,7 @@ export default function PartyLobbyPage() {
         setJoining(true)
         setJoinError('')
         try {
-            acceptLobby(await joinDuelLobby(code, name))
+            await acceptLobby(await joinDuelLobby(code, name))
         } catch (error) {
             await failJoin(error)
             setJoining(false)
@@ -204,7 +225,9 @@ export default function PartyLobbyPage() {
                 lobby={lobby.lobby}
                 myId={lobby.myId}
                 isHost={lobby.isHost}
-                onlineIds={lobby.onlineIds}
+                memberOnline={lobby.memberOnline}
+                absentCount={lobby.absentCount}
+                notice={lobby.notice}
                 reconnecting={lobby.reconnecting}
                 canStart={lobby.canStart}
                 error={lobby.actionError}
@@ -224,7 +247,9 @@ function PartyLobbyFrame({ children }: { children: React.ReactNode }) {
     return (
         <main className='min-h-dvh overflow-x-clip'>
             <div className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col'>
-                <DuelPageHeader />
+                <div className='mx-auto w-full sm:max-w-md'>
+                    <DuelPageHeader />
+                </div>
                 {children}
             </div>
         </main>

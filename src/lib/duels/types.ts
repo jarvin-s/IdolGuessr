@@ -25,6 +25,8 @@ export interface DuelPlayer {
     avatar_url: string | null
     left: boolean
     ready?: boolean
+    online?: boolean | null
+    last_seen_at?: string | null
 }
 
 export interface DuelLobby {
@@ -35,6 +37,22 @@ export interface DuelLobby {
     status: 'open' | 'in_match' | 'closed'
     match_id: string | null
     members: DuelPlayer[]
+    server_now?: string
+    online_seconds?: number
+    heartbeat_seconds?: number
+}
+
+export interface DuelHeartbeat {
+    server_now: string
+    online_seconds: number
+    heartbeat_seconds: number
+    lobby_seen: Record<string, string | null> | null
+    match_seen: Record<string, string | null> | null
+}
+
+export interface DuelStartResult {
+    match_id: string
+    players?: string[]
 }
 
 export interface DuelPublicIdol {
@@ -90,6 +108,7 @@ export interface DuelState {
     last_result: DuelRoundResult | null
     winner_team: 1 | 2 | null
     server_now: string
+    online_seconds?: number
     player_stats?: Record<string, DuelPlayerStats> | null
 }
 
@@ -155,6 +174,7 @@ export type DuelMatchEvent =
           > | null
       }
     | { type: 'player_left'; user_id: string }
+    | { type: 'player_joined'; user_id?: string; server_now?: string }
     | { type: 'player_ready'; user_id: string; server_now?: string }
     | {
           type: 'match_ready'
