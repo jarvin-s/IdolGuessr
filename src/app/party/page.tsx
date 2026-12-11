@@ -10,11 +10,12 @@ import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
 import { createDuelLobby, joinDuelLobby } from '@/lib/duels/api'
 import { loadDuelConfig } from '@/lib/duels/config'
 import { duelErrorMessage } from '@/lib/duels/errors'
-import { inProgressMatchId, openDuelMatch, recoverableMatchId } from '@/lib/duels/resume'
+import { inProgressMatchId, isMatchPlayer, openDuelMatch, recoverableMatchId } from '@/lib/duels/resume'
 
 export default function PartyPage() {
     const router = useRouter()
-    const { ready, isGuest } = useAuth()
+    const { ready, isGuest, profile } = useAuth()
+    const myId = profile?.id ?? ''
     const [joinOpen, setJoinOpen] = useState(false)
     const [hosting, setHosting] = useState(false)
     const [joining, setJoining] = useState(false)
@@ -49,17 +50,21 @@ export default function PartyPage() {
         try {
             const lobby = await joinDuelLobby(code, nickname)
             const matchId = inProgressMatchId(lobby)
-            if (matchId) {
+            if (matchId && (await isMatchPlayer(matchId, myId))) {
                 setResume({ matchId, code: lobby.code })
                 setJoining(false)
                 return
             }
-            router.push(`/party/${code}`)
+            router.push(`/party/${lobby.code || code}`)
         } catch (error) {
             const matchId = await recoverableMatchId(code, error)
-            if (matchId) {
+            if (matchId && (await isMatchPlayer(matchId, myId))) {
                 setResume({ matchId, code })
                 setJoining(false)
+                return
+            }
+            if (matchId) {
+                router.push(`/party/${code}`)
                 return
             }
             setJoinError(duelErrorMessage(error))
@@ -69,13 +74,15 @@ export default function PartyPage() {
 
     return (
         <main className='mx-auto flex min-h-dvh w-full max-w-lg flex-col'>
-            <GameHeader
-                timer=''
-                gameMode='duels'
-                onGameModeChange={() => {}}
-                showModeToggle={false}
-                onLogoClick={() => router.push('/')}
-            />
+            <div className='mx-auto w-full sm:max-w-md'>
+                <GameHeader
+                    timer=''
+                    gameMode='duels'
+                    onGameModeChange={() => {}}
+                    showModeToggle={false}
+                    onLogoClick={() => router.push('/')}
+                />
+            </div>
             <div className='flex flex-1 flex-col items-center justify-center px-4 pb-16 text-center'>
                 <h1 className='text-2xl font-bold'>Party</h1>
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>

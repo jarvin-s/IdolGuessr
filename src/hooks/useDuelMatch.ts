@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { useDuelHeartbeat } from '@/hooks/useDuelHeartbeat'
 import { useServerClock } from '@/hooks/useServerClock'
 import {
     forfeitDuel,
@@ -27,6 +29,7 @@ import {
     whenDuelSocketReady,
     type DuelSocketStatus,
 } from '@/lib/duels/realtime'
+import { resolveOnline } from '@/lib/duels/presence'
 import { getImageUrl } from '@/lib/supabase'
 import type {
     DuelGuessResult,
@@ -54,7 +57,6 @@ const READY_WAIT_MS = 4000
 interface Model {
     duel: DuelState | null
     feed: GuessFeedItem[]
-    onlineIds: string[]
     error: string | null
     holdUntil: number
     ranked: Record<string, RankedResult> | null
@@ -64,7 +66,6 @@ type Action =
     | { type: 'snapshot'; duel: DuelState }
     | { type: 'event'; event: DuelMatchEvent; selfId: string; now: number }
     | { type: 'guess_result'; guess: string; result: DuelGuessResult; selfId: string; now: number }
-    | { type: 'presence'; ids: string[] }
     | { type: 'error'; error: string | null }
 
 function feedId(userId: string, roundNo: number, guessCount: number) {
@@ -136,7 +137,6 @@ function holdFor(previous: DuelState | null, next: DuelState, currentHold: numbe
 
 function reduce(model: Model, action: Action): Model {
     if (action.type === 'error') return { ...model, error: action.error }
-    if (action.type === 'presence') return { ...model, onlineIds: action.ids }
     if (action.type === 'snapshot') {
         const current = model.duel
         const currentRound = current?.current_round?.round_no ?? 0
@@ -311,7 +311,7 @@ function reduce(model: Model, action: Action): Model {
 }
 
 function initial(): Model {
-    return { duel: null, feed: [], onlineIds: [], error: null, holdUntil: 0, ranked: null }
+    return { duel: null, feed: [], error: null, holdUntil: 0, ranked: null }
 }
 
 function activePlayers(duel: DuelState | null) {
@@ -354,6 +354,7 @@ function firstFrameUrl(idol: DuelPublicIdol, imageMode: ImageMode) {
 }
 
 export function useDuelMatch(matchId: string) {
+    const router = useRouter()
     const { profile, ready } = useAuth()
     const { now, sync } = useServerClock()
     const [model, dispatch] = useReducer(reduce, undefined, initial)
@@ -372,6 +373,10 @@ export function useDuelMatch(matchId: string) {
     const readyFor = useRef('')
     const syncedStart = useRef('')
     const selfId = profile?.id ?? ''
+    const presence = useDuelHeartbeat({
+        matchId,
+        enabled: model.duel?.status === 'active',
+    })
     const outbox = useRef(createGuessOutbox())
     const batchTimer = useRef<number | null>(null)
 
@@ -422,6 +427,14 @@ export function useDuelMatch(matchId: string) {
             const queued: DuelMatchEvent[] = []
             const applyEvent = (event: DuelMatchEvent) => {
                 if ('server_now' in event && event.server_now) syncRef.current(event.server_now)
+                if (event.type === 'player_joined') {
+                    void getDuelState(matchId)
+                        .then((duel) => {
+                            if (!cancelled) applySnapshot(duel)
+                        })
+                        .catch(() => undefined)
+                    return
+                }
                 dispatch({ type: 'event', event, selfId, now: nowRef.current() })
             }
             if (resubscribe) {
@@ -433,7 +446,6 @@ export function useDuelMatch(matchId: string) {
                         }
                         applyEvent(event)
                     },
-                    onPresence: (ids) => dispatch({ type: 'presence', ids }),
                     onStatus: (next) => {
                         const previous = status
                         status = next
@@ -455,13 +467,26 @@ export function useDuelMatch(matchId: string) {
             for (const event of queued) applyEvent(event)
         }
         void load(true).catch((error) => {
-            if (!cancelled) dispatch({ type: 'error', error: duelErrorMessage(error) })
+            if (cancelled) return
+            if (duelErrorCode(error) === 'not_member') {
+                let lobbyCode = ''
+                try {
+                    lobbyCode = window.sessionStorage.getItem(duelRematchKey(matchId)) ?? ''
+                } catch {
+                    lobbyCode = ''
+                }
+                if (lobbyCode) {
+                    router.replace(`/party/${lobbyCode}`)
+                    return
+                }
+            }
+            dispatch({ type: 'error', error: duelErrorMessage(error) })
         })
         return () => {
             cancelled = true
             unsubscribe()
         }
-    }, [ready, selfId, matchId, applySnapshot, generation])
+    }, [ready, selfId, matchId, applySnapshot, generation, router])
 
     const reconnect = useCallback(() => {
         setConnection('connecting')
@@ -749,6 +774,33 @@ export function useDuelMatch(matchId: string) {
         [announceGuess, matchId, selfId]
     )
 
+    const syncPresence = presence.sync
+    useEffect(() => {
+        if (model.duel?.server_now) syncPresence(model.duel.server_now)
+    }, [model.duel?.server_now, syncPresence])
+
+    const playerOnline = useCallback(
+        (userId: string): boolean | null => {
+            const duel = model.duel
+            const player = duel?.players.find((item) => item.user_id === userId)
+            if (!player || player.left) return false
+            const reportedLeft =
+                Object.prototype.hasOwnProperty.call(presence.seen, userId) && presence.seen[userId] == null
+            return resolveOnline({
+                self: userId === selfId,
+                visible: presence.visible,
+                left: player.left,
+                reportedLeft,
+                lastSeen: player.last_seen_at,
+                reported: presence.seen[userId],
+                serverFlag: player.online,
+                nowMs: presence.nowMs,
+                onlineSeconds: duel?.online_seconds ?? presence.onlineSeconds,
+            })
+        },
+        [model.duel, presence.nowMs, presence.onlineSeconds, presence.seen, presence.visible, selfId]
+    )
+
     const forfeit = useCallback(async () => {
         try {
             const duel = await forfeitDuel(matchId)
@@ -766,7 +818,7 @@ export function useDuelMatch(matchId: string) {
         pressured: derived.pressured,
         untimed: derived.untimed,
         feed: model.feed,
-        onlineIds: model.onlineIds,
+        playerOnline,
         reconnecting: connection === 'reconnecting',
         reconnect,
         submitGuess,

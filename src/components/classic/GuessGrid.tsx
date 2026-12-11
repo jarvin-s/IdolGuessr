@@ -20,10 +20,12 @@ export default function GuessGrid({
     guesses,
     newestId,
     onRevealEnd,
+    fit = false,
 }: {
     guesses: ClassicFeedback[]
     newestId: number | null
     onRevealEnd?: () => void
+    fit?: boolean
 }) {
     const { attributeReveal } = useColorblind()
     if (guesses.length === 0) {
@@ -37,12 +39,15 @@ export default function GuessGrid({
     const rows = [...guesses].reverse()
 
     return (
-        <div className='mt-6 min-w-0 overflow-x-auto pb-2'>
+        <div className={fit ? 'mt-6 w-full pb-2' : 'mt-6 min-w-0 overflow-x-auto pb-2'}>
             <div
-                className={`mx-auto grid w-max gap-x-1.5 gap-y-1.5 ${proximaNova.className}`}
+                className={`mx-auto grid gap-x-1.5 gap-y-1.5 ${fit ? 'w-full [&_*]:min-w-0' : 'w-max'} ${proximaNova.className}`}
                 style={{
                     perspective: '1200px',
-                    gridTemplateColumns: `7.5rem repeat(${GUESS_COLUMNS.length}, 7.5rem)`,
+                    gridTemplateColumns: fit
+                        ? `repeat(${GUESS_COLUMNS.length + 1}, minmax(0, 7.5rem))`
+                        : `7.5rem repeat(${GUESS_COLUMNS.length}, 7.5rem)`,
+                    justifyContent: fit ? 'center' : undefined,
                 }}
             >
                 <div className={headingClass}>Idol</div>

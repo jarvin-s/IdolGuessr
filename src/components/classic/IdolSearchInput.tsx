@@ -321,7 +321,7 @@ export default function IdolSearchInput({
                     }
                     aria-label='Idol name'
                     autoComplete='off'
-                    className={`min-w-0 flex-1 bg-transparent px-4 py-3 outline-none ${
+                    className={`flex-1 bg-transparent px-4 py-3 outline-none ${
                         success ? 'font-semibold text-white' : ''
                     }`}
                 />

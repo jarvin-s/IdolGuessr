@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { useDuelHeartbeat } from '@/hooks/useDuelHeartbeat'
 import {
     getDuelLobby,
     kickDuelMember,
@@ -12,41 +13,58 @@ import {
     updateDuelLobby,
 } from '@/lib/duels/api'
 import { duelErrorMessage } from '@/lib/duels/errors'
+import { resolveOnline } from '@/lib/duels/presence'
 import {
     ensureRealtimeAuth,
     subscribeDuelLobby,
     subscribeDuelUser,
     type DuelSocketStatus,
 } from '@/lib/duels/realtime'
-import { inProgressMatchId, openDuelMatch } from '@/lib/duels/resume'
+import { inProgressMatchId, isMatchPlayer, openDuelMatch } from '@/lib/duels/resume'
 import type { DuelConfig, DuelLobby } from '@/lib/duels/types'
 
 export { duelRematchKey } from '@/lib/duels/resume'
 
-function teamCounts(lobby: DuelLobby) {
-    return {
-        one: lobby.members.filter((member) => member.team === 1).length,
-        two: lobby.members.filter((member) => member.team === 2).length,
-    }
+export const LEFT_OUT_NOTICE =
+    "A match started without you (you were away). You'll be in the next one."
+
+export function lobbyCanStart(lobby: DuelLobby, online: (userId: string) => boolean | null) {
+    const present = (team: 1 | 2) =>
+        lobby.members.some((member) => member.team === team && online(member.user_id) !== false)
+    return present(1) && present(2)
 }
 
-export function lobbyCanStart(lobby: DuelLobby) {
-    const { one, two } = teamCounts(lobby)
-    return one >= 1 && two >= 1
+export function lobbyAbsentCount(lobby: DuelLobby, online: (userId: string) => boolean | null) {
+    return lobby.members.filter((member) => online(member.user_id) === false).length
+}
+
+function includesPlayer(players: string[] | undefined, userId: string) {
+    if (!players) return true
+    return players.includes(userId)
 }
 
 export function useDuelLobby(code: string) {
     const { profile, ready } = useAuth()
     const router = useRouter()
     const [lobby, setLobby] = useState<DuelLobby | null>(null)
-    const [onlineIds, setOnlineIds] = useState<string[]>([])
     const [connection, setConnection] = useState<DuelSocketStatus>('connecting')
     const [error, setError] = useState('')
     const [actionError, setActionError] = useState('')
+    const [notice, setNotice] = useState('')
     const [starting, setStarting] = useState(false)
+    const [kicked, setKicked] = useState(false)
     const [generation, setGeneration] = useState(0)
     const startingRef = useRef(false)
+    const noticeRef = useRef(false)
+    const statusRef = useRef('')
+    const enteredRef = useRef('')
     const myId = profile?.id ?? ''
+    const presence = useDuelHeartbeat({
+        lobbyId: lobby?.id,
+        enabled: !!lobby && lobby.status === 'open' && !kicked,
+    })
+    const syncRef = useRef(presence.sync)
+    syncRef.current = presence.sync
 
     const openMatch = useCallback(
         (matchId: string, lobbyCode: string) => {
@@ -55,19 +73,32 @@ export function useDuelLobby(code: string) {
         [router]
     )
 
-    const follow = useCallback(
-        (snapshot: DuelLobby) => {
-            const matchId = inProgressMatchId(snapshot)
-            if (!matchId) return false
+    const showLeftOut = useCallback(() => {
+        noticeRef.current = true
+        startingRef.current = false
+        setStarting(false)
+        setNotice(LEFT_OUT_NOTICE)
+    }, [])
+
+    const enterMatch = useCallback(
+        (matchId: string, lobbyCode: string) => {
+            if (!matchId || enteredRef.current === matchId) return
+            enteredRef.current = matchId
+            noticeRef.current = false
+            setNotice('')
             setStarting(true)
-            openMatch(matchId, snapshot.code)
-            return true
+            openMatch(matchId, lobbyCode)
         },
         [openMatch]
     )
 
+    const playingIn = useCallback(
+        (matchId: string) => isMatchPlayer(matchId, myId),
+        [myId]
+    )
+
     useEffect(() => {
-        if (!ready || !myId || !code) return
+        if (!ready || !myId || !code || kicked) return
         let cancelled = false
         let unsubscribe = () => {}
         let unsubscribeUser = () => {}
@@ -77,10 +108,35 @@ export function useDuelLobby(code: string) {
         let resyncToken = 0
         let resyncTimer = 0
 
+        const remember = (snapshot: DuelLobby) => {
+            const previous = statusRef.current
+            statusRef.current = snapshot.status
+            if (snapshot.server_now) syncRef.current(snapshot.server_now)
+            if (
+                snapshot.status === 'open' &&
+                (previous === 'in_match' || (noticeRef.current && !snapshot.match_id))
+            ) {
+                noticeRef.current = false
+                setNotice('')
+            }
+            setLobby(snapshot)
+            return previous
+        }
+
+        const considerMatch = (snapshot: DuelLobby) => {
+            const matchId = inProgressMatchId(snapshot)
+            if (!matchId || noticeRef.current || enteredRef.current === matchId) return
+            void playingIn(matchId).then((playing) => {
+                if (cancelled || noticeRef.current || enteredRef.current === matchId) return
+                if (playing) enterMatch(matchId, snapshot.code)
+                else showLeftOut()
+            })
+        }
+
         const applySnapshot = (snapshot: DuelLobby) => {
             if (cancelled) return
-            setLobby(snapshot)
-            follow(snapshot)
+            const previous = remember(snapshot)
+            if (inProgressMatchId(snapshot) && previous !== 'in_match') considerMatch(snapshot)
         }
 
         const resync = () => {
@@ -105,9 +161,16 @@ export function useDuelLobby(code: string) {
             void authReady.catch(() => undefined)
             if (cancelled) return
             lobbyId = snapshot.id
-            if (inProgressMatchId(snapshot)) {
-                applySnapshot(snapshot)
-                return
+            const matchId = inProgressMatchId(snapshot)
+            if (matchId) {
+                remember(snapshot)
+                const playing = await playingIn(matchId)
+                if (cancelled) return
+                if (playing) {
+                    enterMatch(matchId, snapshot.code)
+                    return
+                }
+                showLeftOut()
             }
             let live = false
             const queued: DuelLobby[] = []
@@ -117,8 +180,7 @@ export function useDuelLobby(code: string) {
                 setConnection(next)
                 const wokeUp =
                     (next === 'open' && previous === 'reconnecting') ||
-                    (next === 'reconnecting' &&
-                        (previous === 'open' || previous === 'connecting'))
+                    (next === 'reconnecting' && (previous === 'open' || previous === 'connecting'))
                 if (wokeUp) resync()
             }
             const onWake = () => scheduleResync()
@@ -139,17 +201,21 @@ export function useDuelLobby(code: string) {
                     }
                     applySnapshot(next)
                 },
-                onMatchStarted: (matchId) => {
-                    setStarting(true)
-                    openMatch(matchId, snapshot.code)
+                onMatchStarted: (startedId, players) => {
+                    if (!includesPlayer(players, myId)) {
+                        statusRef.current = 'in_match'
+                        showLeftOut()
+                        return
+                    }
+                    enterMatch(startedId, snapshot.code)
                 },
-                onPresence: setOnlineIds,
                 onStatus,
             })
             unsubscribeUser = subscribeDuelUser(myId, {
                 onMatchFound: () => undefined,
                 onKicked: (kickedLobby) => {
                     if (kickedLobby !== lobbyId) return
+                    setKicked(true)
                     setLobby(null)
                     setError('The host removed you from the lobby.')
                 },
@@ -160,7 +226,7 @@ export function useDuelLobby(code: string) {
                 unsubscribeUser()
                 return
             }
-            setLobby(snapshot)
+            if (!matchId) remember(snapshot)
             live = true
             for (const next of queued) applySnapshot(next)
         }
@@ -175,14 +241,22 @@ export function useDuelLobby(code: string) {
             unsubscribe()
             unsubscribeUser()
         }
-    }, [ready, myId, code, openMatch, follow, generation])
+    }, [ready, myId, code, enterMatch, generation, kicked, playingIn, showLeftOut])
 
     const run = useCallback(
         async (action: () => Promise<DuelLobby>) => {
             try {
                 const next = await action()
+                const previous = statusRef.current
+                statusRef.current = next.status
+                if (next.server_now) syncRef.current(next.server_now)
                 setLobby(next)
-                follow(next)
+                const matchId = inProgressMatchId(next)
+                if (matchId && previous !== 'in_match' && !noticeRef.current) {
+                    const playing = await playingIn(matchId)
+                    if (playing) enterMatch(matchId, next.code)
+                    else showLeftOut()
+                }
                 setActionError('')
                 return true
             } catch (err) {
@@ -190,26 +264,49 @@ export function useDuelLobby(code: string) {
                 return false
             }
         },
-        [follow]
+        [enterMatch, playingIn, showLeftOut]
     )
 
     const reconnect = useCallback(() => {
         const matchId = lobby ? inProgressMatchId(lobby) : ''
-        if (matchId && lobby) {
-            setStarting(true)
-            openMatch(matchId, lobby.code)
+        if (matchId && lobby && !noticeRef.current) {
+            void playingIn(matchId).then((playing) => {
+                if (playing) enterMatch(matchId, lobby.code)
+                else showLeftOut()
+            })
+            return
         }
         setGeneration((value) => value + 1)
-    }, [lobby, openMatch])
+    }, [enterMatch, lobby, playingIn, showLeftOut])
 
-    const canStart = useMemo(() => (lobby ? lobbyCanStart(lobby) : false), [lobby])
+    const memberOnline = useCallback(
+        (userId: string): boolean | null => {
+            if (!lobby) return null
+            const member = lobby.members.find((item) => item.user_id === userId)
+            return resolveOnline({
+                self: userId === myId,
+                visible: presence.visible,
+                lastSeen: member?.last_seen_at,
+                reported: presence.seen[userId],
+                serverFlag: member?.online,
+                nowMs: presence.nowMs,
+                onlineSeconds: lobby.online_seconds ?? presence.onlineSeconds,
+            })
+        },
+        [lobby, myId, presence.nowMs, presence.onlineSeconds, presence.seen, presence.visible]
+    )
+
+    const canStart = lobby ? lobbyCanStart(lobby, memberOnline) : false
+    const absentCount = lobby ? lobbyAbsentCount(lobby, memberOnline) : 0
 
     return {
         lobby,
         myId,
         isHost: !!lobby && lobby.host_id === myId,
         canStart,
-        onlineIds,
+        absentCount,
+        memberOnline,
+        notice,
         reconnecting: connection === 'reconnecting',
         error,
         actionError,
@@ -232,13 +329,18 @@ export function useDuelLobby(code: string) {
             if (!lobby || startingRef.current) return
             startingRef.current = true
             setStarting(true)
+            setActionError('')
             try {
-                const { match_id: matchId } = await startDuelLobby(lobby.id)
-                openMatch(matchId, lobby.code)
+                const started = await startDuelLobby(lobby.id)
+                if (!includesPlayer(started.players, myId)) {
+                    showLeftOut()
+                    return
+                }
+                enterMatch(started.match_id, lobby.code)
             } catch (err) {
                 startingRef.current = false
                 setStarting(false)
-                setError(duelErrorMessage(err))
+                setActionError(duelErrorMessage(err))
             }
         },
         leave: async () => {
