@@ -1,29 +1,5 @@
-import Link from 'next/link'
-import localFont from 'next/font/local'
-
-const proximaNovaBold = localFont({
-    src: '../../../public/fonts/proximanova_bold.otf',
-})
+import AdminDashboard from '@/components/admin/AdminDashboard'
 
 export default function AdminHomePage() {
-    return (
-        <div className='grid gap-4 sm:grid-cols-2'>
-            <Link
-                href='/admin/tickets'
-                className='rounded-lg bg-white p-6 shadow-sm transition-colors hover:bg-gray-100 dark:bg-zinc-900 dark:hover:bg-zinc-800'
-            >
-                <h2 className={`${proximaNovaBold.className} text-lg uppercase`}>Tickets</h2>
-                <p className='mt-2 text-sm text-gray-600 dark:text-zinc-400'>Read and reply to feedback.</p>
-            </Link>
-            <Link
-                href='/admin/announcements'
-                className='rounded-lg bg-white p-6 shadow-sm transition-colors hover:bg-gray-100 dark:bg-zinc-900 dark:hover:bg-zinc-800'
-            >
-                <h2 className={`${proximaNovaBold.className} text-lg uppercase`}>Announcements</h2>
-                <p className='mt-2 text-sm text-gray-600 dark:text-zinc-400'>
-                    Publish a live message to everyone on the site.
-                </p>
-            </Link>
-        </div>
-    )
+    return <AdminDashboard />
 }

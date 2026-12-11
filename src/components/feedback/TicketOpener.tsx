@@ -54,7 +54,7 @@ export function TicketOpenerLine({ opener }: { opener?: TicketOpener | null }) {
 export function TicketOpenerCard({ opener }: { opener?: TicketOpener | null }) {
     if (!opener) {
         return (
-            <p className='mb-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400'>
+            <p className='rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400'>
                 Opened as a guest. No account is attached to this ticket.
             </p>
         )
@@ -66,7 +66,7 @@ export function TicketOpenerCard({ opener }: { opener?: TicketOpener | null }) {
         : opener.nickname || opener.name || 'Signed-in account'
 
     return (
-        <div className='mb-3 flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950'>
+        <div className='flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950'>
             <Avatar opener={opener} />
             <div className='min-w-0'>
                 <p

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import localFont from 'next/font/local'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
     addFeedbackMessage,
     getFeedbackThread,
@@ -47,6 +48,7 @@ export default function FeedbackModal({
 }: FeedbackModalProps) {
     const { isGuest } = useAuth()
     const { syncUnread } = useFeedbackNotice()
+    const reducedMotion = useReducedMotion()
     const [view, setView] = useState<View>('new')
     const [tickets, setTickets] = useState<FeedbackTicket[]>([])
     const [ticketsLoading, setTicketsLoading] = useState(false)
@@ -176,13 +178,29 @@ export default function FeedbackModal({
         markSeen(updated.ticket.id, updated.ticket.last_admin_message_at)
     }
 
+    const panelKey =
+        view === 'thread' ? 'thread' : view === 'submitted' ? 'submitted' : 'desk'
+
     return (
-        <div className='bg-opacity-50 fixed inset-0 z-[700] flex items-center justify-center bg-black/40 p-4'>
-            <div className='relative flex max-h-[90dvh] w-full max-w-md min-w-0 flex-col overflow-y-auto rounded-lg bg-white p-4 sm:p-6 dark:bg-zinc-900'>
-                <div className='mb-6 flex items-center justify-between'>
+        <motion.div
+            className='fixed inset-0 z-[700] flex items-center justify-center bg-black/40 p-4'
+            initial={reducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: reducedMotion ? 0 : 0.16 }}
+        >
+            <motion.div
+                className='relative flex max-h-[90dvh] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900'
+                initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.18 }}
+                role='dialog'
+                aria-modal='true'
+                aria-labelledby='feedback-title'
+            >
+                <div className='grid grid-cols-[1fr_auto_1fr] items-center border-b border-zinc-200 px-4 py-3 dark:border-zinc-800'>
                     <button
                         onClick={handleBack}
-                        className='flex h-8 cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-3 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                        className='flex h-8 w-fit cursor-pointer items-center justify-center gap-2 rounded-full bg-zinc-100 px-3 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         aria-label='Go back'
                     >
                         <ArrowLeftIcon />
@@ -190,9 +208,12 @@ export default function FeedbackModal({
                             Go back
                         </span>
                     </button>
+                    <p className='text-xs tracking-wide text-zinc-400 uppercase'>
+                        Support
+                    </p>
                     <button
                         onClick={onClose}
-                        className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gray-100 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                        className='flex h-8 w-8 cursor-pointer items-center justify-center justify-self-end rounded-full bg-zinc-100 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         aria-label='Close Feedback'
                     >
                         <svg
@@ -211,122 +232,143 @@ export default function FeedbackModal({
                     </button>
                 </div>
 
-                {view === 'thread' ? (
-                    <>
-                        <h1
-                            className={`${proximaNovaBold.className} mb-3 text-xl break-words uppercase`}
+                <div className='min-h-0 flex-1 overflow-y-auto p-4 sm:p-5'>
+                    <AnimatePresence mode='wait' initial={false}>
+                        <motion.div
+                            key={panelKey}
+                            initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+                            transition={{ duration: reducedMotion ? 0 : 0.16 }}
                         >
-                            {activeTicketNumberLabel && (
-                                <span className='mr-2 font-mono text-base text-gray-500 normal-case dark:text-zinc-400'>
-                                    {activeTicketNumberLabel}
-                                </span>
+                            {view === 'thread' ? (
+                                <>
+                                    <h1
+                                        id='feedback-title'
+                                        className={`${proximaNovaBold.className} mb-3 text-xl break-words uppercase`}
+                                    >
+                                        {activeTicketNumberLabel && (
+                                            <span className='mr-2 font-mono text-base text-gray-500 normal-case dark:text-zinc-400'>
+                                                {activeTicketNumberLabel}
+                                            </span>
+                                        )}
+                                        {thread?.ticket.subject ?? 'Ticket'}
+                                    </h1>
+                                    {threadError ? (
+                                        <p className='py-6 text-center text-sm text-red-600'>
+                                            {threadError}
+                                        </p>
+                                    ) : thread ? (
+                                        <div className='flex h-[55vh] flex-col'>
+                                            <TicketThread
+                                                thread={thread}
+                                                viewer='user'
+                                                onSend={handleSend}
+                                                canReply={
+                                                    thread.ticket.status !==
+                                                    'closed'
+                                                }
+                                                closedNotice='This ticket has been closed. Open a new ticket if you need more help.'
+                                                ticketNumber={activeTicketNumber}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <p className='py-6 text-center text-sm text-gray-500 dark:text-zinc-400'>
+                                            Loading ticket...
+                                        </p>
+                                    )}
+                                </>
+                            ) : view === 'submitted' ? (
+                                <div className='py-6 text-center'>
+                                    <h1
+                                        id='feedback-title'
+                                        className={`${proximaNovaBold.className} text-2xl text-green-600 uppercase`}
+                                    >
+                                        Ticket opened
+                                    </h1>
+                                    <p className='mt-2 text-black dark:text-zinc-100'>
+                                        Your message is in the queue.
+                                    </p>
+                                    <p className='mt-1 text-sm text-gray-600 dark:text-zinc-400'>
+                                        {isGuest
+                                            ? 'You can follow replies under My tickets.'
+                                            : "It's saved to your account. You can follow replies under My tickets."}
+                                    </p>
+                                    <button
+                                        onClick={() => {
+                                            setView('list')
+                                            loadTickets()
+                                        }}
+                                        className='mt-6 w-full cursor-pointer rounded-full bg-pink-500 px-4 py-2 font-medium text-white transition-colors hover:bg-pink-600'
+                                    >
+                                        View my tickets
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    <h1
+                                        id='feedback-title'
+                                        className={`${proximaNovaBold.className} text-2xl uppercase`}
+                                    >
+                                        Feedback
+                                    </h1>
+                                    <p className='mt-2 text-gray-600 dark:text-zinc-400'>
+                                        All feedback is welcome! Fill in the form
+                                        to open a ticket and we&apos;ll get back
+                                        to you there.
+                                    </p>
+
+                                    <div className='mt-4 flex rounded-full bg-zinc-100 p-1 dark:bg-zinc-800'>
+                                        <TabButton
+                                            active={view === 'new'}
+                                            onClick={() => setView('new')}
+                                        >
+                                            New ticket
+                                        </TabButton>
+                                        <TabButton
+                                            active={view === 'list'}
+                                            onClick={() => {
+                                                setView('list')
+                                                loadTickets()
+                                            }}
+                                        >
+                                            My tickets
+                                            {unreadCount > 0 && (
+                                                <span className='ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-pink-500 px-1.5 text-xs text-white'>
+                                                    {unreadCount}
+                                                </span>
+                                            )}
+                                        </TabButton>
+                                    </div>
+
+                                    {view === 'new' ? (
+                                        <NewTicketForm
+                                            onCreated={() => {
+                                                setView('submitted')
+                                                loadTickets()
+                                            }}
+                                        />
+                                    ) : (
+                                        <div className='mt-4 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800'>
+                                            <TicketList
+                                                tickets={tickets}
+                                                isLoading={ticketsLoading}
+                                                error={ticketsError}
+                                                isUnread={hasUnread}
+                                                onSelect={(ticket) =>
+                                                    openThread(ticket.id)
+                                                }
+                                                emptyMessage='You have no tickets yet.'
+                                            />
+                                        </div>
+                                    )}
+                                </>
                             )}
-                            {thread?.ticket.subject ?? 'Ticket'}
-                        </h1>
-                        {threadError ? (
-                            <p className='py-6 text-center text-sm text-red-600'>
-                                {threadError}
-                            </p>
-                        ) : thread ? (
-                            <div className='flex h-[55vh] flex-col'>
-                                <TicketThread
-                                    thread={thread}
-                                    viewer='user'
-                                    onSend={handleSend}
-                                    canReply={thread.ticket.status !== 'closed'}
-                                    closedNotice='This ticket has been closed. Open a new ticket if you need more help.'
-                                    ticketNumber={activeTicketNumber}
-                                />
-                            </div>
-                        ) : (
-                            <p className='py-6 text-center text-sm text-gray-500 dark:text-zinc-400'>
-                                Loading ticket...
-                            </p>
-                        )}
-                    </>
-                ) : view === 'submitted' ? (
-                    <div className='text-center'>
-                        <h1
-                            className={`${proximaNovaBold.className} text-2xl text-green-600 uppercase`}
-                        >
-                            Thank you!
-                        </h1>
-                        <p className='mt-2 text-black dark:text-zinc-100'>
-                            Your feedback has been submitted successfully.
-                        </p>
-                        <p className='mt-1 text-sm text-gray-600 dark:text-zinc-400'>
-                            {isGuest
-                                ? 'You can follow replies under My tickets.'
-                                : "It's saved to your account. You can follow replies under My tickets."}
-                        </p>
-                        <button
-                            onClick={() => {
-                                setView('list')
-                                loadTickets()
-                            }}
-                            className='mt-6 w-full cursor-pointer rounded-full bg-pink-500 px-4 py-2 font-medium text-white transition-colors hover:bg-pink-600'
-                        >
-                            View my tickets
-                        </button>
-                    </div>
-                ) : (
-                    <>
-                        <h1
-                            className={`${proximaNovaBold.className} text-2xl uppercase`}
-                        >
-                            Feedback
-                        </h1>
-                        <p className='mt-2 text-gray-600 dark:text-zinc-400'>
-                            All feedback is welcome! Fill in the form to open a
-                            ticket and we&apos;ll get back to you there.
-                        </p>
-
-                        <div className='mt-4 flex rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
-                            <TabButton
-                                active={view === 'new'}
-                                onClick={() => setView('new')}
-                            >
-                                New ticket
-                            </TabButton>
-                            <TabButton
-                                active={view === 'list'}
-                                onClick={() => {
-                                    setView('list')
-                                    loadTickets()
-                                }}
-                            >
-                                My tickets
-                                {unreadCount > 0 && (
-                                    <span className='ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-pink-500 px-1.5 text-xs text-white'>
-                                        {unreadCount}
-                                    </span>
-                                )}
-                            </TabButton>
-                        </div>
-
-                        {view === 'new' ? (
-                            <NewTicketForm
-                                onCreated={() => {
-                                    setView('submitted')
-                                    loadTickets()
-                                }}
-                            />
-                        ) : (
-                            <div className='mt-6'>
-                                <TicketList
-                                    tickets={tickets}
-                                    isLoading={ticketsLoading}
-                                    error={ticketsError}
-                                    isUnread={hasUnread}
-                                    onSelect={(ticket) => openThread(ticket.id)}
-                                    emptyMessage='You have no tickets yet.'
-                                />
-                            </div>
-                        )}
-                    </>
-                )}
-            </div>
-        </div>
+                        </motion.div>
+                    </AnimatePresence>
+                </div>
+            </motion.div>
+        </motion.div>
     )
 }
 

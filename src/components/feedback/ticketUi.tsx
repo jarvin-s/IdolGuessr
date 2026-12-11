@@ -15,17 +15,37 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
 }
 
 const STATUS_STYLES: Record<TicketStatus, string> = {
-    open: 'bg-blue-100 text-blue-700',
-    in_progress: 'bg-amber-100 text-amber-700',
-    resolved: 'bg-green-100 text-green-700',
-    closed: 'bg-gray-200 dark:bg-zinc-800 text-gray-600 dark:text-zinc-400',
+    open: 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200',
+    in_progress: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200',
+    resolved: 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-200',
+    closed: 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300',
+}
+
+const STATUS_DOT: Record<TicketStatus, string> = {
+    open: 'bg-sky-500',
+    in_progress: 'bg-amber-500',
+    resolved: 'bg-green-500',
+    closed: 'bg-zinc-400',
 }
 
 export function StatusPill({ status }: { status: TicketStatus }) {
     return (
-        <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>
+        <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}
+        >
+            <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[status]}`} />
             {STATUS_LABELS[status]}
         </span>
+    )
+}
+
+export function needsReply(ticket: FeedbackTicket): boolean {
+    if (!ticket.last_user_message_at) return false
+    if (ticket.status === 'closed') return false
+    if (!ticket.last_admin_message_at) return true
+    return (
+        new Date(ticket.last_user_message_at).getTime() >
+        new Date(ticket.last_admin_message_at).getTime()
     )
 }
 
