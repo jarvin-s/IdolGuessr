@@ -14,9 +14,5 @@ export const metadata: Metadata = {
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-    return (
-        <div className='min-h-screen overflow-x-hidden'>
-            <AdminShell>{children}</AdminShell>
-        </div>
-    )
+    return <AdminShell>{children}</AdminShell>
 }

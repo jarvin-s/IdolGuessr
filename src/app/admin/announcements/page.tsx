@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import localFont from 'next/font/local'
 import {
     adminActivateAnnouncement,
     adminClearAnnouncement,
@@ -24,6 +25,10 @@ const DURATION_OPTIONS: {
 ]
 
 const MAX_MESSAGE_LENGTH = 280
+
+const proximaNovaBold = localFont({
+    src: '../../../../public/fonts/proximanova_bold.otf',
+})
 
 function formatDuration(seconds: number | null): string {
     if (seconds == null) return 'Until closed'
@@ -121,7 +126,16 @@ export default function AdminAnnouncementsPage() {
     }
 
     return (
-        <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
+        <div className='mx-auto flex w-full max-w-6xl flex-col gap-6'>
+            <div>
+                <h1 className={`${proximaNovaBold.className} text-2xl uppercase`}>
+                    Announcements
+                </h1>
+                <p className='mt-1 text-sm text-zinc-500'>
+                    Publish a live message to everyone on the site.
+                </p>
+            </div>
+            <div className='grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'>
             <form
                 onSubmit={publish}
                 className='space-y-4 rounded-lg bg-white p-4 shadow-sm sm:p-6 dark:bg-zinc-900'
@@ -257,6 +271,7 @@ export default function AdminAnnouncementsPage() {
                         </ul>
                     )}
                 </section>
+            </div>
             </div>
         </div>
     )

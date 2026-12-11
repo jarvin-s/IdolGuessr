@@ -358,6 +358,9 @@ export function useDuelMatch(matchId: string) {
     const { now, sync } = useServerClock()
     const [model, dispatch] = useReducer(reduce, undefined, initial)
     const [connection, setConnection] = useState<DuelSocketStatus>('connecting')
+    const [generation, setGeneration] = useState(0)
+    const connectionRef = useRef<DuelSocketStatus>('connecting')
+    connectionRef.current = connection
     const [tick, setTick] = useState(0)
     const modelRef = useRef(model)
     modelRef.current = model
@@ -457,6 +460,44 @@ export function useDuelMatch(matchId: string) {
         return () => {
             cancelled = true
             unsubscribe()
+        }
+    }, [ready, selfId, matchId, applySnapshot, generation])
+
+    const reconnect = useCallback(() => {
+        setConnection('connecting')
+        setGeneration((value) => value + 1)
+    }, [])
+
+    useEffect(() => {
+        if (!ready || !selfId || !matchId) return
+        let timer = 0
+        let token = 0
+        const onWake = () => {
+            if (document.visibilityState === 'hidden') return
+            window.clearTimeout(timer)
+            timer = window.setTimeout(() => {
+                const current = ++token
+                if (connectionRef.current !== 'open') {
+                    setGeneration((value) => value + 1)
+                    return
+                }
+                void getDuelState(matchId)
+                    .then((duel) => {
+                        if (current !== token) return
+                        applySnapshot(duel)
+                    })
+                    .catch(() => undefined)
+            }, 150)
+        }
+        document.addEventListener('visibilitychange', onWake)
+        window.addEventListener('focus', onWake)
+        window.addEventListener('pageshow', onWake)
+        return () => {
+            token += 1
+            window.clearTimeout(timer)
+            document.removeEventListener('visibilitychange', onWake)
+            window.removeEventListener('focus', onWake)
+            window.removeEventListener('pageshow', onWake)
         }
     }, [ready, selfId, matchId, applySnapshot])
 
@@ -727,6 +768,7 @@ export function useDuelMatch(matchId: string) {
         feed: model.feed,
         onlineIds: model.onlineIds,
         reconnecting: connection === 'reconnecting',
+        reconnect,
         submitGuess,
         submitClassicGuess,
         forfeit,

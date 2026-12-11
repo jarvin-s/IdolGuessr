@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
 import { nicknameFormatMessage } from '@/lib/nickname/format'
 import { useNicknameCheck } from '@/hooks/useNicknameCheck'
 
@@ -15,6 +16,7 @@ export default function DuelJoinModal({
     joining = false,
     error = '',
     askNickname = false,
+    onReconnect,
 }: {
     open: boolean
     onClose: () => void
@@ -23,6 +25,7 @@ export default function DuelJoinModal({
     joining?: boolean
     error?: string
     askNickname?: boolean
+    onReconnect?: () => void
 }) {
     const [chars, setChars] = useState<string[]>(() => Array(CODE_LENGTH).fill(''))
     const [nickname, setNickname] = useState('')
@@ -197,7 +200,11 @@ export default function DuelJoinModal({
                 >
                     {joining ? 'Joining…' : 'Join lobby'}
                 </button>
-                {nicknameCheck.blocked ? (
+                {onReconnect ? (
+                    <div className='mt-4'>
+                        <DuelReconnectNotice onReconnect={onReconnect} compact />
+                    </div>
+                ) : nicknameCheck.blocked ? (
                     <p className='mt-3 text-sm text-red-600'>That nickname isn&apos;t allowed.</p>
                 ) : error || localError ? (
                     <p className='mt-3 text-sm text-red-600'>{error || localError}</p>

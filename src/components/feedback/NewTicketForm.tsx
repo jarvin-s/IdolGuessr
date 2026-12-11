@@ -115,7 +115,7 @@ export default function NewTicketForm({ onCreated }: NewTicketFormProps) {
                 disabled={isSubmitting || !message.trim()}
                 className='w-full cursor-pointer rounded-full bg-pink-500 px-4 py-2 font-medium text-white transition-colors hover:bg-pink-600 disabled:cursor-not-allowed disabled:bg-pink-400'
             >
-                {isSubmitting ? 'Submitting...' : 'Submit feedback'}
+                {isSubmitting ? 'Opening...' : 'Open ticket'}
             </button>
 
             <p className='text-center text-sm text-gray-500 dark:text-zinc-400'>
