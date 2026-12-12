@@ -607,6 +607,36 @@ export function runAwaitingPlayAgain(
     )
 }
 
+function issuedQueueAllows(
+    pool: 'unlimited' | 'hangul',
+    key: string,
+    difficulty: string,
+    imageMode: string,
+) {
+    if (!/^[0-9]+$/.test(key)) return true
+    const requested = Number(key)
+    const mode = pool === 'hangul' ? 'hangul' : 'infinite'
+    const rowDifficulty = pool === 'hangul' ? '' : (difficulty ?? 'normal')
+    const rowImageMode = pool === 'hangul' ? '' : (imageMode ?? 'pixelated')
+    const game = overview?.active_games.find(
+        (row) =>
+            row.mode === mode &&
+            row.difficulty === rowDifficulty &&
+            row.image_mode === rowImageMode,
+    )
+    const ids = (game?.queue ?? [])
+        .map((idol) => idol.id)
+        .filter((id): id is number => typeof id === 'number' && id > 0)
+    if (!game || ids.length === 0 || !ids.includes(requested)) return true
+    const index = game.queue_index ?? 0
+    const currentId = game.idol?.id && game.idol.id > 0 ? game.idol.id : null
+    return requested === currentId || requested === ids[index + 1]
+}
+
+async function resyncIssuedRound() {
+    await refreshOverview().catch(() => undefined)
+}
+
 export async function focusIssuedIdol(
     pool: 'unlimited' | 'hangul',
     imgBucket: string,
@@ -620,19 +650,36 @@ export async function focusIssuedIdol(
     const blockKey = `${slot}\0${imgBucket}`
     if (focusBlocked.has(blockKey)) return false
     if (focusedIssued.get(slot) === imgBucket) return true
+    if (!issuedQueueAllows(pool, imgBucket, difficulty, imageMode)) {
+        await resyncIssuedRound()
+        return false
+    }
     focusedIssued.set(slot, imgBucket)
-    const { error } = await supabase.rpc('focus_issued_idol', {
+    const { data, error } = await supabase.rpc('focus_issued_idol', {
         p_pool: pool,
         p_img_bucket: imgBucket,
         p_difficulty: difficulty,
         p_image_mode: imageMode,
     })
     if (!error) {
+        const status =
+            data && typeof data === 'object' && 'status' in data
+                ? String((data as { status?: unknown }).status ?? '')
+                : ''
+        if (status === 'lost') {
+            focusBlocked.add(blockKey)
+            await resyncIssuedRound()
+            return false
+        }
         focusBlocked.delete(blockKey)
         return true
     }
     if (focusedIssued.get(slot) === imgBucket) focusedIssued.delete(slot)
     const message = String(error.message)
+    if (message.includes('not_issued')) {
+        await resyncIssuedRound()
+        return false
+    }
     if (message.includes('round_in_progress') || message.includes('round_finished')) {
         focusBlocked.add(blockKey)
         return false

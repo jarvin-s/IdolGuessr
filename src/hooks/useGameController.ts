@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import posthog from 'posthog-js'
 import {
     clearRunEnded,
+    focusIssuedIdol,
     consumeRoundHint,
     consumeRoundSkip,
     endedRunStreak,
@@ -810,11 +811,15 @@ export function useGameController(
                     justLoadedGuessesRef.current = false
                 }, 300)
 
-                unlimitedStats.saveGameState(
-                    buildGameState(row, nextImageIndex, prefetchedImages),
-                    activeDifficulty,
-                    activeImageMode
-                )
+                void unlimitedStats
+                    .saveGameState(
+                        buildGameState(row, nextImageIndex, prefetchedImages),
+                        activeDifficulty,
+                        activeImageMode,
+                    )
+                    .then((ok) => {
+                        if (!ok) void refreshOverview().catch(() => undefined)
+                    })
 
                 if (prefetchedImages.length > nextImageIndex) {
                     const nextRow = prefetchedImages[nextImageIndex]
@@ -874,15 +879,19 @@ export function useGameController(
                         justLoadedGuessesRef.current = false
                     }, 300)
 
-                    unlimitedStats.saveGameState(
-                        buildGameState(
-                            row,
-                            nextImageIndex + 1,
-                            updatedPrefetched
-                        ),
-                        activeDifficulty,
-                        activeImageMode
-                    )
+                    void unlimitedStats
+                        .saveGameState(
+                            buildGameState(
+                                row,
+                                nextImageIndex + 1,
+                                updatedPrefetched,
+                            ),
+                            activeDifficulty,
+                            activeImageMode,
+                        )
+                        .then((ok) => {
+                            if (!ok) void refreshOverview().catch(() => undefined)
+                        })
                 }).catch(() => {
                     advancingRef.current = false
                 })
@@ -1537,40 +1546,9 @@ export function useGameController(
                 return
             }
             issuedFocusBucketRef.current = dailyImage.img_bucket
-            unlimitedStats.saveGameState({
-                groupType: dailyImage.group_type || '',
-                imgBucket: dailyImage.img_bucket,
-                idolId: dailyImage.id,
-                groupCategory: dailyImage.group_category,
-                base64Group: dailyImage.base64_group,
-                base64Idol: dailyImage.base64_idol,
-                encodedIdolName: encodeIdolName(dailyImage.name || ''),
-                encodedAltName: dailyImage.alt_name
-                    ? encodeIdolName(dailyImage.alt_name)
-                    : undefined,
-                groupName: dailyImage.group_name,
-                zoomX: dailyImage.zoom_x,
-                zoomY: dailyImage.zoom_y,
-                difficulty,
-                hintsRemaining,
-                hintUsedOnIdol: hintUsedOnIdol || undefined,
-                skipsRemaining: skipsRemaining,
-                guesses: guesses,
-                savedAt: new Date().toISOString(),
-                prefetchedImages: prefetchedImages.map((img) => ({
-                    id: img.id,
-                    name: img.name,
-                    alt_name: img.alt_name,
-                    group_type: img.group_type || '',
-                    img_bucket: img.img_bucket,
-                    group_category: img.group_category,
-                    base64_group: img.base64_group,
-                    base64_idol: img.base64_idol,
-                    group_name: img.group_name,
-                    zoom_x: img.zoom_x,
-                    zoom_y: img.zoom_y,
-                })),
-                currentImageIndex: currentImageIndex,
+            const issuedKey = dailyImage.id > 0 ? String(dailyImage.id) : dailyImage.img_bucket
+            void focusIssuedIdol('unlimited', issuedKey, difficulty, imageMode).then((ok) => {
+                if (!ok) void refreshOverview().catch(() => undefined)
             })
         }
     }, [
@@ -1579,14 +1557,8 @@ export function useGameController(
         gameWon,
         gameLost,
         guesses,
-        hintsRemaining,
-        hintUsedOnIdol,
-        skipsRemaining,
         difficulty,
         maxGuesses,
-        prefetchedImages,
-        currentImageIndex,
-        unlimitedStats,
         imageMode,
     ])
 

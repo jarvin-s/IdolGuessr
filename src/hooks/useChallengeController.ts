@@ -315,7 +315,7 @@ export function useChallengeController(challengeId: string) {
     moveToNextIdol,
     saveProgress,
     currentIndex,
-    results
+    challengeId,
   ])
 
   useEffect(() => {
