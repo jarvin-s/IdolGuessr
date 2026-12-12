@@ -67,6 +67,7 @@ export default function InfinitePage() {
         isAnimating,
         handleKeyPress,
         notInList,
+        roundNotice,
         showConfetti,
         windowDimensions,
         showStats,
@@ -246,6 +247,7 @@ export default function InfinitePage() {
                                 busy={isAnimating}
                                 isAnimating={isAnimating}
                                 notInList={notInList}
+                                notice={roundNotice}
                                 gameWon={gameWon}
                                 gameLost={gameLost}
                                 correctAnswer={correctAnswer}
@@ -262,6 +264,7 @@ export default function InfinitePage() {
                                 lastIncorrectGuess={lastIncorrectGuess}
                                 isAnimating={isAnimating}
                                 notInList={notInList}
+                                notice={roundNotice}
                             />
 
                             <OnScreenKeyboard
