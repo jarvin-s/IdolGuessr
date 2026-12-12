@@ -1,31 +1,97 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/AuthProvider'
 import SignInButton from '@/components/auth/SignInButton'
-import PartySummary from '@/components/duels/PartySummary'
-import RankedSummary from '@/components/ranked/RankedSummary'
+import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
+import ClassicIcon from '@/components/icons/ClassicIcon'
+import FireIcon from '@/components/icons/FireIcon'
+import HangulIcon from '@/components/icons/HangulIcon'
+import MaskIcon from '@/components/icons/MaskIcon'
+import ModeCard from '@/components/profile/ModeCard'
+import type { StatItem } from '@/components/profile/StatGrid'
+import RankBadge from '@/components/ranked/RankBadge'
+import BetaTag from '@/components/ui/BetaTag'
 import { useNicknameCheck } from '@/hooks/useNicknameCheck'
-import { getStreaks, saveNickname, type StreakRow } from '@/lib/player'
+import { fetchDuelLeaderboard, fetchMyPartyStats } from '@/lib/duels/api'
+import type { DuelLeaderboardMe } from '@/lib/duels/types'
 import {
+    getRanked,
+    getStreaks,
+    saveNickname,
+    subscribePlayer,
+    type StreakRow,
+} from '@/lib/player'
+import {
+    averageGuesses,
+    countOrDash,
+    distributionAverage,
+    findProfileStreak,
+    formatJoinedDate,
+    fractionWinRate,
+    winRate,
+} from '@/lib/profileStats'
+import { formatWinRate, placementLabel } from '@/lib/ranked/format'
+import type { RankedStats } from '@/lib/ranked/types'
+import {
+    DIFFICULTIES,
     DIFFICULTY_LABELS,
     IMAGE_MODE_LABELS,
+    isImageMode,
+    isInfiniteDifficulty,
     type ImageMode,
     type InfiniteDifficulty,
 } from '@/utils/difficulty'
-import Image from 'next/image'
-
-const MODES = [
-    { mode: 'daily', label: 'Daily' },
-    { mode: 'infinite', label: 'Infinite' },
-    { mode: 'hangul', label: 'Hangul' },
-    { mode: 'classic', label: 'Classic' },
-] as const
-
-type GameMode = (typeof MODES)[number]['mode']
 
 const NICKNAME_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
+const LOADING = '…'
+
+const VISUAL_MODES: DropdownOption<'daily' | 'infinite'>[] = [
+    { value: 'daily', label: 'Daily' },
+    { value: 'infinite', label: 'Infinite' },
+]
+
+const CLASSIC_MODES: DropdownOption<'daily' | 'infinite'>[] = [
+    { value: 'daily', label: 'Daily' },
+    { value: 'infinite', label: 'Infinite' },
+]
+
+const DUEL_BOARDS: DropdownOption<'unranked' | 'ranked'>[] = [
+    { value: 'unranked', label: 'Unranked' },
+    { value: 'ranked', label: 'Ranked' },
+]
+
+const DIFFICULTY_OPTIONS: DropdownOption<InfiniteDifficulty>[] =
+    DIFFICULTIES.map((value) => ({
+        value,
+        label: DIFFICULTY_LABELS[value],
+    }))
+
+const IMAGE_OPTIONS: DropdownOption<ImageMode>[] = (
+    Object.keys(IMAGE_MODE_LABELS) as ImageMode[]
+).map((value) => ({
+    value,
+    label: IMAGE_MODE_LABELS[value],
+}))
+
+type PartyStats = {
+    wins: number
+    losses: number
+    games: number
+    win_rate: number
+}
+
+type DuelLoad =
+    | { status: 'loading' }
+    | { status: 'error' }
+    | { status: 'ready'; me: DuelLeaderboardMe | null }
+
+type PartyLoad =
+    | { status: 'loading' }
+    | { status: 'error' }
+    | { status: 'ready'; stats: PartyStats | null }
 
 function nicknameAvailableAt(
     changedAt: string | null | undefined
@@ -36,48 +102,184 @@ function nicknameAvailableAt(
     return new Date(changed.getTime() + NICKNAME_COOLDOWN_MS)
 }
 
-function averageGuesses(row: StreakRow): string | null {
-    if (row.mode !== 'classic' || row.total_wins <= 0) return null
-    return ((row.win_guesses ?? 0) / row.total_wins).toFixed(1)
+function CurrentStreakLabel() {
+    return (
+        <span className='inline-flex items-center justify-center gap-1'>
+            <FireIcon size={12} />
+            Current streak
+        </span>
+    )
 }
 
-function rowTitle(row: StreakRow): string {
-    const parts: string[] = []
-    if (row.mode === 'classic') {
-        if (row.difficulty === 'daily') parts.push('Daily')
-        if (row.difficulty === 'infinite') parts.push('Infinite')
-    } else if (row.difficulty && row.difficulty in DIFFICULTY_LABELS) {
-        parts.push(DIFFICULTY_LABELS[row.difficulty as InfiniteDifficulty])
-    }
-    if (row.image_mode && row.image_mode in IMAGE_MODE_LABELS) {
-        parts.push(IMAGE_MODE_LABELS[row.image_mode as ImageMode])
-    }
-    return parts.join(' · ')
+function ImportedNote({ value }: { value: number }) {
+    return (
+        <p className='mt-3 min-h-4 text-center text-xs text-gray-500 dark:text-zinc-400'>
+            {value > 0 ? `Imported best ${value}` : '\u00a0'}
+        </p>
+    )
 }
 
-function winRate(row: StreakRow): number {
-    if (row.total_games <= 0) return 0
-    return Math.round((row.total_wins / row.total_games) * 100)
+function GuessDistribution({
+    distribution,
+}: {
+    distribution: Record<string, number> | null | undefined
+}) {
+    return (
+        <div>
+            <p className='text-xs font-medium text-gray-500 dark:text-zinc-400'>
+                Guesses
+            </p>
+            <ul className='mt-2 grid grid-cols-6 gap-2 text-center text-sm'>
+                {[1, 2, 3, 4, 5, 6].map((count) => (
+                    <li
+                        key={count}
+                        className='rounded bg-gray-100 py-2 dark:bg-zinc-800'
+                    >
+                        <div className='font-bold tabular-nums'>
+                            {distribution?.[String(count)] ?? 0}
+                        </div>
+                        <div className='text-xs text-gray-500 dark:text-zinc-400'>
+                            {count}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    )
+}
+
+function CardSkeleton() {
+    return (
+        <div className='h-44 animate-pulse rounded-xl border border-gray-200 bg-gray-50 dark:border-zinc-700 dark:bg-zinc-900/60' />
+    )
+}
+
+function stat(id: string, value: string, label: ReactNode): StatItem {
+    return { id, value, label }
+}
+
+function streakStats(
+    row: StreakRow | null,
+    fields: Array<'current' | 'best'>
+): StatItem[] {
+    return fields.map((field) =>
+        field === 'current'
+            ? stat(
+                  'current',
+                  String(row?.current_streak ?? 0),
+                  <CurrentStreakLabel />
+              )
+            : stat('best', String(row?.max_streak ?? 0), 'Best streak')
+    )
+}
+
+function RankedBox({ ranked }: { ranked: RankedStats | null }) {
+    const rating = ranked?.rating ?? null
+    const gamesPlayed = ranked?.games_played ?? 0
+    const record = `${ranked?.wins ?? 0}–${ranked?.losses ?? 0}`
+
+    return (
+        <div className='flex items-center gap-3 rounded-lg bg-gray-100 p-3 dark:bg-zinc-950/60'>
+            <div className='shrink-0'>
+                {rating != null ? (
+                    <RankBadge rating={rating} size='lg' />
+                ) : (
+                    <BetaTag />
+                )}
+            </div>
+            <div className='min-w-0 flex-1 text-right'>
+                <p className='flex items-center justify-end gap-2 truncate text-lg font-bold tabular-nums'>
+                    <span className='truncate'>
+                        {rating != null ? rating : placementLabel(gamesPlayed)}
+                    </span>
+                    {rating != null ? <BetaTag /> : null}
+                </p>
+                <p className='mt-0.5 text-xs font-medium text-gray-600 tabular-nums dark:text-zinc-300'>
+                    {record}
+                </p>
+            </div>
+        </div>
+    )
 }
 
 export default function ProfilePage() {
-    const { profile, isGuest, signOut } = useAuth()
-    const streaks = getStreaks()
-    const [mode, setMode] = useState<GameMode>('daily')
+    const { profile, isGuest, signOut, ready } = useAuth()
+    const [streaks, setStreaks] = useState<StreakRow[]>(() => getStreaks())
+    const [ranked, setRanked] = useState<RankedStats | null>(() => getRanked())
+    const [visualMode, setVisualMode] = useState<'daily' | 'infinite'>('daily')
+    const [difficulty, setDifficulty] = useState<InfiniteDifficulty>('normal')
+    const [imageMode, setImageMode] = useState<ImageMode>('pixelated')
+    const [classicMode, setClassicMode] = useState<'daily' | 'infinite'>(
+        'daily'
+    )
+    const [board, setBoard] = useState<'unranked' | 'ranked'>('unranked')
+    const [duel, setDuel] = useState<DuelLoad>({ status: 'loading' })
+    const [party, setParty] = useState<PartyLoad>({ status: 'loading' })
     const [nickname, setNickname] = useState(profile?.nickname ?? '')
     const [message, setMessage] = useState('')
     const [saving, setSaving] = useState(false)
+    const seededFilters = useRef(false)
     const nicknameCheck = useNicknameCheck(nickname)
+
+    useEffect(() => {
+        const sync = () => {
+            setStreaks(getStreaks())
+            setRanked(getRanked())
+        }
+        sync()
+        return subscribePlayer(sync)
+    }, [])
 
     useEffect(() => {
         setNickname(profile?.nickname ?? '')
     }, [profile?.nickname])
 
+    useEffect(() => {
+        if (!profile || seededFilters.current) return
+        seededFilters.current = true
+        if (isInfiniteDifficulty(profile.difficulty))
+            setDifficulty(profile.difficulty)
+        if (isImageMode(profile.image_mode)) setImageMode(profile.image_mode)
+    }, [profile])
+
+    useEffect(() => {
+        if (!ready) return
+        let cancelled = false
+        setDuel({ status: 'loading' })
+        void fetchDuelLeaderboard(1, 0)
+            .then((data) => {
+                if (!cancelled) setDuel({ status: 'ready', me: data.me })
+            })
+            .catch(() => {
+                if (!cancelled) setDuel({ status: 'error' })
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [ready, profile?.id])
+
+    useEffect(() => {
+        if (!ready) return
+        let cancelled = false
+        setParty({ status: 'loading' })
+        void fetchMyPartyStats()
+            .then((stats) => {
+                if (!cancelled) setParty({ status: 'ready', stats })
+            })
+            .catch(() => {
+                if (!cancelled) setParty({ status: 'error' })
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [ready, profile?.id])
+
     const availableAt = nicknameAvailableAt(profile?.nickname_changed_at)
     const nicknameLocked =
         availableAt !== null && availableAt.getTime() > Date.now()
-    const modeRows = streaks.filter((row) => row.mode === mode)
-    const singleRow = modeRows.length === 1 ? modeRows[0] : null
+    const displayName = profile?.nickname?.trim() || 'Guest'
+    const joined =
+        !isGuest && ready ? formatJoinedDate(profile?.created_at) : null
 
     const save = async () => {
         if (nicknameLocked) return
@@ -96,6 +298,22 @@ export default function ProfilePage() {
             setSaving(false)
         }
     }
+
+    const daily = findProfileStreak(streaks, 'daily')
+    const infinite = findProfileStreak(
+        streaks,
+        'infinite',
+        difficulty,
+        imageMode
+    )
+    const classic = findProfileStreak(streaks, 'classic', classicMode)
+    const hangul = findProfileStreak(streaks, 'hangul')
+    const visualRow = visualMode === 'daily' ? daily : infinite
+    const duelMe = duel.status === 'ready' ? duel.me : null
+    const duelMatches = duelMe?.matches ?? 0
+    const partyStats = party.status === 'ready' ? party.stats : null
+    const partyGames = partyStats?.games ?? 0
+    const rankedGames = ranked?.games_played ?? 0
 
     return (
         <main className='mx-auto min-h-screen max-w-lg px-4 py-10'>
@@ -121,213 +339,480 @@ export default function ProfilePage() {
                     Back to the game
                 </span>
             </Link>
-            <h1 className='mt-4 text-3xl font-bold uppercase'>Profile</h1>
-            {profile?.nickname?.trim() ? (
-                <p className='mt-2 text-lg font-semibold'>{profile.nickname}</p>
-            ) : null}
-            {profile?.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                    src={profile.avatar_url}
-                    alt=''
-                    className='mt-6 h-16 w-16 rounded-full'
-                />
-            ) : null}
-            {isGuest ? (
-                <div className='mt-6 rounded-lg border border-gray-200 p-4 dark:border-zinc-700'>
-                    <p className='text-sm text-gray-600 dark:text-zinc-400'>
-                        You are playing as a guest. Sign in to keep your
-                        progress and choose a nickname.
-                    </p>
-                    <div className='mt-3'>
-                        <SignInButton />
-                    </div>
+
+            {!ready ? (
+                <div className='mt-6 space-y-3'>
+                    <div className='mx-auto size-28 animate-pulse rounded-full bg-gray-200 dark:bg-zinc-800' />
+                    <div className='mx-auto h-9 w-40 animate-pulse rounded bg-gray-200 dark:bg-zinc-800' />
+                    {Array.from({ length: 5 }, (_, index) => (
+                        <CardSkeleton key={index} />
+                    ))}
                 </div>
             ) : (
-                <div className='mt-6'>
-                    <label
-                        className='text-sm text-gray-600 dark:text-zinc-400'
-                        htmlFor='nickname'
-                    >
-                        Nickname
-                    </label>
-                    <div className='mt-2 flex gap-2'>
-                        <input
-                            id='nickname'
-                            value={nickname}
-                            onChange={(event) =>
-                                setNickname(event.target.value)
-                            }
-                            onFocus={nicknameCheck.arm}
-                            maxLength={20}
-                            disabled={nicknameLocked}
-                            className='flex-1 rounded-lg border border-gray-300 px-3 py-2 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-zinc-700 dark:bg-zinc-900 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500'
-                        />
-                        <button
-                            type='button'
-                            disabled={
-                                saving ||
-                                nicknameLocked ||
-                                nicknameCheck.blocked ||
-                                nicknameCheck.checking
-                            }
-                            onClick={() => void save()}
-                            className='cursor-pointer rounded-lg bg-black px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-black'
-                        >
-                            Save
-                        </button>
+                <>
+                    <div className='mt-6'>
+                        <div className='mx-auto flex size-28 items-center justify-center overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-800'>
+                            {profile?.avatar_url ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                    src={profile.avatar_url}
+                                    alt={displayName}
+                                    className='size-full rounded-full object-cover'
+                                />
+                            ) : (
+                                <Image
+                                    src='/icons/person.svg'
+                                    alt={displayName}
+                                    width={48}
+                                    height={48}
+                                    className='size-12 dark:invert'
+                                />
+                            )}
+                        </div>
+                        <h1 className='mt-4 truncate text-3xl font-bold'>
+                            {displayName}
+                        </h1>
+                        {joined ? (
+                            <p className='mt-1 text-center text-sm text-gray-500 dark:text-zinc-400'>
+                                Joined {joined}
+                            </p>
+                        ) : null}
                     </div>
-                    <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
-                        {nicknameLocked && availableAt
-                            ? `You can change it again on ${availableAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`
-                            : '3–20 letters, numbers, or underscores. You can change it once every 7 days.'}
-                    </p>
-                    {nicknameCheck.blocked ? (
-                        <p className='mt-2 text-sm text-red-600'>
-                            That nickname isn&apos;t allowed.
-                        </p>
-                    ) : message ? (
-                        <p className='mt-2 text-sm'>{message}</p>
+
+                    {isGuest ? (
+                        <div className='mt-6 rounded-lg border border-gray-200 p-4 dark:border-zinc-700'>
+                            <p className='text-sm text-gray-600 dark:text-zinc-400'>
+                                You are playing as a guest. Sign in to keep your
+                                progress and choose a nickname.
+                            </p>
+                            <div className='mt-3'>
+                                <SignInButton className='min-h-10' />
+                            </div>
+                        </div>
                     ) : null}
-                </div>
-            )}
 
-            <RankedSummary />
-            <PartySummary />
-
-            <h2 className='mt-8 text-xl font-bold uppercase'>Streaks</h2>
-            <p className='mt-1 text-sm text-gray-500 dark:text-zinc-400'>
-                Imported streaks from this browser stay on your profile and are
-                not ranked.
-            </p>
-            <div className='mt-4 flex rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
-                {MODES.map((item) => (
-                    <button
-                        key={item.mode}
-                        type='button'
-                        onClick={() => setMode(item.mode)}
-                        className={`flex-1 cursor-pointer rounded-full py-1.5 text-sm transition-colors ${
-                            mode === item.mode
-                                ? 'bg-white font-medium dark:bg-zinc-900'
-                                : 'hover:bg-gray-200 dark:hover:bg-zinc-700'
-                        }`}
-                    >
-                        {item.label}
-                    </button>
-                ))}
-            </div>
-            {modeRows.length === 0 ? (
-                <p className='mt-4 text-sm text-gray-500 dark:text-zinc-400'>
-                    No games yet.
-                </p>
-            ) : (
-                <ul className='mt-4 space-y-2'>
-                    {modeRows.map((row) => {
-                        const title = rowTitle(row)
-                        return (
-                            <li
-                                key={`${row.mode}-${row.difficulty}-${row.image_mode}`}
-                                className='rounded-lg border border-gray-200 px-3 py-3 text-sm dark:border-zinc-700'
-                            >
-                                {title ? (
-                                    <p className='font-medium'>{title}</p>
-                                ) : null}
-                                <div
-                                    className={`grid grid-cols-3 gap-2 text-center ${title ? 'mt-2' : ''}`}
-                                >
-                                    <div>
-                                        <div className='text-lg font-bold'>
-                                            {row.current_streak}
-                                        </div>
-                                        <div className='text-xs text-gray-500 dark:text-zinc-400'>
-                                            Current
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div className='text-lg font-bold'>
-                                            {row.max_streak}
-                                        </div>
-                                        <div className='text-xs text-gray-500 dark:text-zinc-400'>
-                                            Best
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div className='text-lg font-bold'>
-                                            {winRate(row)}%
-                                        </div>
-                                        <div className='text-xs text-gray-500 dark:text-zinc-400'>
-                                            Wins
-                                        </div>
-                                    </div>
-                                </div>
-                                {averageGuesses(row) ? (
-                                    <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
-                                        Average {averageGuesses(row)} guesses
-                                    </p>
-                                ) : null}
-                                {row.imported_max_streak > 0 ? (
-                                    <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
-                                        Imported best {row.imported_max_streak}
-                                    </p>
-                                ) : null}
-                            </li>
-                        )
-                    })}
-                </ul>
-            )}
-            {singleRow && mode !== 'classic' ? (
-                <div className='mt-6'>
-                    <h2 className='text-xl font-bold uppercase'>Guesses</h2>
-                    <ul className='mt-2 grid grid-cols-6 gap-2 text-center text-sm'>
-                        {[1, 2, 3, 4, 5, 6].map((count) => (
-                            <li
-                                key={count}
-                                className='rounded bg-gray-100 py-2 dark:bg-zinc-800'
-                            >
-                                <div className='font-bold'>
-                                    {singleRow.guess_distribution?.[
-                                        String(count)
-                                    ] ?? 0}
-                                </div>
-                                <div className='text-xs text-gray-500'>
-                                    {count}
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            ) : null}
-            <div className='mt-8 flex gap-2'>
-                <Link
-                    href='/leaderboard'
-                    className='inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-gray-50 dark:border-zinc-700 dark:hover:bg-zinc-800'
-                >
-                    <Image
-                        src='/icons/stats.svg'
-                        alt='Leaderboard'
-                        width={16}
-                        height={16}
-                        className='dark:invert'
-                    />
-                    Leaderboard
-                </Link>
-                {!isGuest ? (
-                    <button
-                        type='button'
-                        onClick={() => void signOut()}
-                        className='inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-gray-50 dark:border-zinc-700 dark:hover:bg-zinc-800'
-                    >
-                        <Image
-                            src='/icons/logout.svg'
-                            alt='Sign out'
-                            width={16}
-                            height={16}
-                            className='h-4 w-4 dark:invert'
+                    <div className='mt-6 space-y-3'>
+                        <ModeCard
+                            title='Visual'
+                            icon={<MaskIcon src='/icons/image.svg' size={28} />}
+                            controls={
+                                <>
+                                    <Dropdown
+                                        size='sm'
+                                        hideLabel
+                                        label='Mode'
+                                        options={VISUAL_MODES}
+                                        value={visualMode}
+                                        onChange={setVisualMode}
+                                    />
+                                    {visualMode === 'infinite' ? (
+                                        <>
+                                            <Dropdown
+                                                size='sm'
+                                                hideLabel
+                                                label='Difficulty'
+                                                options={DIFFICULTY_OPTIONS}
+                                                value={difficulty}
+                                                onChange={setDifficulty}
+                                            />
+                                            <Dropdown
+                                                size='sm'
+                                                hideLabel
+                                                label='Image'
+                                                options={IMAGE_OPTIONS}
+                                                value={imageMode}
+                                                onChange={setImageMode}
+                                            />
+                                        </>
+                                    ) : null}
+                                </>
+                            }
+                            stats={
+                                visualMode === 'daily'
+                                    ? [
+                                          stat(
+                                              'games',
+                                              String(daily?.total_games ?? 0),
+                                              'Games'
+                                          ),
+                                          stat(
+                                              'rate',
+                                              winRate(
+                                                  daily?.total_wins ?? 0,
+                                                  daily?.total_games ?? 0
+                                              ),
+                                              'Win rate'
+                                          ),
+                                          stat(
+                                              'avg',
+                                              distributionAverage(
+                                                  daily?.guess_distribution
+                                              ),
+                                              'Avg. guesses'
+                                          ),
+                                      ]
+                                    : [
+                                          stat(
+                                              'rounds',
+                                              String(
+                                                  infinite?.total_games ?? 0
+                                              ),
+                                              'Rounds'
+                                          ),
+                                          stat(
+                                              'rate',
+                                              winRate(
+                                                  infinite?.total_wins ?? 0,
+                                                  infinite?.total_games ?? 0
+                                              ),
+                                              'Win rate'
+                                          ),
+                                          stat(
+                                              'best',
+                                              String(infinite?.max_streak ?? 0),
+                                              'Best streak'
+                                          ),
+                                      ]
+                            }
+                            streaks={streakStats(
+                                visualRow,
+                                visualMode === 'daily'
+                                    ? ['current', 'best']
+                                    : ['current']
+                            )}
+                            note={
+                                <ImportedNote
+                                    value={visualRow?.imported_max_streak ?? 0}
+                                />
+                            }
+                            status={
+                                (visualRow?.total_games ?? 0) > 0
+                                    ? null
+                                    : 'No games yet'
+                            }
+                            footer={
+                                visualMode === 'daily' ? (
+                                    <GuessDistribution
+                                        distribution={daily?.guess_distribution}
+                                    />
+                                ) : null
+                            }
                         />
-                        Sign out
-                    </button>
-                ) : null}
-            </div>
+
+                        <ModeCard
+                            title='Classic'
+                            icon={<ClassicIcon size={28} />}
+                            controls={
+                                <Dropdown
+                                    size='sm'
+                                    hideLabel
+                                    label='Mode'
+                                    options={CLASSIC_MODES}
+                                    value={classicMode}
+                                    onChange={setClassicMode}
+                                />
+                            }
+                            stats={[
+                                stat(
+                                    'games',
+                                    String(classic?.total_games ?? 0),
+                                    'Games'
+                                ),
+                                stat(
+                                    'rate',
+                                    winRate(
+                                        classic?.total_wins ?? 0,
+                                        classic?.total_games ?? 0
+                                    ),
+                                    'Win rate'
+                                ),
+                                stat(
+                                    'avg',
+                                    averageGuesses(
+                                        classic
+                                            ? {
+                                                  mode: 'classic',
+                                                  total_wins:
+                                                      classic.total_wins,
+                                                  win_guesses:
+                                                      classic.win_guesses,
+                                              }
+                                            : null
+                                    ),
+                                    'Avg. guesses'
+                                ),
+                            ]}
+                            streaks={streakStats(classic, ['current', 'best'])}
+                            note={
+                                <ImportedNote
+                                    value={classic?.imported_max_streak ?? 0}
+                                />
+                            }
+                            status={
+                                (classic?.total_games ?? 0) > 0
+                                    ? null
+                                    : 'No games yet'
+                            }
+                        />
+
+                        <ModeCard
+                            title='Hangul'
+                            icon={<HangulIcon size={28} />}
+                            stats={[
+                                stat(
+                                    'rounds',
+                                    String(hangul?.total_games ?? 0),
+                                    'Rounds'
+                                ),
+                                stat(
+                                    'rate',
+                                    winRate(
+                                        hangul?.total_wins ?? 0,
+                                        hangul?.total_games ?? 0
+                                    ),
+                                    'Win rate'
+                                ),
+                                stat(
+                                    'best',
+                                    String(hangul?.max_streak ?? 0),
+                                    'Best streak'
+                                ),
+                            ]}
+                            streaks={streakStats(hangul, ['current'])}
+                            note={
+                                <ImportedNote
+                                    value={hangul?.imported_max_streak ?? 0}
+                                />
+                            }
+                            status={
+                                (hangul?.total_games ?? 0) > 0
+                                    ? null
+                                    : 'No games yet'
+                            }
+                        />
+
+                        <ModeCard
+                            title='Duels'
+                            icon={<MaskIcon src='/icons/duel.svg' size={28} />}
+                            controls={
+                                <Dropdown
+                                    size='sm'
+                                    hideLabel
+                                    label='Board'
+                                    options={DUEL_BOARDS}
+                                    value={board}
+                                    onChange={setBoard}
+                                />
+                            }
+                            stats={
+                                board === 'unranked'
+                                    ? [
+                                          stat(
+                                              'games',
+                                              duel.status === 'loading'
+                                                  ? LOADING
+                                                  : duel.status === 'error'
+                                                    ? '–'
+                                                    : String(duelMatches),
+                                              'Games'
+                                          ),
+                                          stat(
+                                              'wins',
+                                              duel.status === 'loading'
+                                                  ? LOADING
+                                                  : duel.status === 'error'
+                                                    ? '–'
+                                                    : String(duelMe?.wins ?? 0),
+                                              'Wins'
+                                          ),
+                                          stat(
+                                              'rate',
+                                              duel.status === 'loading'
+                                                  ? LOADING
+                                                  : duel.status === 'error'
+                                                    ? '–'
+                                                    : fractionWinRate(
+                                                          duelMe?.win_rate ?? 0,
+                                                          duelMatches
+                                                      ),
+                                              'Win rate'
+                                          ),
+                                      ]
+                                    : [
+                                          stat(
+                                              'games',
+                                              String(rankedGames),
+                                              'Games'
+                                          ),
+                                          stat(
+                                              'wins',
+                                              String(ranked?.wins ?? 0),
+                                              'Wins'
+                                          ),
+                                          stat(
+                                              'rate',
+                                              formatWinRate(
+                                                  ranked?.wins ?? 0,
+                                                  ranked?.losses ?? 0
+                                              ),
+                                              'Win rate'
+                                          ),
+                                      ]
+                            }
+                            status={
+                                board === 'unranked'
+                                    ? duel.status === 'error'
+                                        ? "Couldn't load these stats."
+                                        : duel.status === 'ready' &&
+                                            duelMatches <= 0
+                                          ? 'No games yet'
+                                          : null
+                                    : rankedGames <= 0
+                                      ? 'No games yet'
+                                      : null
+                            }
+                            footer={
+                                board === 'ranked' ? (
+                                    <RankedBox ranked={ranked} />
+                                ) : null
+                            }
+                        />
+
+                        <ModeCard
+                            title='Party'
+                            icon={
+                                <MaskIcon src='/icons/people.svg' size={28} />
+                            }
+                            stats={[
+                                stat(
+                                    'games',
+                                    party.status === 'loading'
+                                        ? LOADING
+                                        : countOrDash(partyGames, partyGames),
+                                    'Games'
+                                ),
+                                stat(
+                                    'wins',
+                                    party.status === 'loading'
+                                        ? LOADING
+                                        : countOrDash(
+                                              partyStats?.wins ?? 0,
+                                              partyGames
+                                          ),
+                                    'Wins'
+                                ),
+                                stat(
+                                    'rate',
+                                    party.status === 'loading'
+                                        ? LOADING
+                                        : fractionWinRate(
+                                              partyStats?.win_rate ?? 0,
+                                              partyGames
+                                          ),
+                                    'Win rate'
+                                ),
+                            ]}
+                            status={
+                                party.status === 'error'
+                                    ? "Couldn't load these stats."
+                                    : party.status === 'ready' &&
+                                        partyGames <= 0
+                                      ? 'No games yet'
+                                      : undefined
+                            }
+                        />
+                    </div>
+
+                    <section className='mt-8 space-y-3' aria-label='Account'>
+                        {!isGuest ? (
+                            <details className='rounded-xl border border-gray-200 dark:border-zinc-700'>
+                                <summary className='flex min-h-10 cursor-pointer list-none items-center px-4 text-sm font-medium [&::-webkit-details-marker]:hidden'>
+                                    Change nickname
+                                </summary>
+                                <div className='px-4 pb-4'>
+                                    <label
+                                        className='text-sm text-gray-600 dark:text-zinc-400'
+                                        htmlFor='nickname'
+                                    >
+                                        Nickname
+                                    </label>
+                                    <div className='mt-2 flex gap-2'>
+                                        <input
+                                            id='nickname'
+                                            value={nickname}
+                                            onChange={(event) =>
+                                                setNickname(event.target.value)
+                                            }
+                                            onFocus={nicknameCheck.arm}
+                                            maxLength={20}
+                                            disabled={nicknameLocked}
+                                            className='min-h-10 flex-1 rounded-lg border border-gray-300 px-3 py-2 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-zinc-700 dark:bg-zinc-900 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500'
+                                        />
+                                        <button
+                                            type='button'
+                                            disabled={
+                                                saving ||
+                                                nicknameLocked ||
+                                                nicknameCheck.blocked ||
+                                                nicknameCheck.checking
+                                            }
+                                            onClick={() => void save()}
+                                            className='min-h-10 cursor-pointer rounded-lg bg-black px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-black'
+                                        >
+                                            Save
+                                        </button>
+                                    </div>
+                                    <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
+                                        {nicknameLocked && availableAt
+                                            ? `You can change it again on ${availableAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+                                            : '3–20 letters, numbers, or underscores. You can change it once every 7 days.'}
+                                    </p>
+                                    {nicknameCheck.blocked ? (
+                                        <p className='mt-2 text-sm text-red-600 dark:text-red-400'>
+                                            That nickname isn&apos;t allowed.
+                                        </p>
+                                    ) : message ? (
+                                        <p className='mt-2 text-sm'>
+                                            {message}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            </details>
+                        ) : null}
+                        <div className='flex gap-2'>
+                            <Link
+                                href='/leaderboard'
+                                className='inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-gray-50 dark:border-zinc-700 dark:hover:bg-zinc-800'
+                            >
+                                <Image
+                                    src='/icons/stats.svg'
+                                    alt='Leaderboard'
+                                    width={16}
+                                    height={16}
+                                    className='dark:invert'
+                                />
+                                Leaderboard
+                            </Link>
+                            {!isGuest ? (
+                                <button
+                                    type='button'
+                                    onClick={() => void signOut()}
+                                    className='inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-medium transition-colors hover:bg-gray-50 dark:border-zinc-700 dark:hover:bg-zinc-800'
+                                >
+                                    <Image
+                                        src='/icons/logout.svg'
+                                        alt='Sign out'
+                                        width={16}
+                                        height={16}
+                                        className='h-4 w-4 dark:invert'
+                                    />
+                                    Sign out
+                                </button>
+                            ) : null}
+                        </div>
+                    </section>
+                </>
+            )}
         </main>
     )
 }
