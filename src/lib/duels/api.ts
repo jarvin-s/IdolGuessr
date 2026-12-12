@@ -178,3 +178,16 @@ export function fetchDuelLeaderboard(limit = 50, minMatches = 10) {
         { p_limit: limit, p_min_matches: minMatches }
     )
 }
+
+export function fetchPartyLeaderboard(limit = 50, minMatches = 10) {
+    return rpc<{ rows: DuelLeaderboardRow[]; me: DuelLeaderboardMe | null }>(
+        'get_party_leaderboard',
+        { p_limit: limit, p_min_matches: minMatches }
+    )
+}
+
+export function fetchMyPartyStats() {
+    return rpc<{ wins: number; losses: number; games: number; win_rate: number } | null>(
+        'get_my_party_stats'
+    )
+}

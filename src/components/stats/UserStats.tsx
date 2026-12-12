@@ -262,8 +262,8 @@ export function useUnlimitedStats(difficulty: InfiniteDifficulty = 'normal', mod
         const key = gameState.idolId && gameState.idolId > 0
             ? String(gameState.idolId)
             : gameState.imgBucket
-        if (!key) return
-        void focusIssuedIdol('unlimited', key, forDifficulty ?? difficulty, forMode ?? mode)
+        if (!key) return Promise.resolve(false)
+        return focusIssuedIdol('unlimited', key, forDifficulty ?? difficulty, forMode ?? mode)
     }, [difficulty, mode])
 
     const loadGameState = useCallback((forDifficulty?: InfiniteDifficulty, forMode?: ImageMode): UnlimitedGameState | null => {
@@ -304,8 +304,8 @@ export function useHangulStats() {
         const key = gameState.idolId && gameState.idolId > 0
             ? String(gameState.idolId)
             : gameState.imgBucket
-        if (!key) return
-        void focusIssuedIdol('hangul', key)
+        if (!key) return Promise.resolve(false)
+        return focusIssuedIdol('hangul', key)
     }, [])
 
     const loadGameState = useCallback((): HangulGameState | null => {
