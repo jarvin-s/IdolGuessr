@@ -218,6 +218,7 @@ export default function ProfilePage() {
     const [nickname, setNickname] = useState(profile?.nickname ?? '')
     const [message, setMessage] = useState('')
     const [saving, setSaving] = useState(false)
+    const [nicknameOpen, setNicknameOpen] = useState(false)
     const seededFilters = useRef(false)
     const nicknameCheck = useNicknameCheck(nickname)
 
@@ -369,13 +370,80 @@ export default function ProfilePage() {
                                 />
                             )}
                         </div>
-                        <h1 className='mt-4 truncate text-3xl font-bold'>
-                            {displayName}
-                        </h1>
+                        <div className='mt-4 flex items-center justify-center gap-2'>
+                            <h1 className='min-w-0 truncate text-3xl font-bold'>
+                                {displayName}
+                            </h1>
+                            {!isGuest ? (
+                                <button
+                                    type='button'
+                                    aria-expanded={nicknameOpen}
+                                    aria-controls='nickname-editor'
+                                    onClick={() =>
+                                        setNicknameOpen((open) => !open)
+                                    }
+                                    className={`inline-flex h-10 shrink-0 cursor-pointer items-center rounded-full px-3 text-sm font-medium transition-colors ${
+                                        nicknameOpen
+                                            ? 'bg-gray-200 text-pink-900 dark:bg-zinc-800'
+                                            : 'text-pink-600 hover:bg-gray-200 dark:hover:bg-zinc-800'
+                                    }`}
+                                >
+                                    Change nickname
+                                </button>
+                            ) : null}
+                        </div>
                         {joined ? (
                             <p className='mt-1 text-center text-sm text-gray-500 dark:text-zinc-400'>
                                 Joined {joined}
                             </p>
+                        ) : null}
+                        {nicknameOpen && !isGuest ? (
+                            <div id='nickname-editor' className='mt-3'>
+                                <label
+                                    className='text-sm text-gray-600 dark:text-zinc-400'
+                                    htmlFor='nickname'
+                                >
+                                    Nickname
+                                </label>
+                                <div className='mt-2 flex gap-2'>
+                                    <input
+                                        id='nickname'
+                                        value={nickname}
+                                        onChange={(event) =>
+                                            setNickname(event.target.value)
+                                        }
+                                        onFocus={nicknameCheck.arm}
+                                        maxLength={20}
+                                        disabled={nicknameLocked}
+                                        className='min-h-10 flex-1 rounded-lg border border-gray-300 px-3 py-2 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-zinc-700 dark:bg-zinc-900 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500'
+                                    />
+                                    <button
+                                        type='button'
+                                        disabled={
+                                            saving ||
+                                            nicknameLocked ||
+                                            nicknameCheck.blocked ||
+                                            nicknameCheck.checking
+                                        }
+                                        onClick={() => void save()}
+                                        className='min-h-10 cursor-pointer rounded-lg bg-black px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-black'
+                                    >
+                                        Save
+                                    </button>
+                                </div>
+                                <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
+                                    {nicknameLocked && availableAt
+                                        ? `You can change it again on ${availableAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+                                        : '3–20 letters, numbers, or underscores. You can change it once every 7 days.'}
+                                </p>
+                                {nicknameCheck.blocked ? (
+                                    <p className='mt-2 text-sm text-red-600 dark:text-red-400'>
+                                        That nickname isn&apos;t allowed.
+                                    </p>
+                                ) : message ? (
+                                    <p className='mt-2 text-sm'>{message}</p>
+                                ) : null}
+                            </div>
                         ) : null}
                     </div>
 
@@ -724,61 +792,6 @@ export default function ProfilePage() {
                     </div>
 
                     <section className='mt-8 space-y-3' aria-label='Account'>
-                        {!isGuest ? (
-                            <details className='rounded-xl border border-gray-200 dark:border-zinc-700'>
-                                <summary className='flex min-h-10 cursor-pointer list-none items-center px-4 text-sm font-medium [&::-webkit-details-marker]:hidden'>
-                                    Change nickname
-                                </summary>
-                                <div className='px-4 pb-4'>
-                                    <label
-                                        className='text-sm text-gray-600 dark:text-zinc-400'
-                                        htmlFor='nickname'
-                                    >
-                                        Nickname
-                                    </label>
-                                    <div className='mt-2 flex gap-2'>
-                                        <input
-                                            id='nickname'
-                                            value={nickname}
-                                            onChange={(event) =>
-                                                setNickname(event.target.value)
-                                            }
-                                            onFocus={nicknameCheck.arm}
-                                            maxLength={20}
-                                            disabled={nicknameLocked}
-                                            className='min-h-10 flex-1 rounded-lg border border-gray-300 px-3 py-2 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-zinc-700 dark:bg-zinc-900 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500'
-                                        />
-                                        <button
-                                            type='button'
-                                            disabled={
-                                                saving ||
-                                                nicknameLocked ||
-                                                nicknameCheck.blocked ||
-                                                nicknameCheck.checking
-                                            }
-                                            onClick={() => void save()}
-                                            className='min-h-10 cursor-pointer rounded-lg bg-black px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-black'
-                                        >
-                                            Save
-                                        </button>
-                                    </div>
-                                    <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
-                                        {nicknameLocked && availableAt
-                                            ? `You can change it again on ${availableAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`
-                                            : '3–20 letters, numbers, or underscores. You can change it once every 7 days.'}
-                                    </p>
-                                    {nicknameCheck.blocked ? (
-                                        <p className='mt-2 text-sm text-red-600 dark:text-red-400'>
-                                            That nickname isn&apos;t allowed.
-                                        </p>
-                                    ) : message ? (
-                                        <p className='mt-2 text-sm'>
-                                            {message}
-                                        </p>
-                                    ) : null}
-                                </div>
-                            </details>
-                        ) : null}
                         <div className='flex gap-2'>
                             <Link
                                 href='/leaderboard'
