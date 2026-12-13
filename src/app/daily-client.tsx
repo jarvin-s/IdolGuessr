@@ -103,6 +103,7 @@ export default function DailyClient({
         handleKeyPress,
         disabledLetters,
         notInList,
+        roundNotice,
         showConfetti,
         windowDimensions,
         showStats,
@@ -575,6 +576,7 @@ export default function DailyClient({
                                 busy={isAnimating}
                                 isAnimating={isAnimating}
                                 notInList={notInList}
+                                notice={roundNotice}
                                 gameWon={gameWon}
                                 gameLost={gameLost}
                                 correctAnswer={correctAnswer}
@@ -614,6 +616,7 @@ export default function DailyClient({
                                         ? historyNotInList
                                         : notInList
                                 }
+                                notice={isInHistoryMode ? null : roundNotice}
                             />
 
                             <OnScreenKeyboard

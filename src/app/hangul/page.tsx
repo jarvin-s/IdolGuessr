@@ -64,6 +64,7 @@ export default function HangulPage() {
         hangulStatsData,
         hangulStatsLoaded,
         handleStart,
+        roundNotice,
     } = useHangulGameController()
 
     const onStartGame = async (filter: GroupFilter) => {
@@ -146,6 +147,7 @@ export default function HangulPage() {
                         gameLost={gameLost}
                         lastIncorrectGuess={lastIncorrectGuess}
                         isAnimating={isAnimating}
+                        notice={roundNotice}
                     />
 
                     <OnScreenKeyboard

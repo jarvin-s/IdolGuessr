@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import posthog from 'posthog-js'
 import { revealHangulGroup } from '@/lib/game/actions'
-import { clearRunEnded, consumeRoundSkip, endedRunStreak, flushPlayerSettingsNow, focusIssuedIdol, getHangulGame, getProfile, judgeRoundGuess, refreshOverview, runAwaitingPlayAgain, savePlayerSettings, takeHangulImages } from '@/lib/player'
+import { clearRunEnded, consumeRoundSkip, endedRunStreak, flushPlayerSettingsNow, focusIssuedIdol, getHangulGame, getProfile, judgeRoundGuess, markRunEnded, readActiveRound, refreshOverview, releaseRound, runAwaitingPlayAgain, savePlayerSettings, takeHangulImages, type GuessVerdict, type RoundGuessFailure } from '@/lib/player'
+import { lostRoundNeedsFreshBind } from '@/lib/roundRestart'
 import {
     type HangulImage,
     getHangulImageUrl,
@@ -54,6 +55,17 @@ export function useHangulGameController() {
     const [gameLost, setGameLost] = useState(false)
     const [groupFilter, setGroupFilter] = useState<GroupFilter>('both')
     const [finalStreak, setFinalStreak] = useState(0)
+    const [roundNotice, setRoundNotice] = useState<string | null>(null)
+    const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const restartingRef = useRef(false)
+    const showRoundNotice = useCallback((message: string) => {
+        if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current)
+        setRoundNotice(message)
+        noticeTimerRef.current = setTimeout(() => {
+            setRoundNotice(null)
+            noticeTimerRef.current = null
+        }, 2500)
+    }, [])
 
     const hangulStats = useHangulStats()
 
@@ -107,7 +119,7 @@ export function useHangulGameController() {
                     savedGameState.hangulName
 
                 if (!isValidSavedState) {
-                    hangulStats.clearGameState()
+                    await hangulStats.clearGameState()
                     const newImages = await pullImages(true)
                     setIsLoading(false)
 
@@ -145,7 +157,7 @@ export function useHangulGameController() {
                 }
 
                 if (currentFilter !== null && savedImage.group_category !== currentFilter) {
-                    hangulStats.clearGameState()
+                    await hangulStats.clearGameState()
                     const newImages = await pullImages(true)
                     setIsLoading(false)
 
@@ -271,11 +283,12 @@ export function useHangulGameController() {
     loadHangulRefFunc.current = loadHangul
 
     const loadNextHangul = useCallback(
-        (
+        async (
             overrideSkipsRemaining?: number,
             overrideImageRevealed?: boolean,
-            overrideGroupFilter?: GroupFilter
-        ) => {
+            overrideGroupFilter?: GroupFilter,
+            bindRound = false,
+        ): Promise<boolean> => {
             const effectiveFilter = overrideGroupFilter ?? groupFilter
             const pullImages = (bind: boolean) =>
                 takeHangulImages(5, effectiveFilter === 'both' ? null : effectiveFilter, bind)
@@ -342,7 +355,11 @@ export function useHangulGameController() {
                 currentImageIndex: nextImageIndex,
             })
 
-            if (prefetchedImages.length > currentImageIndex && !overrideGroupFilter) {
+            const usePrefetch =
+                !bindRound &&
+                prefetchedImages.length > currentImageIndex &&
+                !overrideGroupFilter
+            if (usePrefetch) {
                 const row = prefetchedImages[currentImageIndex]
                 const nextImageIndex = currentImageIndex + 1
                 guessesLoadedRef.current = true
@@ -387,37 +404,46 @@ export function useHangulGameController() {
                         })
                     })
                 }
-            } else {
-                pullImages(false).then((newImages) => {
-                    if (newImages.length > 0) {
-                        const basePrefetched = overrideGroupFilter ? [] : prefetchedImages
-                        const updatedPrefetched = [...basePrefetched, ...newImages]
-                        setPrefetchedImages(updatedPrefetched)
-                        const row = newImages[0]
-                        const nextImageIndex = basePrefetched.length
-                        guessesLoadedRef.current = true
-                        justLoadedGuessesRef.current = true
-                        setHangulImage(row)
-                        setHangulName(row.hangul_name)
-                        if (row.name) setCorrectAnswer(row.name.toUpperCase())
-                        setCurrentImageIndex(nextImageIndex + 1)
-                        setTimeout(() => {
-                            justLoadedGuessesRef.current = false
-                        }, 300)
+                setIsLoading(false)
+                return true
+            }
+            try {
+                const newImages = await pullImages(bindRound)
+                if (newImages.length === 0) {
+                    setIsLoading(false)
+                    return false
+                }
+                const basePrefetched = bindRound || overrideGroupFilter ? [] : prefetchedImages
+                const updatedPrefetched = [...basePrefetched, ...newImages]
+                setPrefetchedImages(updatedPrefetched)
+                const row = newImages[0]
+                const nextImageIndex = basePrefetched.length
+                guessesLoadedRef.current = true
+                justLoadedGuessesRef.current = true
+                setHangulImage(row)
+                setHangulName(row.hangul_name)
+                if (row.name) setCorrectAnswer(row.name.toUpperCase())
+                setCurrentImageIndex(nextImageIndex + 1)
+                setIsLoading(false)
+                setTimeout(() => {
+                    justLoadedGuessesRef.current = false
+                }, 300)
 
-                        void hangulStats
-                            .saveGameState(
-                                buildGameState(row, nextImageIndex + 1, updatedPrefetched),
-                            )
-                            .then((ok) => {
-                                if (!ok) void refreshOverview().catch(() => undefined)
-                            })
+                void hangulStats
+                    .saveGameState(
+                        buildGameState(row, nextImageIndex + 1, updatedPrefetched),
+                    )
+                    .then((ok) => {
+                        if (!ok) void refreshOverview().catch(() => undefined)
+                    })
 
-                        newImages.forEach((img) => {
-                            if (img.img_bucket) addSeenHangulIdol(img.img_bucket)
-                        })
-                    }
+                newImages.forEach((img) => {
+                    if (img.img_bucket) addSeenHangulIdol(img.img_bucket)
                 })
+                return true
+            } catch {
+                setIsLoading(false)
+                return false
             }
         },
         [
@@ -434,11 +460,14 @@ export function useHangulGameController() {
 
     const handlePlayAgain = useCallback(
         (overrideGroupFilter?: GroupFilter) => {
+            if (restartingRef.current) return
+            const lostRestart = gameLost || runAwaitingPlayAgain('hangul')
+            const keptStreak = endedRunStreak('hangul')
             setShowGameOver(false)
-            clearRunEnded('hangul')
+            setRoundNotice(null)
+            if (lostRestart) clearRunEnded('hangul')
             lossRecordedRef.current = false
             hasTrackedCurrentGame.current = false
-            hangulStats.clearGameState()
             clearSeenHangulIdols()
 
             if (overrideGroupFilter) {
@@ -448,9 +477,44 @@ export function useHangulGameController() {
 
             setPrefetchedImages([])
             setCurrentImageIndex(0)
-            loadNextHangul(3, false, overrideGroupFilter)
+            if (lostRestart) {
+                setIsLoading(true)
+                setHangulImage(null)
+            }
+            restartingRef.current = true
+            void (async () => {
+                try {
+                    if (lostRestart) {
+                        await releaseRound('hangul', '', '', 'lost')
+                    } else {
+                        await hangulStats.clearGameState()
+                    }
+                    const started = await loadNextHangul(3, false, overrideGroupFilter, lostRestart)
+                    if (!started) {
+                        if (lostRestart) {
+                            markRunEnded('hangul', '', '', keptStreak)
+                            setFinalStreak(keptStreak)
+                            setGameLost(true)
+                            setShowGameOver(true)
+                        }
+                        setIsLoading(false)
+                        showRoundNotice("COULDN'T START ROUND")
+                    }
+                } catch {
+                    if (lostRestart) {
+                        markRunEnded('hangul', '', '', keptStreak)
+                        setFinalStreak(keptStreak)
+                        setGameLost(true)
+                        setShowGameOver(true)
+                    }
+                    setIsLoading(false)
+                    showRoundNotice("COULDN'T START ROUND")
+                } finally {
+                    restartingRef.current = false
+                }
+            })()
         },
-        [loadNextHangul, hangulStats]
+        [loadNextHangul, hangulStats, gameLost, showRoundNotice]
     )
 
     const skipInFlightRef = useRef(false)
@@ -477,6 +541,62 @@ export function useHangulGameController() {
         })()
     }, [hangulImage, skipsRemaining, loadNextHangul])
 
+    const recoverFailedHangulGuess = useCallback(
+        async (reason: RoundGuessFailure, guess: string): Promise<GuessVerdict | null> => {
+            const attempt = () =>
+                judgeRoundGuess({
+                    pool: 'hangul',
+                    guess,
+                    imgBucket: hangulImage?.img_bucket,
+                    idolId: hangulImage?.id,
+                })
+            if (reason === 'submit_error') {
+                showRoundNotice("COULDN'T CHECK GUESS")
+                return null
+            }
+            if (reason === 'finished') {
+                await refreshOverview().catch(() => undefined)
+                const round = readActiveRound('hangul')
+                if (round?.lastOutcome === 'lost' || runAwaitingPlayAgain('hangul')) {
+                    setGameLost(true)
+                    setShowGameOver(true)
+                    setFinalStreak(endedRunStreak('hangul'))
+                }
+                showRoundNotice('ROUND ALREADY OVER')
+                return null
+            }
+            if (reason === 'rejected' || reason === 'focus_error') {
+                await refreshOverview().catch(() => undefined)
+                const retry = await attempt()
+                if (retry.ok) return retry.verdict
+                showRoundNotice("COULDN'T CHECK GUESS")
+                return null
+            }
+            await refreshOverview().catch(() => undefined)
+            if (!lostRoundNeedsFreshBind(readActiveRound('hangul'))) {
+                const retry = await attempt()
+                if (retry.ok) return retry.verdict
+                showRoundNotice("COULDN'T CHECK GUESS")
+                return null
+            }
+            await releaseRound('hangul', '', '', 'lost')
+            clearRunEnded('hangul')
+            setIsLoading(true)
+            setHangulImage(null)
+            const started = await loadNextHangul(undefined, undefined, undefined, true)
+            if (!started) {
+                setGameLost(true)
+                setShowGameOver(true)
+                setIsLoading(false)
+                showRoundNotice("COULDN'T START ROUND")
+                return null
+            }
+            showRoundNotice('NEW ROUND READY')
+            return null
+        },
+        [hangulImage, loadNextHangul, showRoundNotice],
+    )
+
     const handleKeyPress = useCallback(
         (key: string) => {
             if (!hangulImage) return
@@ -493,12 +613,16 @@ export function useHangulGameController() {
                     hangulGuessLock.current = true
                     void (async () => {
                         try {
-                    const verdict = await judgeRoundGuess({
+                    setRoundNotice(null)
+                    const judged = await judgeRoundGuess({
                         pool: 'hangul',
                         guess: normalizedGuess,
                         imgBucket: hangulImage?.img_bucket,
                         idolId: hangulImage?.id,
                     })
+                    const verdict = judged.ok
+                        ? judged.verdict
+                        : await recoverFailedHangulGuess(judged.reason, normalizedGuess)
                     if (!verdict) return
                     const isCorrect = verdict.correct
                     const matchedAnswer = (verdict.answer || normalizedGuess).toUpperCase()
@@ -581,6 +705,7 @@ export function useHangulGameController() {
                 }
             } else if (key === '✕') {
                 if (!gameWon && !gameLost) {
+                    setRoundNotice(null)
                     setCurrentGuess((prev) => prev.slice(0, -1))
                 }
             } else if (/^[A-Z0-9]$/.test(key)) {
@@ -591,6 +716,7 @@ export function useHangulGameController() {
                     !gameLost &&
                     currentGuess.length < 20
                 ) {
+                    setRoundNotice(null)
                     if (lastIncorrectGuess) setLastIncorrectGuess('')
                     setCurrentGuess((prev) => prev + key)
                 }
@@ -606,6 +732,7 @@ export function useHangulGameController() {
             lastIncorrectGuess,
             hangulStats,
             remainingGuesses,
+            recoverFailedHangulGuess,
         ]
     )
 
@@ -727,8 +854,8 @@ export function useHangulGameController() {
             }
             issuedFocusBucketRef.current = hangulImage.img_bucket
             const issuedKey = hangulImage.id > 0 ? String(hangulImage.id) : hangulImage.img_bucket
-            void focusIssuedIdol('hangul', issuedKey).then((ok) => {
-                if (!ok) void refreshOverview().catch(() => undefined)
+            void focusIssuedIdol('hangul', issuedKey).then((status) => {
+                if (status !== 'focused') void refreshOverview().catch(() => undefined)
             })
         }
     }, [
@@ -811,5 +938,6 @@ export function useHangulGameController() {
         // Filter
         groupFilter,
         handleStart,
+        roundNotice,
     }
 }

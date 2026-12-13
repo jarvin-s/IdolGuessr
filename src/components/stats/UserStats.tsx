@@ -258,12 +258,13 @@ export function useUnlimitedStats(difficulty: InfiniteDifficulty = 'normal', mod
         setStats(getUnlimitedStats(difficulty, mode))
     }, [difficulty, mode])
 
-    const saveGameState = useCallback((gameState: UnlimitedGameState, forDifficulty?: InfiniteDifficulty, forMode?: ImageMode) => {
+    const saveGameState = useCallback(async (gameState: UnlimitedGameState, forDifficulty?: InfiniteDifficulty, forMode?: ImageMode) => {
         const key = gameState.idolId && gameState.idolId > 0
             ? String(gameState.idolId)
             : gameState.imgBucket
-        if (!key) return Promise.resolve(false)
-        return focusIssuedIdol('unlimited', key, forDifficulty ?? difficulty, forMode ?? mode)
+        if (!key) return false
+        const status = await focusIssuedIdol('unlimited', key, forDifficulty ?? difficulty, forMode ?? mode)
+        return status === 'focused'
     }, [difficulty, mode])
 
     const loadGameState = useCallback((forDifficulty?: InfiniteDifficulty, forMode?: ImageMode): UnlimitedGameState | null => {
@@ -271,7 +272,7 @@ export function useUnlimitedStats(difficulty: InfiniteDifficulty = 'normal', mod
     }, [difficulty, mode])
 
     const clearGameState = useCallback((forDifficulty?: InfiniteDifficulty, forMode?: ImageMode) => {
-        void releaseRound('unlimited', forDifficulty ?? difficulty, forMode ?? mode)
+        return releaseRound('unlimited', forDifficulty ?? difficulty, forMode ?? mode)
     }, [difficulty, mode])
 
     return useMemo(
@@ -300,12 +301,13 @@ export function useHangulStats() {
         setStats(getHangulStats())
     }, [])
 
-    const saveGameState = useCallback((gameState: HangulGameState) => {
+    const saveGameState = useCallback(async (gameState: HangulGameState) => {
         const key = gameState.idolId && gameState.idolId > 0
             ? String(gameState.idolId)
             : gameState.imgBucket
-        if (!key) return Promise.resolve(false)
-        return focusIssuedIdol('hangul', key)
+        if (!key) return false
+        const status = await focusIssuedIdol('hangul', key)
+        return status === 'focused'
     }, [])
 
     const loadGameState = useCallback((): HangulGameState | null => {
@@ -313,7 +315,7 @@ export function useHangulStats() {
     }, [])
 
     const clearGameState = useCallback(() => {
-        void releaseRound('hangul')
+        return releaseRound('hangul')
     }, [])
 
     return useMemo(
