@@ -12,11 +12,17 @@ import {
     getProfile,
     judgeDailyGuess,
     judgeRoundGuess,
+    markRunEnded,
+    readActiveRound,
     refreshOverview,
+    releaseRound,
     runAwaitingPlayAgain,
     savePlayerSettings,
     takeUnlimitedImages,
+    type GuessVerdict,
+    type RoundGuessFailure,
 } from '@/lib/player'
+import { lostRoundNeedsFreshBind, playAgainBindsNewRound } from '@/lib/roundRestart'
 import {
     getDailyImage,
     type CurrentDaily,
@@ -129,6 +135,17 @@ export function useGameController(
         new Set()
     )
     const [notInList, setNotInList] = useState(false)
+    const [roundNotice, setRoundNotice] = useState<string | null>(null)
+    const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const restartingRef = useRef(false)
+    const showRoundNotice = useCallback((message: string) => {
+        if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current)
+        setRoundNotice(message)
+        noticeTimerRef.current = setTimeout(() => {
+            setRoundNotice(null)
+            noticeTimerRef.current = null
+        }, 2500)
+    }, [])
 
     const {
         guesses,
@@ -324,7 +341,7 @@ export function useGameController(
                     savedGameState.base64Group
 
                 if (!isValidSavedState) {
-                    unlimitedStats.clearGameState(activeDifficulty, activeImageMode)
+                    await unlimitedStats.clearGameState(activeDifficulty, activeImageMode)
                     const newImages = await pullImages(true, true)
                     setIsLoading(false)
 
@@ -370,7 +387,7 @@ export function useGameController(
                         currentFilter
                     )
                 ) {
-                    unlimitedStats.clearGameState(activeDifficulty, activeImageMode)
+                    await unlimitedStats.clearGameState(activeDifficulty, activeImageMode)
                     const newImages = await pullImages(true, true)
                     setIsLoading(false)
 
@@ -678,14 +695,15 @@ export function useGameController(
     )
 
     const loadNextUnlimited = useCallback(
-        (
+        async (
             overrideSkipsRemaining?: number,
             overrideHintsRemaining?: number,
             overrideGroupFilter?: 'boy-group' | 'girl-group' | 'both',
             overrideGenFilter?: number[],
             overrideDifficulty?: InfiniteDifficulty,
-            overrideImageMode?: ImageMode
-        ) => {
+            overrideImageMode?: ImageMode,
+            bindRound = false,
+        ): Promise<boolean> => {
             guessInFlightRef.current = false
             const activeImageMode = overrideImageMode ?? imageMode
             const effectiveFilter = overrideGroupFilter ?? groupFilter
@@ -702,16 +720,18 @@ export function useGameController(
                     bind,
                 )
             const replaying =
+                bindRound ||
                 overrideGroupFilter !== undefined ||
                 overrideGenFilter !== undefined ||
                 overrideDifficulty !== undefined ||
                 overrideImageMode !== undefined
-            if (poolExhaustedRef.current && !replaying) return
+            if (poolExhaustedRef.current && !replaying) return false
             const needsFetch =
+                bindRound ||
                 prefetchedImages.length <= currentImageIndex ||
                 overrideGroupFilter !== undefined
             if (needsFetch) {
-                if (advancingRef.current) return
+                if (advancingRef.current) return false
                 advancingRef.current = true
             }
             if (replaying) {
@@ -754,6 +774,7 @@ export function useGameController(
                 if (overrideHintsRemaining !== undefined)
                     setHintsRemaining(overrideHintsRemaining)
                 setHintUsedOnIdol(null)
+                setIsLoading(false)
             }
 
             const buildGameState = (
@@ -795,10 +816,11 @@ export function useGameController(
                 currentImageIndex: nextImageIndex,
             })
 
-            if (
+            const usePrefetch =
+                !bindRound &&
                 prefetchedImages.length > currentImageIndex &&
                 !overrideGroupFilter
-            ) {
+            if (usePrefetch) {
                 startRound()
                 const row = prefetchedImages[currentImageIndex]
                 const nextImageIndex = currentImageIndex + 1
@@ -846,55 +868,57 @@ export function useGameController(
                         setPrefetchedImages((prev) => [...prev, ...batch.images])
                     })
                 }
-            } else {
-                void pullImages(false).then((batch) => {
-                    advancingRef.current = false
-                    if (batch.images.length === 0) {
-                        if (batch.exhausted) {
-                            poolExhaustedRef.current = true
-                            setPoolExhausted(true)
-                        }
-                        return
+                return true
+            }
+            try {
+                const batch = await pullImages(bindRound)
+                advancingRef.current = false
+                if (batch.images.length === 0) {
+                    if (batch.exhausted) {
+                        poolExhaustedRef.current = true
+                        setPoolExhausted(true)
                     }
-                    poolExhaustedRef.current = false
-                    setPoolExhausted(false)
-                    startRound()
-                    const newImages = batch.images
-                    const basePrefetched = overrideGroupFilter
-                        ? []
-                        : prefetchedImages
-                    const updatedPrefetched = [
-                        ...basePrefetched,
-                        ...newImages,
-                    ]
-                    setPrefetchedImages(updatedPrefetched)
-                    const row = newImages[0]
-                    const nextImageIndex = basePrefetched.length
-                    guessesLoadedRef.current = true
-                    justLoadedGuessesRef.current = true
-                    setDailyImage(row)
-                    if (row.name) setCorrectAnswer(row.name.toUpperCase())
-                    setCurrentImageIndex(nextImageIndex + 1)
-                    setTimeout(() => {
-                        justLoadedGuessesRef.current = false
-                    }, 300)
+                    return false
+                }
+                poolExhaustedRef.current = false
+                setPoolExhausted(false)
+                startRound()
+                const newImages = batch.images
+                const basePrefetched =
+                    bindRound || overrideGroupFilter ? [] : prefetchedImages
+                const updatedPrefetched = [
+                    ...basePrefetched,
+                    ...newImages,
+                ]
+                setPrefetchedImages(updatedPrefetched)
+                const row = newImages[0]
+                const nextImageIndex = basePrefetched.length
+                guessesLoadedRef.current = true
+                justLoadedGuessesRef.current = true
+                setDailyImage(row)
+                if (row.name) setCorrectAnswer(row.name.toUpperCase())
+                setCurrentImageIndex(nextImageIndex + 1)
+                setTimeout(() => {
+                    justLoadedGuessesRef.current = false
+                }, 300)
 
-                    void unlimitedStats
-                        .saveGameState(
-                            buildGameState(
-                                row,
-                                nextImageIndex + 1,
-                                updatedPrefetched,
-                            ),
-                            activeDifficulty,
-                            activeImageMode,
-                        )
-                        .then((ok) => {
-                            if (!ok) void refreshOverview().catch(() => undefined)
-                        })
-                }).catch(() => {
-                    advancingRef.current = false
-                })
+                void unlimitedStats
+                    .saveGameState(
+                        buildGameState(
+                            row,
+                            nextImageIndex + 1,
+                            updatedPrefetched,
+                        ),
+                        activeDifficulty,
+                        activeImageMode,
+                    )
+                    .then((ok) => {
+                        if (!ok) void refreshOverview().catch(() => undefined)
+                    })
+                return true
+            } catch {
+                advancingRef.current = false
+                return false
             }
         },
         [
@@ -923,18 +947,25 @@ export function useGameController(
             overrideDifficulty?: InfiniteDifficulty,
             overrideImageMode?: ImageMode
         ) => {
+            if (restartingRef.current) return
             if (overrideImageMode) setImageMode(overrideImageMode)
             advancingRef.current = false
             setShowGameOver(false)
-            setLostStreak(0)
-            clearRunEnded('infinite', difficulty, imageMode)
+            setRoundNotice(null)
             const nextDifficulty = overrideDifficulty ?? difficulty
             const nextConfig = getDifficultyConfig(nextDifficulty)
             const nextImageMode = overrideImageMode ?? imageMode
-            unlimitedStats.clearGameState(difficulty)
-            if (nextDifficulty !== difficulty || nextImageMode !== imageMode) {
-                clearRunEnded('infinite', nextDifficulty, nextImageMode)
-                unlimitedStats.clearGameState(nextDifficulty, nextImageMode)
+            const lostRestart = playAgainBindsNewRound({
+                unlimited: gameMode === 'unlimited',
+                gameLost,
+                awaitingPlayAgain: runAwaitingPlayAgain('infinite', difficulty, imageMode),
+            })
+            const keptStreak = endedRunStreak('infinite', difficulty, imageMode)
+            if (lostRestart) {
+                clearRunEnded('infinite', difficulty, imageMode)
+                if (nextDifficulty !== difficulty || nextImageMode !== imageMode) {
+                    clearRunEnded('infinite', nextDifficulty, nextImageMode)
+                }
             }
             if (nextDifficulty !== difficulty) {
                 setDifficulty(nextDifficulty)
@@ -957,16 +988,136 @@ export function useGameController(
             setHintUsedOnIdol(null)
             setPrefetchedImages([])
             setCurrentImageIndex(0)
-            loadNextUnlimited(
-                nextConfig.skips,
-                nextConfig.hints,
-                overrideGroupFilter,
-                overrideGenFilter,
-                nextDifficulty,
-                overrideImageMode
-            )
+            if (lostRestart) {
+                setIsLoading(true)
+                setDailyImage(null)
+            }
+
+            restartingRef.current = true
+            void (async () => {
+                try {
+                    if (lostRestart) {
+                        await releaseRound('unlimited', difficulty, imageMode, 'lost')
+                        if (nextDifficulty !== difficulty || nextImageMode !== imageMode) {
+                            await releaseRound('unlimited', nextDifficulty, nextImageMode, 'lost')
+                        }
+                    } else {
+                        await unlimitedStats.clearGameState(difficulty, imageMode)
+                        if (nextDifficulty !== difficulty || nextImageMode !== imageMode) {
+                            await unlimitedStats.clearGameState(nextDifficulty, nextImageMode)
+                        }
+                    }
+                    const started = await loadNextUnlimited(
+                        nextConfig.skips,
+                        nextConfig.hints,
+                        overrideGroupFilter,
+                        overrideGenFilter,
+                        nextDifficulty,
+                        nextImageMode,
+                        lostRestart,
+                    )
+                    if (!started) {
+                        if (lostRestart) {
+                            markRunEnded('infinite', nextDifficulty, nextImageMode, keptStreak)
+                            setLostStreak(keptStreak)
+                            setGameLost(true)
+                            setShowGameOver(true)
+                        }
+                        setIsLoading(false)
+                        showRoundNotice("COULDN'T START ROUND")
+                    } else {
+                        setLostStreak(0)
+                    }
+                } catch {
+                    if (lostRestart) {
+                        markRunEnded('infinite', nextDifficulty, nextImageMode, keptStreak)
+                        setLostStreak(keptStreak)
+                        setGameLost(true)
+                        setShowGameOver(true)
+                    }
+                    setIsLoading(false)
+                    showRoundNotice("COULDN'T START ROUND")
+                } finally {
+                    restartingRef.current = false
+                }
+            })()
         },
-        [loadNextUnlimited, unlimitedStats, difficulty, imageMode, setImageMode]
+        [
+            loadNextUnlimited,
+            unlimitedStats,
+            difficulty,
+            imageMode,
+            setImageMode,
+            gameMode,
+            gameLost,
+            setGameLost,
+            showRoundNotice,
+        ]
+    )
+
+    const recoverFailedUnlimitedGuess = useCallback(
+        async (reason: RoundGuessFailure, guess: string): Promise<GuessVerdict | null> => {
+            const attempt = () =>
+                judgeRoundGuess({
+                    pool: 'unlimited',
+                    guess,
+                    imgBucket: dailyImage?.img_bucket,
+                    idolId: dailyImage?.id,
+                    difficulty,
+                    imageMode,
+                })
+            if (reason === 'submit_error') {
+                showRoundNotice("COULDN'T CHECK GUESS")
+                return null
+            }
+            if (reason === 'finished') {
+                await refreshOverview().catch(() => undefined)
+                const round = readActiveRound('unlimited', difficulty, imageMode)
+                if (round?.lastOutcome === 'lost' || runAwaitingPlayAgain('infinite', difficulty, imageMode)) {
+                    setGameLost(true)
+                    setShowGameOver(true)
+                    setLostStreak(endedRunStreak('infinite', difficulty, imageMode))
+                }
+                showRoundNotice('ROUND ALREADY OVER')
+                return null
+            }
+            if (reason === 'rejected' || reason === 'focus_error') {
+                await refreshOverview().catch(() => undefined)
+                const retry = await attempt()
+                if (retry.ok) return retry.verdict
+                showRoundNotice("COULDN'T CHECK GUESS")
+                return null
+            }
+            await refreshOverview().catch(() => undefined)
+            if (!lostRoundNeedsFreshBind(readActiveRound('unlimited', difficulty, imageMode))) {
+                const retry = await attempt()
+                if (retry.ok) return retry.verdict
+                showRoundNotice("COULDN'T CHECK GUESS")
+                return null
+            }
+            await releaseRound('unlimited', difficulty, imageMode, 'lost')
+            clearRunEnded('infinite', difficulty, imageMode)
+            setIsLoading(true)
+            const started = await loadNextUnlimited(
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                difficulty,
+                imageMode,
+                true,
+            )
+            if (!started) {
+                setGameLost(true)
+                setShowGameOver(true)
+                setIsLoading(false)
+                showRoundNotice("COULDN'T START ROUND")
+                return null
+            }
+            showRoundNotice('NEW ROUND READY')
+            return null
+        },
+        [dailyImage, difficulty, imageMode, loadNextUnlimited, setGameLost, showRoundNotice],
     )
 
     const skipInFlightRef = useRef(false)
@@ -1030,17 +1181,23 @@ export function useGameController(
                     }
                     void (async () => {
                         try {
-                    const verdict =
-                        gameMode === 'unlimited'
-                            ? await judgeRoundGuess({
-                                  pool: 'unlimited',
-                                  guess: normalizedGuess,
-                                  imgBucket: dailyImage?.img_bucket,
-                                  idolId: dailyImage?.id,
-                                  difficulty,
-                                  imageMode,
-                              })
-                            : await judgeDailyGuess(normalizedGuess, dailyImage?.id)
+                    setRoundNotice(null)
+                    let verdict: GuessVerdict | null
+                    if (gameMode === 'unlimited') {
+                        const judged = await judgeRoundGuess({
+                            pool: 'unlimited',
+                            guess: normalizedGuess,
+                            imgBucket: dailyImage?.img_bucket,
+                            idolId: dailyImage?.id,
+                            difficulty,
+                            imageMode,
+                        })
+                        verdict = judged.ok
+                            ? judged.verdict
+                            : await recoverFailedUnlimitedGuess(judged.reason, normalizedGuess)
+                    } else {
+                        verdict = await judgeDailyGuess(normalizedGuess, dailyImage?.id)
+                    }
                     if (!verdict) {
                         releaseGuess()
                         return
@@ -1175,6 +1332,7 @@ export function useGameController(
                 }
             } else if (key === '✕') {
                 if (!gameWon && !gameLost) {
+                    setRoundNotice(null)
                     setCurrentGuess((prev) => prev.slice(0, -1))
                 }
             } else {
@@ -1185,6 +1343,7 @@ export function useGameController(
                     !gameLost &&
                     currentGuess.length < 20
                 ) {
+                    setRoundNotice(null)
                     if (lastIncorrectGuess) setLastIncorrectGuess('')
                     setCurrentGuess((prev) => prev + key)
                 }
@@ -1213,6 +1372,7 @@ export function useGameController(
             unlimitedStats,
             difficulty,
             maxGuesses,
+            recoverFailedUnlimitedGuess,
         ]
     )
 
@@ -1547,8 +1707,8 @@ export function useGameController(
             }
             issuedFocusBucketRef.current = dailyImage.img_bucket
             const issuedKey = dailyImage.id > 0 ? String(dailyImage.id) : dailyImage.img_bucket
-            void focusIssuedIdol('unlimited', issuedKey, difficulty, imageMode).then((ok) => {
-                if (!ok) void refreshOverview().catch(() => undefined)
+            void focusIssuedIdol('unlimited', issuedKey, difficulty, imageMode).then((status) => {
+                if (status !== 'focused') void refreshOverview().catch(() => undefined)
             })
         }
     }, [
@@ -1581,6 +1741,7 @@ export function useGameController(
         handleKeyPress,
         disabledLetters,
         notInList,
+        roundNotice,
         // ui
         showConfetti,
         windowDimensions,

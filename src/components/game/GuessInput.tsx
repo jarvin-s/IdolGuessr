@@ -12,6 +12,7 @@ interface GuessInputProps {
     lastIncorrectGuess?: string
     isAnimating?: boolean
     notInList?: boolean
+    notice?: string | null
 }
 
 export default function GuessInput({
@@ -22,6 +23,7 @@ export default function GuessInput({
     lastIncorrectGuess = '',
     isAnimating = false,
     notInList = false,
+    notice = null,
 }: GuessInputProps) {
     const { colorblind } = useColorblind()
     const palette = feedbackPalette(colorblind)
@@ -44,6 +46,15 @@ export default function GuessInput({
             return {
                 text: `Nice try! It was ${correctAnswer}`,
                 subText: '',
+                textColor: 'text-white',
+                bgColor: palette.bannerWrong,
+                mark: 'wrong' as const,
+            }
+        }
+        if (notice) {
+            return {
+                text: '',
+                subText: notice,
                 textColor: 'text-white',
                 bgColor: palette.bannerWrong,
                 mark: 'wrong' as const,
@@ -98,7 +109,7 @@ export default function GuessInput({
                 style={{ minHeight: '3rem' }}
             >
                 {display.mark && <FeedbackIcon mark={display.mark} className='h-5 w-5 shrink-0 text-white' />}
-                <span className={`min-w-0 text-lg select-none ${gameLost ? '' : 'whitespace-nowrap'} ${display.textColor}`}>
+                <span className={`min-w-0 text-lg select-none ${gameLost || notice ? '' : 'whitespace-nowrap'} ${display.textColor}`}>
                     {display.text || display.subText}
                 </span>
             </div>

@@ -15,6 +15,7 @@ interface IdolTextInputProps {
     className?: string
     isAnimating?: boolean
     notInList?: boolean
+    notice?: string | null
     gameWon?: boolean
     gameLost?: boolean
     correctAnswer?: string
@@ -29,6 +30,7 @@ export default function IdolTextInput({
     className = '',
     isAnimating = false,
     notInList = false,
+    notice = null,
     gameWon = false,
     gameLost = false,
     correctAnswer = '',
@@ -187,9 +189,11 @@ export default function IdolTextInput({
         ? ''
         : notInList
           ? 'NOT IN IDOL LIST'
-          : showIncorrect
-            ? 'INCORRECT'
-            : ''
+          : notice
+            ? notice
+            : showIncorrect
+              ? 'INCORRECT'
+              : ''
     const winName = (
         lastSubmittedRef.current ||
         value ||

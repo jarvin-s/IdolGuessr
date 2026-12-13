@@ -29,6 +29,10 @@ import type {
 import { activeGenFilter } from '@/utils/genFilter'
 import { classicMaxGuesses } from '@/utils/classicInfiniteSettings'
 import type { RankedStats } from '@/lib/ranked/types'
+import {
+    issuedIdolAllowed,
+    type ActiveRoundSnapshot,
+} from '@/lib/roundRestart'
 
 export interface StreakRow {
     mode: string
@@ -627,32 +631,61 @@ function issuedQueueAllows(
     const ids = (game?.queue ?? [])
         .map((idol) => idol.id)
         .filter((id): id is number => typeof id === 'number' && id > 0)
-    if (!game || ids.length === 0 || !ids.includes(requested)) return true
+    if (!game) return true
     const index = game.queue_index ?? 0
     const currentId = game.idol?.id && game.idol.id > 0 ? game.idol.id : null
-    return requested === currentId || requested === ids[index + 1]
+    return issuedIdolAllowed(currentId, ids, index, requested)
+}
+
+export function readActiveRound(
+    pool: 'unlimited' | 'hangul',
+    difficulty = '',
+    imageMode = '',
+): ActiveRoundSnapshot | null {
+    if (!overview) return null
+    const mode = pool === 'hangul' ? 'hangul' : 'infinite'
+    const rowDifficulty = pool === 'hangul' ? '' : difficulty || 'normal'
+    const rowImageMode = pool === 'hangul' ? '' : imageMode || 'pixelated'
+    const game = overview.active_games.find(
+        (row) =>
+            row.mode === mode &&
+            row.difficulty === rowDifficulty &&
+            row.image_mode === rowImageMode,
+    )
+    if (!game) return null
+    const issuedCount = (game.queue ?? []).filter(
+        (idol) => typeof idol.id === 'number' && idol.id > 0,
+    ).length
+    const currentId = game.idol?.id && game.idol.id > 0 ? game.idol.id : null
+    return {
+        lastOutcome: game.last_outcome,
+        currentId,
+        issuedCount,
+    }
 }
 
 async function resyncIssuedRound() {
     await refreshOverview().catch(() => undefined)
 }
 
+export type FocusStatus = 'focused' | 'unbound' | 'finished' | 'rejected' | 'error'
+
 export async function focusIssuedIdol(
     pool: 'unlimited' | 'hangul',
     imgBucket: string,
     difficulty = '',
     imageMode = '',
-) {
-    if (!imgBucket) return false
+): Promise<FocusStatus> {
+    if (!imgBucket) return 'error'
     const mode = pool === 'hangul' ? 'hangul' : 'infinite'
-    if (runEndedLocally(mode, difficulty, imageMode)) return false
+    if (runEndedLocally(mode, difficulty, imageMode)) return 'finished'
     const slot = focusSlot(pool, difficulty, imageMode)
     const blockKey = `${slot}\0${imgBucket}`
-    if (focusBlocked.has(blockKey)) return false
-    if (focusedIssued.get(slot) === imgBucket) return true
+    if (focusBlocked.has(blockKey)) return 'finished'
+    if (focusedIssued.get(slot) === imgBucket) return 'focused'
     if (!issuedQueueAllows(pool, imgBucket, difficulty, imageMode)) {
         await resyncIssuedRound()
-        return false
+        return 'rejected'
     }
     focusedIssued.set(slot, imgBucket)
     const { data, error } = await supabase.rpc('focus_issued_idol', {
@@ -669,26 +702,39 @@ export async function focusIssuedIdol(
         if (status === 'lost') {
             focusBlocked.add(blockKey)
             await resyncIssuedRound()
-            return false
+            return 'finished'
         }
         focusBlocked.delete(blockKey)
-        return true
+        return 'focused'
     }
     if (focusedIssued.get(slot) === imgBucket) focusedIssued.delete(slot)
     const message = String(error.message)
     if (message.includes('not_issued')) {
         await resyncIssuedRound()
-        return false
+        return 'unbound'
     }
     if (message.includes('round_in_progress') || message.includes('round_finished')) {
         focusBlocked.add(blockKey)
-        return false
+        return 'finished'
     }
     console.error('focus_issued_idol', error)
-    return false
+    return 'error'
 }
 
 let roundGuessActive = false
+
+export type RoundGuessFailure = 'unbound' | 'finished' | 'rejected' | 'focus_error' | 'submit_error'
+
+export type RoundGuessResult =
+    | { ok: true; verdict: GuessVerdict }
+    | { ok: false; reason: RoundGuessFailure }
+
+function focusFailure(status: FocusStatus): RoundGuessFailure {
+    if (status === 'unbound') return 'unbound'
+    if (status === 'finished') return 'finished'
+    if (status === 'rejected') return 'rejected'
+    return 'focus_error'
+}
 
 export async function judgeRoundGuess(input: {
     pool: 'unlimited' | 'hangul'
@@ -697,11 +743,11 @@ export async function judgeRoundGuess(input: {
     idolId?: number
     difficulty?: string
     imageMode?: string
-}): Promise<GuessVerdict | null> {
+}): Promise<RoundGuessResult> {
     const modeForStreak = input.pool === 'hangul' ? 'hangul' : 'infinite'
     const difficultyForStreak = input.pool === 'hangul' ? '' : input.difficulty ?? 'normal'
     const imageModeForStreak = input.pool === 'hangul' ? '' : input.imageMode ?? 'pixelated'
-    if (roundGuessActive) return null
+    if (roundGuessActive) return { ok: false, reason: 'focus_error' }
     roundGuessActive = true
     try {
         const streakBefore = findStreak(modeForStreak, difficultyForStreak, imageModeForStreak)?.current_streak ?? 0
@@ -711,7 +757,7 @@ export async function judgeRoundGuess(input: {
                 : input.imgBucket || ''
         if (focusKey) {
             const focused = await focusIssuedIdol(input.pool, focusKey, input.difficulty, input.imageMode)
-            if (!focused) return null
+            if (focused !== 'focused') return { ok: false, reason: focusFailure(focused) }
         }
         const { data, error } =
             input.pool === 'hangul'
@@ -723,7 +769,7 @@ export async function judgeRoundGuess(input: {
                   })
         if (error || !data) {
             console.error('submit_round_guess', error)
-            return null
+            return { ok: false, reason: 'submit_error' }
         }
         const mode = input.pool === 'hangul' ? 'hangul' : 'infinite'
         const difficulty = input.pool === 'hangul' ? '' : input.difficulty ?? 'normal'
@@ -733,11 +779,11 @@ export async function judgeRoundGuess(input: {
             markRunEnded(mode, difficulty, imageMode, streakBefore)
         }
         if (verdict.status === 'won' || verdict.status === 'lost') {
-            await releaseRound(input.pool, difficulty, imageMode)
+            await releaseRound(input.pool, difficulty, imageMode, verdict.status)
         }
         if (verdict.promptGuest) window.dispatchEvent(new Event('idol-guessr-guest-prompt'))
         emit()
-        return verdict
+        return { ok: true, verdict }
     } finally {
         roundGuessActive = false
     }
@@ -763,17 +809,53 @@ export async function consumeRoundHint(pool: 'unlimited' | 'hangul', difficulty 
     return revealInfiniteGroup(difficulty, imageMode)
 }
 
-export async function releaseRound(pool: 'unlimited' | 'hangul', difficulty = '', imageMode = '') {
+function applyLocalLoss(pool: 'unlimited' | 'hangul', difficulty: string, imageMode: string) {
+    if (!overview) return
+    const mode = pool === 'hangul' ? 'hangul' : 'infinite'
+    const rowDifficulty = pool === 'hangul' ? '' : difficulty || 'normal'
+    const rowImageMode = pool === 'hangul' ? '' : imageMode || 'pixelated'
+    const index = overview.active_games.findIndex(
+        (row) => row.mode === mode && row.difficulty === rowDifficulty && row.image_mode === rowImageMode,
+    )
+    if (index < 0) return
+    const current = overview.active_games[index]
+    const active_games = overview.active_games.slice()
+    active_games[index] = {
+        ...current,
+        guesses: [],
+        guess_text: [],
+        last_outcome: 'lost',
+        queue: [],
+        queue_index: 0,
+        idol: null,
+    }
+    overview = { ...overview, active_games }
+    emit()
+}
+
+export async function releaseRound(
+    pool: 'unlimited' | 'hangul',
+    difficulty = '',
+    imageMode = '',
+    outcome?: 'won' | 'lost',
+) {
     const slot = focusSlot(pool, difficulty, imageMode)
     focusedIssued.delete(slot)
     for (const key of focusBlocked) {
         if (key.startsWith(`${slot}\0`)) focusBlocked.delete(key)
     }
-    await supabase.rpc('release_round', {
+    const { data, error } = await supabase.rpc('release_round', {
         p_pool: pool,
         p_difficulty: difficulty,
         p_image_mode: imageMode,
     })
+    if (error) {
+        console.error('release_round', error)
+        return false
+    }
+    const released = Boolean(data && typeof data === 'object' && (data as { ok?: boolean }).ok)
+    if (released && outcome === 'lost') applyLocalLoss(pool, difficulty, imageMode)
+    return released
 }
 
 type SettingsPatch = Record<string, unknown>
@@ -880,10 +962,6 @@ function rememberIssuedRound(
     const mode = hangul ? 'hangul' : 'infinite'
     const rowDifficulty = hangul ? '' : difficulty || 'normal'
     const rowImageMode = hangul ? '' : imageMode || 'pixelated'
-    const existing = overview.active_games.find(
-        (row) => row.mode === mode && row.difficulty === rowDifficulty && row.image_mode === rowImageMode,
-    )
-    if (existing?.idol?.img_bucket) return
     const limits = hangul
         ? { hints: 0, skips: 3 }
         : rowDifficulty === 'easy'
