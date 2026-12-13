@@ -111,6 +111,7 @@ export default function IndexModal({
                         width={350}
                         height={350}
                         className='h-auto w-auto dark:invert'
+                        style={{ colorScheme: 'light' }}
                     />
                 </div>
 
