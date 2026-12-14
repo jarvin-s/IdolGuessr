@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import Script from 'next/script'
+import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import LiveAnnouncementBanner from '@/components/announcements/LiveAnnouncementBanner'
 import { ColorblindProvider } from '@/components/theme/ColorblindProvider'
@@ -158,6 +159,7 @@ export default function RootLayout({
                         gtag('config', 'G-6V9ZCS0XZP');
                     `}
                 </Script>
+                <Analytics />
             </body>
         </html>
     )
