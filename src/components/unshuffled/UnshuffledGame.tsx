@@ -4,6 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import GameHeader from '@/components/game/GameHeader'
 import FeedbackModal from '@/components/modals/FeedbackModal'
+import {
+    GiphyClipProvider,
+    giphyMp4Url,
+    useGiphyClipActive,
+} from '@/components/unshuffled/GiphyClip'
 import PuzzleBoard from '@/components/unshuffled/PuzzleBoard'
 import PuzzlePiece from '@/components/unshuffled/PuzzlePiece'
 import UnshuffledGroupFilterModal from '@/components/unshuffled/UnshuffledGroupFilterModal'
@@ -89,6 +94,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     const [modeOpen, setModeOpen] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
     const [showRules, setShowRules] = useState(false)
+    const [byEar, setByEar] = useState(false)
     const saved = useRef(false)
     const startedAt = useRef<number | null>(null)
     const elapsedMsRef = useRef(0)
@@ -391,7 +397,10 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
             )}
 
             {song && (
-                <>
+                <GiphyClipProvider
+                    src={song.giphyId ? giphyMp4Url(song.giphyId) : null}
+                    suspended={byEar}
+                >
                     <div className='relative mt-4 w-full py-1 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_27.5rem_minmax(0,1fr)] lg:items-stretch lg:py-8'>
                         <ScatterPane
                             pieces={scattered[0]}
@@ -401,6 +410,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                             className='relative z-10 hidden lg:col-start-1 lg:row-start-1 lg:block'
                             pieceClassName='h-[5.5rem] w-[5.5rem] rounded-xl shadow-lg'
                             activePiece={activePiece}
+                            byEar={byEar}
                             onTap={playSlice}
                             onDragMove={handleDragMove}
                             onDragEnd={handleDragEnd}
@@ -537,10 +547,12 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                                 correctSlots={correctSlots}
                                 lockedSlots={LOCKED_SLOTS}
                                 activePiece={activePiece}
+                                byEar={byEar}
                                 onTap={playBoardFrom}
                                 onDragMove={handleDragMove}
                                 onDragEnd={handleDragEnd}
                             />
+                            <GiphyCredit hidden={byEar} />
                         </div>
                         <ScatterPane
                             pieces={scattered[1]}
@@ -550,13 +562,26 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                             className='relative z-10 hidden lg:col-start-3 lg:row-start-1 lg:block'
                             pieceClassName='h-[5.5rem] w-[5.5rem] rounded-xl shadow-lg'
                             activePiece={activePiece}
+                            byEar={byEar}
                             onTap={playSlice}
                             onDragMove={handleDragMove}
                             onDragEnd={handleDragEnd}
                         />
                     </div>
 
-                    <label className='mt-2 flex items-center justify-center gap-3'>
+                    <div className='mt-2 flex items-center justify-center gap-3'>
+                        <button
+                            type='button'
+                            aria-pressed={byEar}
+                            onClick={() => setByEar((on) => !on)}
+                            className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-sm font-bold ${
+                                byEar
+                                    ? 'bg-pink-500 text-white'
+                                    : 'bg-gray-200 text-gray-600 dark:bg-zinc-800 dark:text-zinc-300 hover:bg-gray-300 dark:hover:bg-zinc-700'
+                            }`}
+                        >
+                            By ear
+                        </button>
                         <button
                             type='button'
                             onClick={playBoard}
@@ -567,21 +592,23 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                         >
                             {playing ? <PauseIcon /> : <PlayIcon />}
                         </button>
-                        <span className='text-sm text-gray-500 dark:text-zinc-400'>
-                            Volume
-                        </span>
-                        <input
-                            type='range'
-                            min={0}
-                            max={100}
-                            step={1}
-                            value={Math.round(volume * 100)}
-                            onChange={(event) =>
-                                setVolume(Number(event.target.value) / 100)
-                            }
-                            className='h-2 w-24 cursor-pointer accent-black dark:accent-white'
-                        />
-                    </label>
+                        <label className='flex items-center gap-3'>
+                            <span className='text-sm text-gray-500 dark:text-zinc-400'>
+                                Volume
+                            </span>
+                            <input
+                                type='range'
+                                min={0}
+                                max={100}
+                                step={1}
+                                value={Math.round(volume * 100)}
+                                onChange={(event) =>
+                                    setVolume(Number(event.target.value) / 100)
+                                }
+                                className='h-2 w-24 cursor-pointer accent-black dark:accent-white'
+                            />
+                        </label>
+                    </div>
 
                     <ScatterPane
                         pieces={tray}
@@ -591,6 +618,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                         className='relative z-10 mx-auto mt-3 h-28 w-full max-w-[27.5rem] lg:hidden'
                         pieceClassName='h-14 w-14 rounded-xl shadow-lg'
                         activePiece={activePiece}
+                        byEar={byEar}
                         onTap={playSlice}
                         onDragMove={handleDragMove}
                         onDragEnd={handleDragEnd}
@@ -610,24 +638,15 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                             'Preview courtesy of Apple Music'
                         )}
                     </p>
-                </>
-            )}
 
-            {won && !resultDismissed && song && (
+                    {won && !resultDismissed && (
                 <div className='fixed inset-0 z-[640] flex items-center justify-center bg-black/40 px-4'>
                     <div
                         className='w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
                         role='dialog'
                         aria-labelledby='unshuffled-result-title'
                     >
-                        <div
-                            className='mx-auto h-40 w-40 rounded-lg bg-cover bg-center'
-                            style={{
-                                backgroundImage: `url("${song.artworkUrl}")`,
-                            }}
-                            role='img'
-                            aria-label={`${song.songName} artwork`}
-                        />
+                        <SolvedPicture song={song} />
                         <h2
                             id='unshuffled-result-title'
                             className='mt-3 text-2xl font-bold'
@@ -675,6 +694,8 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                         )}
                     </div>
                 </div>
+                    )}
+                </GiphyClipProvider>
             )}
 
             <UnshuffledPauseModal open={paused && !won} onResume={resumeGame} />
@@ -779,6 +800,48 @@ function UnshuffledRulesModal({
     )
 }
 
+function GiphyCredit({ hidden }: { hidden: boolean }) {
+    const active = useGiphyClipActive()
+    if (!active || hidden) return null
+    return (
+        <p className='mt-2 text-center text-xs text-gray-500 dark:text-zinc-500'>
+            <a
+                href='https://giphy.com/'
+                target='_blank'
+                rel='noreferrer'
+                className='underline'
+            >
+                Powered by GIPHY
+            </a>
+        </p>
+    )
+}
+
+function SolvedPicture({ song }: { song: UnshuffledSong }) {
+    const active = useGiphyClipActive()
+    if (active && song.giphyId) {
+        return (
+            <video
+                src={giphyMp4Url(song.giphyId)}
+                muted
+                loop
+                autoPlay
+                playsInline
+                className='mx-auto h-40 w-40 rounded-lg object-cover'
+                aria-label={`${song.songName} clip`}
+            />
+        )
+    }
+    return (
+        <div
+            className='mx-auto h-40 w-40 rounded-lg bg-cover bg-center'
+            style={{ backgroundImage: `url("${song.artworkUrl}")` }}
+            role='img'
+            aria-label={`${song.songName} artwork`}
+        />
+    )
+}
+
 function NextDailyCountdown({ daily }: { daily: UnshuffledDaily }) {
     const offset = useMemo(
         () => new Date(daily.serverNow).getTime() - Date.now(),
@@ -826,6 +889,7 @@ function ScatterPane({
     className,
     pieceClassName,
     activePiece,
+    byEar,
     onTap,
     onDragMove,
     onDragEnd,
@@ -837,6 +901,7 @@ function ScatterPane({
     className: string
     pieceClassName: string
     activePiece: number | null
+    byEar: boolean
     onTap: (piece: number) => void
     onDragMove: (slot: number | null) => void
     onDragEnd: (piece: number, slot: number | null) => void
@@ -863,6 +928,7 @@ function ScatterPane({
                             artworkUrl={artworkUrl}
                             className={pieceClassName}
                             active={activePiece === piece}
+                            byEar={byEar}
                             onTap={onTap}
                             onDragMove={onDragMove}
                             onDragEnd={onDragEnd}

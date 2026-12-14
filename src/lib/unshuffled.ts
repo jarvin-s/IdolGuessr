@@ -10,6 +10,7 @@ export interface UnshuffledSong {
     previewUrl: string
     artworkUrl: string
     trackViewUrl: string | null
+    giphyId: string | null
 }
 
 export interface UnshuffledArtist {
@@ -35,6 +36,7 @@ interface SongRow {
     itunes_track_id: number
     song_name: string
     artist_name: string
+    giphy_id: string | null
 }
 
 interface DailyRow {
@@ -45,10 +47,26 @@ interface DailyRow {
     artist_name: string
     end_at: string
     server_now: string
+    giphy_id: string | null
+}
+
+async function savedGif(row: SongRow): Promise<string | null> {
+    if (row.giphy_id) return row.giphy_id
+    try {
+        const response = await fetch(`/api/unshuffled/gif?id=${row.id}`)
+        if (!response.ok) return null
+        const body = (await response.json()) as { giphyId?: unknown }
+        return typeof body.giphyId === 'string' ? body.giphyId : null
+    } catch {
+        return null
+    }
 }
 
 async function withPreview(row: SongRow): Promise<UnshuffledSong> {
-    const response = await fetch(`/api/unshuffled/track?id=${row.itunes_track_id}`)
+    const [response, giphyId] = await Promise.all([
+        fetch(`/api/unshuffled/track?id=${row.itunes_track_id}`),
+        savedGif(row),
+    ])
     if (!response.ok) {
         throw new Error('Could not load the song preview')
     }
@@ -62,6 +80,7 @@ async function withPreview(row: SongRow): Promise<UnshuffledSong> {
         previewUrl: track.previewUrl,
         artworkUrl: track.artworkUrl,
         trackViewUrl: track.trackViewUrl,
+        giphyId,
     }
 }
 
@@ -107,6 +126,7 @@ export async function getCurrentUnshuffledDaily(): Promise<UnshuffledDaily> {
         itunes_track_id: data.itunes_track_id,
         song_name: data.song_name,
         artist_name: data.artist_name,
+        giphy_id: data.giphy_id,
     })
 
     return {

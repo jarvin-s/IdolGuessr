@@ -9,6 +9,7 @@ interface PuzzleBoardProps {
     correctSlots: number[]
     lockedSlots: number[]
     activePiece: number | null
+    byEar?: boolean
     onTap: (piece: number) => void
     onDragMove: (slot: number | null) => void
     onDragEnd: (piece: number, slot: number | null) => void
@@ -21,6 +22,7 @@ export default function PuzzleBoard({
     correctSlots,
     lockedSlots,
     activePiece,
+    byEar = false,
     onTap,
     onDragMove,
     onDragEnd,
@@ -46,6 +48,7 @@ export default function PuzzleBoard({
                                 locked={lockedSlots.includes(slot)}
                                 correct={correctSlots.includes(slot)}
                                 active={activePiece === piece}
+                                byEar={byEar}
                                 onBoard
                                 className='absolute inset-0 h-full w-full'
                                 onTap={onTap}
