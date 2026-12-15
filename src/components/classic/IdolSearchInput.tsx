@@ -4,6 +4,11 @@ import Image from 'next/image'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { idolPortrait, type ClassicCandidate } from '@/lib/classic'
+import localFont from 'next/font/local'
+
+const maleoTrials = localFont({
+    src: '../../../public/fonts/maleotrials-black.otf',
+})
 
 export default function IdolSearchInput({
     pool,
@@ -327,7 +332,7 @@ export default function IdolSearchInput({
                 />
                 {showGroup && pinned && (
                     <span
-                        className={`shrink-0 whitespace-nowrap rounded-full bg-pink-600 px-2.5 py-1 text-xs font-bold text-white ${
+                        className={`shrink-0 rounded-full bg-pink-600 px-2.5 py-1 text-xs font-bold whitespace-nowrap text-white ${
                             showGuess ? 'mr-1' : 'mr-3'
                         }`}
                     >
@@ -341,7 +346,7 @@ export default function IdolSearchInput({
                         onClick={guess}
                         disabled={disabled || pending || !query.trim()}
                         tabIndex={-1}
-                        className='mr-1.5 shrink-0 cursor-pointer rounded-full bg-pink-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-40'
+                        className={`mr-1.5 shrink-0 cursor-pointer rounded-full bg-pink-600 px-4 py-1 text-xl font-bold text-white transition-colors hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-40 ${maleoTrials.className}`}
                     >
                         GUESS
                     </button>
@@ -412,7 +417,7 @@ export default function IdolSearchInput({
                                                     {idol.name}
                                                 </span>
                                                 {shared && idol.groupName && (
-                                                    <span className='shrink-0 whitespace-nowrap rounded-full bg-pink-600/15 px-2 py-0.5 text-[11px] font-bold text-pink-700 dark:bg-pink-500/20 dark:text-pink-300'>
+                                                    <span className='shrink-0 rounded-full bg-pink-600/15 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-pink-700 dark:bg-pink-500/20 dark:text-pink-300'>
                                                         {idol.groupName}
                                                     </span>
                                                 )}

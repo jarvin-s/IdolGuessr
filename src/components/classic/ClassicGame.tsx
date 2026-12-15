@@ -46,6 +46,11 @@ import {
     subscribePlayer,
     type StreakRow,
 } from '@/lib/player'
+import localFont from 'next/font/local'
+
+const maleoTrials = localFont({
+    src: '../../../public/fonts/maleotrials-black.otf',
+})
 
 function friendly(error: unknown) {
     const message =
@@ -423,7 +428,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             : null
     const average = averageGuesses(streak)
     const showReveal = mode === 'infinite' && game?.status === 'in_progress'
-    const showResult = finished && !resultOpen && !revealHold
+    const showResult = finished && !revealHold
     const resultStreak =
         streakHold != null
             ? streakHold
@@ -472,11 +477,11 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         )}
                         {mode === 'infinite' && (
                             <div className='mt-1 flex flex-wrap items-center justify-center gap-2'>
-                                <p className='rounded-full bg-pink-600 px-3 py-0.5 text-sm font-bold text-white'>
+                                <p className='bg-pink-300 px-2 py-0.5 text-sm font-bold text-pink-600'>
                                     {groupLabel}
                                 </p>
                                 {genLabel && (
-                                    <p className='rounded-full bg-pink-600 px-3 py-0.5 text-sm font-bold text-white'>
+                                    <p className='bg-pink-600 px-2 py-0.5 text-sm font-bold text-white'>
                                         {genLabel}
                                     </p>
                                 )}
@@ -506,32 +511,34 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         </p>
                     ) : (
                         <>
-                        {mode === 'daily' && yesterday && (
-                            <p className='mb-3 text-center text-sm text-gray-500 dark:text-zinc-400'>
-                                Yesterday&apos;s idol was{' '}
-                                <span className='font-semibold text-gray-900 dark:text-zinc-100'>
-                                    {yesterday.name}
-                                </span>{' '}
-                                <span className='font-semibold text-pink-600'>
-                                    #{yesterday.number}
-                                </span>
-                            </p>
-                        )}
-                        <IdolSearchInput
-                            pool={suggestions}
-                            excludedIds={
-                                game?.guesses.map((guess) => guess.id) ?? []
-                            }
-                            disabled={busy || game?.status !== 'in_progress'}
-                            pending={busy && game?.status === 'in_progress'}
-                            success={game?.status === 'won' && !revealHold}
-                            keepGuess={game?.status === 'won'}
-                            lockedName={
-                                finished ? (game?.answer?.name ?? '') : ''
-                            }
-                            onOpen={() => {}}
-                            onPick={(idol) => void pick(idol)}
-                        />
+                            {mode === 'daily' && yesterday && (
+                                <p className='mb-3 text-center text-sm text-gray-500 dark:text-zinc-400'>
+                                    Yesterday&apos;s idol was{' '}
+                                    <span className='font-semibold text-gray-900 dark:text-zinc-100'>
+                                        {yesterday.name}
+                                    </span>{' '}
+                                    <span className='font-semibold text-pink-600'>
+                                        #{yesterday.number}
+                                    </span>
+                                </p>
+                            )}
+                            <IdolSearchInput
+                                pool={suggestions}
+                                excludedIds={
+                                    game?.guesses.map((guess) => guess.id) ?? []
+                                }
+                                disabled={
+                                    busy || game?.status !== 'in_progress'
+                                }
+                                pending={busy && game?.status === 'in_progress'}
+                                success={game?.status === 'won' && !revealHold}
+                                keepGuess={game?.status === 'won'}
+                                lockedName={
+                                    finished ? (game?.answer?.name ?? '') : ''
+                                }
+                                onOpen={() => {}}
+                                onPick={(idol) => void pick(idol)}
+                            />
                         </>
                     )}
                 </div>
@@ -562,7 +569,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                                     <button
                                         type='button'
                                         onClick={() => setConfirmGiveUp(true)}
-                                        className='cursor-pointer rounded-full bg-red-600 px-4 py-2 font-bold text-white hover:bg-red-700'
+                                        className={`${maleoTrials.className} cursor-pointer rounded-full bg-red-600 px-4 py-1 text-xl font-bold text-white uppercase hover:bg-red-700`}
                                     >
                                         {mode === 'infinite'
                                             ? 'Reveal'
@@ -766,7 +773,7 @@ function GiveUpModal({
                     <button
                         type='button'
                         onClick={onCancel}
-                        className='cursor-pointer rounded-full bg-gray-200 px-4 py-2 font-bold transition-colors hover:bg-gray-300 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                        className={`${maleoTrials.className} cursor-pointer rounded-full bg-gray-200 px-4 py-1 text-xl font-bold uppercase transition-colors hover:bg-gray-300 dark:bg-zinc-800 dark:hover:bg-zinc-700`}
                     >
                         Cancel
                     </button>
@@ -774,7 +781,7 @@ function GiveUpModal({
                         type='button'
                         onClick={onReveal}
                         disabled={busy}
-                        className='cursor-pointer rounded-full bg-red-600 px-4 py-2 font-bold text-white hover:bg-red-700 disabled:opacity-60'
+                        className={`${maleoTrials.className} cursor-pointer rounded-full bg-red-600 px-4 py-1 text-xl font-bold text-white uppercase hover:bg-red-700 disabled:opacity-60`}
                     >
                         Reveal
                     </button>
