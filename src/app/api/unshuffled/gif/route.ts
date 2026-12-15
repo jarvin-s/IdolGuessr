@@ -32,7 +32,16 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Missing song id' }, { status: 400 })
     }
 
-    const admin = createAdminSupabase()
+    let admin: ReturnType<typeof createAdminSupabase>
+    try {
+        admin = createAdminSupabase()
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : 'Admin client unavailable'
+        console.error('unshuffled gif admin client failed', message)
+        return NextResponse.json({ error: message }, { status: 500 })
+    }
+
     const { data, error } = await admin
         .from('unshuffled_songs')
         .select('id, song_name, artist_name, giphy_id')
@@ -40,6 +49,7 @@ export async function GET(request: NextRequest) {
         .maybeSingle<SongRow>()
 
     if (error) {
+        console.error('unshuffled gif song lookup failed', error.message)
         return NextResponse.json({ error: 'Could not load the song' }, { status: 502 })
     }
     if (!data) {
