@@ -20,6 +20,7 @@ import {
     INFINITE_GEN_VALUES,
     isValidInfiniteGenFilter,
 } from '@/utils/genFilter'
+import PinkButton from '@/components/ui/PinkButton'
 
 interface FilterModalProps {
     isOpen: boolean
@@ -480,13 +481,13 @@ export default function FilterModal({
                 </div>
 
                 <div className='flex justify-center'>
-                    <button
+                    <PinkButton
                         onClick={handleConfirm}
                         disabled={selectedGens.length === 0}
-                        className='w-full cursor-pointer rounded-full bg-pink-500 px-4 py-1.5 text-white transition-all hover:bg-pink-600 disabled:cursor-not-allowed disabled:opacity-50 md:w-[150px]'
+                        className='w-full md:w-[150px]'
                     >
-                        Start
-                    </button>
+                        START!
+                    </PinkButton>
                 </div>
             </div>
             </div>

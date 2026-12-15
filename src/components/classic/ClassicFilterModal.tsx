@@ -8,6 +8,7 @@ import {
     INFINITE_GEN_OPTIONS,
     INFINITE_GEN_VALUES,
 } from '@/utils/genFilter'
+import PinkButton from '@/components/ui/PinkButton'
 
 const OPTIONS: Array<{ id: ClassicGroup; label: string }> = [
     { id: 'both', label: 'All groups' },
@@ -268,8 +269,7 @@ export default function ClassicFilterModal({
                     </span>
                 </button>
                 <div className='flex justify-center'>
-                    <button
-                        type='button'
+                    <PinkButton
                         disabled={busy || selectedGens.length === 0}
                         onClick={() =>
                             onStart({
@@ -279,10 +279,10 @@ export default function ClassicFilterModal({
                                 saved: keep,
                             })
                         }
-                        className='w-[200px] cursor-pointer rounded-full bg-pink-600 hover:bg-pink-700 transition-colors font-bold px-4 py-1.5 text-white disabled:cursor-not-allowed disabled:opacity-50'
+                        className='w-[200px]'
                     >
-                        Start
-                    </button>
+                        START!
+                    </PinkButton>
                 </div>
             </div>
             </div>

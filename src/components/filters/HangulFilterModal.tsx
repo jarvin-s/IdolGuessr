@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getProfile, savePlayerSettings } from '@/lib/player'
+import PinkButton from '@/components/ui/PinkButton'
 
 type GroupFilter = 'boy-group' | 'girl-group' | 'both'
 
@@ -109,12 +110,12 @@ export default function HangulFilterModal({
                 </div>
 
                 <div className='mt-4 flex justify-center'>
-                    <button
+                    <PinkButton
                         onClick={handleConfirm}
-                        className='w-full cursor-pointer rounded-full bg-pink-600 px-4 py-1.5 text-white transition-all hover:bg-pink-700 md:w-[150px]'
+                        className='w-full md:w-[150px]'
                     >
-                        Start
-                    </button>
+                        START!
+                    </PinkButton>
                 </div>
             </div>
         </div>
