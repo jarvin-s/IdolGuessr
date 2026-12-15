@@ -5,6 +5,7 @@ import FeedbackIcon from '@/components/theme/FeedbackIcon'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
 import { feedbackPalette } from '@/lib/feedbackPalette'
 import idolNames from '@/data/idolNames.json'
+import PinkButton from '@/components/ui/PinkButton'
 
 const LISTBOX_ID = 'idol-guess-suggestions'
 
@@ -280,16 +281,16 @@ export default function IdolTextInput({
                     }`}
                 />
                 {!showingCorrect && !showingLoss && !feedback && (
-                    <button
-                        type='button'
+                    <PinkButton
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => submit(value)}
                         disabled={disabled || busy || !!feedback || !value.trim()}
                         tabIndex={-1}
-                        className='mr-2 rounded-full bg-pink-600 px-3 py-2 text-lg font-bold text-white transition-colors hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-40'
+                        size='visual'
+                        className='mr-2'
                     >
                         GUESS
-                    </button>
+                    </PinkButton>
                 )}
             </div>
 

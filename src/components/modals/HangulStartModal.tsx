@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import HangulIcon from '@/components/icons/HangulIcon'
+import PinkButton from '@/components/ui/PinkButton'
 
 type GroupFilter = 'boy-group' | 'girl-group' | 'both'
 
@@ -82,12 +83,9 @@ export default function HangulStartModal({
                 </div>
 
                 <div className='mt-4 flex justify-center'>
-                    <button
-                        onClick={handleStart}
-                        className='w-[200px] cursor-pointer rounded-full bg-pink-600 px-4 py-1.5 text-white transition-all hover:bg-pink-700'
-                    >
-                        Start
-                    </button>
+                    <PinkButton onClick={handleStart} className='w-[200px]'>
+                        START!
+                    </PinkButton>
                 </div>
             </div>
         </div>

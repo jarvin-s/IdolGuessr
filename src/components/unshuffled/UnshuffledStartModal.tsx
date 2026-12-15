@@ -1,6 +1,7 @@
 'use client'
 
 import type { UnshuffledMode } from '@/lib/unshuffled'
+import PinkButton from '@/components/ui/PinkButton'
 
 interface UnshuffledStartModalProps {
     open: boolean
@@ -33,7 +34,9 @@ export default function UnshuffledStartModal({
                             ? "Today's song has been scrambled."
                             : 'A song has been scrambled.'}
                     </li>
-                    <li>Tap a piece to hear it, then drag it into the puzzle.</li>
+                    <li>
+                        Tap a piece to hear it, then drag it into the puzzle.
+                    </li>
                     <li>A green square shows where the piece will land.</li>
                     <li>The two corner pieces are already in place.</li>
                     <li>
@@ -59,14 +62,13 @@ export default function UnshuffledStartModal({
                     </div>
                 )}
                 {error && <p className='mt-4 text-sm text-red-600'>{error}</p>}
-                <button
-                    type='button'
+                <PinkButton
                     onClick={onStart}
                     disabled={loading || Boolean(error)}
-                    className='mt-6 w-full cursor-pointer rounded-full py-3 font-semibold transition-opacity disabled:cursor-default disabled:opacity-50 bg-pink-500 text-white'
+                    className='mt-6 w-[200px]'
                 >
-                    {loading ? 'Loading…' : 'START'}
-                </button>
+                    {loading ? 'Loading…' : 'START!'}
+                </PinkButton>
             </div>
         </div>
     )
