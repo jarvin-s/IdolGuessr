@@ -1,13 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import type { ReactNode } from 'react'
+import PinkButton from '@/components/ui/PinkButton'
 
-const base =
-    'inline-flex cursor-pointer items-center justify-center rounded-full px-5 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60'
-const variants = {
-    primary: 'bg-pink-600 text-white hover:bg-pink-700',
-    ghost: 'border-2 border-gray-200 text-black hover:bg-gray-50 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800',
-}
+const ghostClass =
+    'inline-flex cursor-pointer items-center justify-center rounded-full border-2 border-gray-200 px-5 py-2 font-semibold text-black transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800'
 
 export default function DuelButton({
     children,
@@ -18,7 +16,7 @@ export default function DuelButton({
     variant = 'primary',
     className = '',
 }: {
-    children: React.ReactNode
+    children: ReactNode
     onClick?: () => void
     href?: string
     disabled?: boolean
@@ -26,22 +24,36 @@ export default function DuelButton({
     variant?: 'primary' | 'ghost'
     className?: string
 }) {
-    const classNames = `${base} ${variants[variant]} ${className}`
-    if (href) {
+    if (variant === 'ghost') {
+        const classNames = `${ghostClass} ${className}`.trim()
+        if (href) {
+            return (
+                <Link href={href} className={classNames} onClick={onClick}>
+                    {children}
+                </Link>
+            )
+        }
         return (
-            <Link href={href} className={classNames} onClick={onClick}>
+            <button
+                type={type}
+                onClick={onClick}
+                disabled={disabled}
+                className={classNames}
+            >
                 {children}
-            </Link>
+            </button>
         )
     }
+
     return (
-        <button
+        <PinkButton
             type={type}
+            href={href}
             onClick={onClick}
             disabled={disabled}
-            className={classNames}
+            className={className}
         >
             {children}
-        </button>
+        </PinkButton>
     )
 }

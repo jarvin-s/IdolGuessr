@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { UnshuffledArtist } from '@/lib/unshuffled'
+import PinkButton from '@/components/ui/PinkButton'
 
 interface UnshuffledGroupFilterModalProps {
     open: boolean
@@ -55,7 +56,8 @@ function GroupFilterDialog({
 
     const allSelected = draft.size === names.length
     const songCount = artists.reduce(
-        (total, artist) => total + (draft.has(artist.name) ? artist.songCount : 0),
+        (total, artist) =>
+            total + (draft.has(artist.name) ? artist.songCount : 0),
         0
     )
 
@@ -191,19 +193,19 @@ function GroupFilterDialog({
                     </div>
 
                     <p className='mt-2 text-center text-xs text-gray-500 dark:text-zinc-400'>
-                        {songCount} {songCount === 1 ? countNoun[0] : countNoun[1]} in
-                        your selection
+                        {songCount}{' '}
+                        {songCount === 1 ? countNoun[0] : countNoun[1]} in your
+                        selection
                     </p>
 
                     <div className='mt-4 flex justify-center'>
-                        <button
-                            type='button'
+                        <PinkButton
                             onClick={confirm}
                             disabled={draft.size === 0}
-                            className='w-full cursor-pointer rounded-full bg-pink-500 px-4 py-1.5 text-white transition-all hover:bg-pink-600 disabled:cursor-not-allowed disabled:opacity-50 md:w-[150px]'
+                            className='w-[200px]'
                         >
                             Confirm
-                        </button>
+                        </PinkButton>
                     </div>
                 </div>
             </div>

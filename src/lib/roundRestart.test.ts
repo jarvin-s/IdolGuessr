@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
     issuedIdolAllowed,
+    issuedQueueNeedsBind,
     lostRoundNeedsFreshBind,
     playAgainBindsNewRound,
 } from './roundRestart.ts'
@@ -67,6 +68,58 @@ describe('lostRoundNeedsFreshBind', () => {
             }),
             true,
         )
+    })
+})
+
+describe('issuedQueueNeedsBind', () => {
+    const skippedQueue = {
+        lastOutcome: null,
+        currentId: null,
+        issuedCount: 4,
+    }
+
+    it('binds the cursor idol when a skip left the queue with no current idol', () => {
+        assert.equal(issuedQueueNeedsBind(skippedQueue), true)
+        assert.equal(lostRoundNeedsFreshBind(skippedQueue), false)
+    })
+
+    it('binds a won queue that has no current idol', () => {
+        assert.equal(
+            issuedQueueNeedsBind({
+                lastOutcome: 'won',
+                currentId: null,
+                issuedCount: 4,
+            }),
+            true,
+        )
+    })
+
+    it('leaves a bound idol, a lost round, and an empty queue to the other paths', () => {
+        assert.equal(
+            issuedQueueNeedsBind({
+                lastOutcome: null,
+                currentId: 10,
+                issuedCount: 4,
+            }),
+            false,
+        )
+        assert.equal(
+            issuedQueueNeedsBind({
+                lastOutcome: 'lost',
+                currentId: null,
+                issuedCount: 4,
+            }),
+            false,
+        )
+        assert.equal(
+            issuedQueueNeedsBind({
+                lastOutcome: null,
+                currentId: null,
+                issuedCount: 0,
+            }),
+            false,
+        )
+        assert.equal(issuedQueueNeedsBind(null), false)
     })
 })
 

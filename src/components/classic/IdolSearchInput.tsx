@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { idolPortrait, type ClassicCandidate } from '@/lib/classic'
+import PinkButton from '@/components/ui/PinkButton'
 
 export default function IdolSearchInput({
     pool,
@@ -335,16 +336,16 @@ export default function IdolSearchInput({
                     </span>
                 )}
                 {showGuess && (
-                    <button
-                        type='button'
+                    <PinkButton
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={guess}
                         disabled={disabled || pending || !query.trim()}
                         tabIndex={-1}
-                        className='mr-1.5 shrink-0 cursor-pointer rounded-full bg-pink-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-40'
+                        size='classic'
+                        className='mr-1.5 shrink-0'
                     >
                         GUESS
-                    </button>
+                    </PinkButton>
                 )}
             </div>
             <AnimatePresence>
