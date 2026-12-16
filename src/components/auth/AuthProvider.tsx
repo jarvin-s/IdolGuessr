@@ -8,6 +8,7 @@ import {
     type ReactNode,
 } from 'react'
 import posthog from 'posthog-js'
+import { clearExistingGoogleRetry } from '@/lib/identityLinkError'
 import { ensureBrowserSession, setAccountId } from '@/lib/supabase'
 import {
     getProfile,
@@ -45,6 +46,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [ready, setReady] = useState(false)
     const [profile, setProfile] = useState<PlayerProfile | null>(null)
     const [error, setError] = useState<string | null>(null)
+
+    useEffect(() => {
+        if (profile?.is_anonymous === false) clearExistingGoogleRetry()
+    }, [profile])
 
     useEffect(() => {
         let cancelled = false
