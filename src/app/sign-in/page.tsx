@@ -5,15 +5,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
-import {
-    EXISTING_GOOGLE_RETRY_KEY,
-    clearExistingGoogleRetry,
-    isIdentityAlreadyLinkedError,
-} from '@/lib/identityLinkError'
-import { saveNickname, signInWithGoogleExisting } from '@/lib/player'
-
-// Survives a React strict-mode remount. sessionStorage survives the OAuth round trip.
-let googleExistingRetryArmed = false
+import { isIdentityAlreadyLinkedError } from '@/lib/identityLinkError'
+import { saveNickname } from '@/lib/player'
 
 function errorText(error: unknown, fallback: string) {
     if (error instanceof Error && error.message) {
@@ -81,7 +74,13 @@ const signInPortraits: {
 
 export default function SignInPage() {
     const router = useRouter()
-    const { profile, isGuest, signInWithGoogle } = useAuth()
+    const {
+        profile,
+        isGuest,
+        signInWithGoogle,
+        signInNotice,
+        clearSignInNotice,
+    } = useAuth()
     const [sentEmail, setSentEmail] = useState('')
     const [nickname, setNickname] = useState('')
     const [error, setError] = useState('')
@@ -90,50 +89,30 @@ export default function SignInPage() {
     >(null)
 
     useEffect(() => {
-        if (!isGuest) {
-            clearExistingGoogleRetry()
-            googleExistingRetryArmed = false
-        }
         if (!isGuest && profile?.nickname) router.replace('/profile')
     }, [isGuest, profile?.nickname, router])
 
     useEffect(() => {
-        if (!isGuest) return
         const params = new URLSearchParams(window.location.search)
         const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-        const existing =
+        if (
             params.get('auth') === 'existing' ||
             isIdentityAlreadyLinkedError(
-                hash.get('error_code'),
-                hash.get('error_description')
+                params.get('error_code') ?? hash.get('error_code'),
+                params.get('error_description') ?? hash.get('error_description')
             )
-        if (existing) {
-            if (googleExistingRetryArmed) return
-            if (sessionStorage.getItem(EXISTING_GOOGLE_RETRY_KEY)) {
-                setError(
-                    'This Google account is already linked to another player. Open a new tab and try again.'
-                )
-                return
-            }
-            googleExistingRetryArmed = true
-            sessionStorage.setItem(EXISTING_GOOGLE_RETRY_KEY, '1')
-            setPending('google')
-            void signInWithGoogleExisting().catch((err: unknown) => {
-                clearExistingGoogleRetry()
-                googleExistingRetryArmed = false
-                setError(errorText(err, 'Could not open Google.'))
-                setPending(null)
-            })
+        ) {
             return
         }
         if (params.get('auth') === 'error' || hash.get('error')) {
             setError('That sign-in link did not work. Try again.')
         }
-    }, [isGuest])
+    }, [])
 
     async function continueWithGoogle() {
         setPending('google')
         setError('')
+        clearSignInNotice()
         try {
             await signInWithGoogle()
         } catch (err: unknown) {
@@ -156,6 +135,7 @@ export default function SignInPage() {
     }
 
     const needsUsername = !isGuest && !profile?.nickname
+    const shownError = error || signInNotice || ''
 
     return (
         <main className='relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-tr from-black to-pink-900 px-4 text-white'>
@@ -296,9 +276,9 @@ export default function SignInPage() {
                                 : 'Continue with Google'}
                         </button>
 
-                        {error ? (
+                        {shownError ? (
                             <p className='mt-3 text-center text-sm text-red-400'>
-                                {error}
+                                {shownError}
                             </p>
                         ) : null}
 
