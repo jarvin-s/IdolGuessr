@@ -22,7 +22,11 @@ import {
     type GuessVerdict,
     type RoundGuessFailure,
 } from '@/lib/player'
-import { lostRoundNeedsFreshBind, playAgainBindsNewRound } from '@/lib/roundRestart'
+import {
+    issuedQueueNeedsBind,
+    lostRoundNeedsFreshBind,
+    playAgainBindsNewRound,
+} from '@/lib/roundRestart'
 import {
     getDailyImage,
     type CurrentDaily,
@@ -1081,15 +1085,39 @@ export function useGameController(
                 showRoundNotice('ROUND ALREADY OVER')
                 return null
             }
+            const bindIssuedQueue = async () => {
+                setIsLoading(true)
+                const started = await loadNextUnlimited(
+                    undefined,
+                    undefined,
+                    undefined,
+                    undefined,
+                    difficulty,
+                    imageMode,
+                    true,
+                )
+                if (!started) {
+                    setIsLoading(false)
+                    showRoundNotice("COULDN'T START ROUND")
+                    return null
+                }
+                showRoundNotice('NEW ROUND READY')
+                return null
+            }
             if (reason === 'rejected' || reason === 'focus_error') {
                 await refreshOverview().catch(() => undefined)
+                if (issuedQueueNeedsBind(readActiveRound('unlimited', difficulty, imageMode))) {
+                    return bindIssuedQueue()
+                }
                 const retry = await attempt()
                 if (retry.ok) return retry.verdict
                 showRoundNotice("COULDN'T CHECK GUESS")
                 return null
             }
             await refreshOverview().catch(() => undefined)
-            if (!lostRoundNeedsFreshBind(readActiveRound('unlimited', difficulty, imageMode))) {
+            const round = readActiveRound('unlimited', difficulty, imageMode)
+            if (issuedQueueNeedsBind(round)) return bindIssuedQueue()
+            if (!lostRoundNeedsFreshBind(round)) {
                 const retry = await attempt()
                 if (retry.ok) return retry.verdict
                 showRoundNotice("COULDN'T CHECK GUESS")

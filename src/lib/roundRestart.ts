@@ -27,6 +27,15 @@ export function lostRoundNeedsFreshBind(round: ActiveRoundSnapshot | null): bool
     return round.currentId == null && round.issuedCount === 0
 }
 
+// A skip after a win clears last_outcome and leaves current_idol_id null
+// while the issued queue is still there. The idol on screen is the cursor
+// idol, which focus will not accept. Bind that idol. A lost round stays on
+// lostRoundNeedsFreshBind so it can start a fresh queue.
+export function issuedQueueNeedsBind(round: ActiveRoundSnapshot | null): boolean {
+    if (!round) return false
+    return round.currentId == null && round.issuedCount > 0 && round.lastOutcome !== 'lost'
+}
+
 export function playAgainBindsNewRound(input: {
     unlimited: boolean
     gameLost: boolean
