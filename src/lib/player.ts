@@ -1123,6 +1123,15 @@ export async function signInWithGoogle() {
     if (error) throw error
 }
 
+export async function signInWithGoogleExisting() {
+    await stashGuestMerge()
+    const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: authRedirect() },
+    })
+    if (error) throw error
+}
+
 export async function signInWithEmail(email: string): Promise<'sent' | 'signed-in'> {
     const redirectTo = authRedirect()
     const normalized = email.trim().toLowerCase()

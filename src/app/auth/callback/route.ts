@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isIdentityAlreadyLinkedError } from '@/lib/identityLinkError'
 import { createServerSupabase } from '@/lib/supabase/server'
 
 const OTP_TYPES = [
@@ -24,6 +25,12 @@ function nicknameFromOverview(data: unknown) {
 
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url)
+    const errorCode = searchParams.get('error_code')
+    const errorDesc = searchParams.get('error_description') ?? ''
+    if (isIdentityAlreadyLinkedError(errorCode, errorDesc)) {
+        return NextResponse.redirect(`${origin}/sign-in?auth=existing`)
+    }
+
     const code = searchParams.get('code')
     const tokenHash = searchParams.get('token_hash')
     const type = searchParams.get('type')

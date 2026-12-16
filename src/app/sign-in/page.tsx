@@ -5,7 +5,15 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
-import { saveNickname } from '@/lib/player'
+import {
+    EXISTING_GOOGLE_RETRY_KEY,
+    clearExistingGoogleRetry,
+    isIdentityAlreadyLinkedError,
+} from '@/lib/identityLinkError'
+import { saveNickname, signInWithGoogleExisting } from '@/lib/player'
+
+// Survives a React strict-mode remount. sessionStorage survives the OAuth round trip.
+let googleExistingRetryArmed = false
 
 function errorText(error: unknown, fallback: string) {
     if (error instanceof Error && error.message) {
@@ -82,15 +90,46 @@ export default function SignInPage() {
     >(null)
 
     useEffect(() => {
+        if (!isGuest) {
+            clearExistingGoogleRetry()
+            googleExistingRetryArmed = false
+        }
         if (!isGuest && profile?.nickname) router.replace('/profile')
     }, [isGuest, profile?.nickname, router])
 
     useEffect(() => {
+        if (!isGuest) return
         const params = new URLSearchParams(window.location.search)
-        if (params.get('auth') === 'error') {
+        const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+        const existing =
+            params.get('auth') === 'existing' ||
+            isIdentityAlreadyLinkedError(
+                hash.get('error_code'),
+                hash.get('error_description')
+            )
+        if (existing) {
+            if (googleExistingRetryArmed) return
+            if (sessionStorage.getItem(EXISTING_GOOGLE_RETRY_KEY)) {
+                setError(
+                    'This Google account is already linked to another player. Open a new tab and try again.'
+                )
+                return
+            }
+            googleExistingRetryArmed = true
+            sessionStorage.setItem(EXISTING_GOOGLE_RETRY_KEY, '1')
+            setPending('google')
+            void signInWithGoogleExisting().catch((err: unknown) => {
+                clearExistingGoogleRetry()
+                googleExistingRetryArmed = false
+                setError(errorText(err, 'Could not open Google.'))
+                setPending(null)
+            })
+            return
+        }
+        if (params.get('auth') === 'error' || hash.get('error')) {
             setError('That sign-in link did not work. Try again.')
         }
-    }, [])
+    }, [isGuest])
 
     async function continueWithGoogle() {
         setPending('google')
@@ -256,6 +295,12 @@ export default function SignInPage() {
                                 ? 'Opening Google…'
                                 : 'Continue with Google'}
                         </button>
+
+                        {error ? (
+                            <p className='mt-3 text-center text-sm text-red-400'>
+                                {error}
+                            </p>
+                        ) : null}
 
                         <p className='mt-6 text-center text-sm text-zinc-400'>
                             Your account keeps your streaks and your nickname on
