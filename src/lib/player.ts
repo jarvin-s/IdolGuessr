@@ -1105,25 +1105,10 @@ function emailTaken(error: { message: string; code?: string }) {
     return /already (been )?registered|already exists/i.test(error.message)
 }
 
+// Sign in to the Google account itself. Linking it onto the current guest
+// fails with identity_already_exists when that Google account already belongs
+// to the real user, which is what happens after logout.
 export async function signInWithGoogle() {
-    const redirectTo = authRedirect()
-    await stashGuestMerge()
-    const { data: userData } = await supabase.auth.getUser()
-    if (userData.user?.is_anonymous) {
-        const linked = await supabase.auth.linkIdentity({
-            provider: 'google',
-            options: { redirectTo },
-        })
-        if (!linked.error) return
-    }
-    const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo },
-    })
-    if (error) throw error
-}
-
-export async function signInWithGoogleExisting() {
     await stashGuestMerge()
     const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',

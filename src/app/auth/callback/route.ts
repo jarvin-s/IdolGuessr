@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server'
-import { isIdentityAlreadyLinkedError } from '@/lib/identityLinkError'
+import {
+    existingAccountSignInUrl,
+    isIdentityAlreadyLinkedError,
+} from '@/lib/identityLinkError'
 import { createServerSupabase } from '@/lib/supabase/server'
 
 const OTP_TYPES = [
@@ -28,7 +31,7 @@ export async function GET(request: Request) {
     const errorCode = searchParams.get('error_code')
     const errorDesc = searchParams.get('error_description') ?? ''
     if (isIdentityAlreadyLinkedError(errorCode, errorDesc)) {
-        return NextResponse.redirect(`${origin}/sign-in?auth=existing`)
+        return NextResponse.redirect(existingAccountSignInUrl(origin))
     }
 
     const code = searchParams.get('code')
