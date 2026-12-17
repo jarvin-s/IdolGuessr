@@ -15,11 +15,18 @@ import type { StatItem } from '@/components/profile/StatGrid'
 import RankBadge from '@/components/ranked/RankBadge'
 import BetaTag from '@/components/ui/BetaTag'
 import { useNicknameCheck } from '@/hooks/useNicknameCheck'
+import {
+    AVATAR_ACCEPT,
+    AVATAR_MAX_BYTES,
+    avatarBytesMatch,
+    avatarKind,
+} from '@/lib/avatarFile'
 import { fetchDuelLeaderboard, fetchMyPartyStats } from '@/lib/duels/api'
 import type { DuelLeaderboardMe } from '@/lib/duels/types'
 import {
     getRanked,
     getStreaks,
+    refreshOverview,
     saveNickname,
     subscribePlayer,
     type StreakRow,
@@ -219,6 +226,9 @@ export default function ProfilePage() {
     const [message, setMessage] = useState('')
     const [saving, setSaving] = useState(false)
     const [nicknameOpen, setNicknameOpen] = useState(false)
+    const [avatarUploading, setAvatarUploading] = useState(false)
+    const [avatarError, setAvatarError] = useState('')
+    const avatarInput = useRef<HTMLInputElement>(null)
     const seededFilters = useRef(false)
     const nicknameCheck = useNicknameCheck(nickname)
 
@@ -281,6 +291,52 @@ export default function ProfilePage() {
     const displayName = profile?.nickname?.trim() || 'Guest'
     const joined =
         !isGuest && ready ? formatJoinedDate(profile?.created_at) : null
+
+    const uploadAvatar = async (file: File) => {
+        setAvatarError('')
+        const kind = avatarKind(file.name, file.type)
+        if (!kind || file.size > AVATAR_MAX_BYTES) {
+            setAvatarError(
+                file.size > AVATAR_MAX_BYTES
+                    ? 'That photo is over 2 MB.'
+                    : 'Use a JPG, PNG, or WebP.'
+            )
+            return
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        if (!avatarBytesMatch(kind.ext, bytes)) {
+            setAvatarError('Use a JPG, PNG, or WebP.')
+            return
+        }
+        setAvatarUploading(true)
+        try {
+            const body = new FormData()
+            body.append('file', file)
+            const response = await fetch('/api/profile/avatar', {
+                method: 'POST',
+                body,
+            })
+            const payload = (await response.json().catch(() => null)) as {
+                error?: string
+            } | null
+            if (!response.ok) {
+                const code = payload?.error ?? ''
+                setAvatarError(
+                    code === 'file_too_large'
+                        ? 'That photo is over 2 MB.'
+                        : code === 'unsupported_type' || code === 'file_missing'
+                          ? 'Use a JPG, PNG, or WebP.'
+                          : "Couldn't upload that photo."
+                )
+                return
+            }
+            await refreshOverview()
+        } catch {
+            setAvatarError("Couldn't upload that photo.")
+        } finally {
+            setAvatarUploading(false)
+        }
+    }
 
     const save = async () => {
         if (nicknameLocked) return
@@ -369,6 +425,35 @@ export default function ProfilePage() {
                                     className='size-12 dark:invert'
                                 />
                             )}
+                        </div>
+                        <div className='mt-3 text-center'>
+                            <input
+                                ref={avatarInput}
+                                type='file'
+                                accept={AVATAR_ACCEPT}
+                                className='sr-only'
+                                onChange={(event) => {
+                                    const file = event.target.files?.[0]
+                                    event.target.value = ''
+                                    if (file) void uploadAvatar(file)
+                                }}
+                            />
+                            <button
+                                type='button'
+                                disabled={avatarUploading}
+                                onClick={() => avatarInput.current?.click()}
+                                className='cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium text-pink-600 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-zinc-800'
+                            >
+                                {avatarUploading ? 'Uploading...' : 'Change photo'}
+                            </button>
+                            <p className='mt-1 text-xs text-gray-500 dark:text-zinc-400'>
+                                JPG, PNG, or WebP. Max 2 MB.
+                            </p>
+                            {avatarError ? (
+                                <p className='mt-2 text-sm text-red-600 dark:text-red-400'>
+                                    {avatarError}
+                                </p>
+                            ) : null}
                         </div>
                         <div className='mt-4 flex items-center justify-center gap-2'>
                             <h1 className='min-w-0 truncate text-3xl font-bold'>
