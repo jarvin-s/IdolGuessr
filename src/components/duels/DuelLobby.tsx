@@ -200,7 +200,7 @@ export default function DuelLobby({
                                           damping: 18,
                                       }
                             }
-                            className={`text-3xl leading-none font-black italic text-black sm:text-6xl dark:text-zinc-100 ${maleoTrials.className}`}
+                            className={`text-3xl leading-none font-black text-black italic sm:text-6xl dark:text-zinc-100 ${maleoTrials.className}`}
                         >
                             VS
                         </motion.p>
@@ -312,6 +312,19 @@ function PlayerSeat({
     onKick: () => void
     reduce: boolean | null
 }) {
+    const presence =
+        online === true
+            ? 'bg-emerald-500'
+            : online === false
+              ? 'bg-zinc-300 dark:bg-zinc-600'
+              : 'border border-zinc-400 bg-transparent dark:border-zinc-500'
+    const presenceLabel =
+        online === true
+            ? 'Online'
+            : online === false
+              ? 'Away'
+              : 'Status unknown'
+
     return (
         <motion.div
             role='listitem'
@@ -329,29 +342,27 @@ function PlayerSeat({
                 }`}
             >
                 <span className='flex min-w-0 items-center gap-2'>
-                    <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                            online === true
-                                ? 'bg-emerald-500'
-                                : online === false
-                                  ? 'bg-zinc-300 dark:bg-zinc-600'
-                                  : 'border border-zinc-400 bg-transparent dark:border-zinc-500'
-                        }`}
-                        title={
-                            online === true
-                                ? 'Online'
-                                : online === false
-                                  ? 'Away'
-                                  : 'Status unknown'
-                        }
-                    />
-                    <span className='sr-only'>
-                        {online === true
-                            ? 'Online'
-                            : online === false
-                              ? 'Away'
-                              : 'Status unknown'}
-                    </span>
+                    {member.avatar_url ? (
+                        <span className='relative shrink-0'>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={member.avatar_url}
+                                alt=''
+                                referrerPolicy='no-referrer'
+                                className='size-8 rounded-full object-cover'
+                            />
+                            <span
+                                className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-gray-100 dark:ring-zinc-900 ${presence}`}
+                                title={presenceLabel}
+                            />
+                        </span>
+                    ) : (
+                        <span
+                            className={`size-2 shrink-0 rounded-full ${presence}`}
+                            title={presenceLabel}
+                        />
+                    )}
+                    <span className='sr-only'>{presenceLabel}</span>
                     <span
                         className={`min-w-0 truncate font-bold text-black dark:text-zinc-100 ${
                             compact ? 'text-sm' : 'text-base sm:text-xl'
