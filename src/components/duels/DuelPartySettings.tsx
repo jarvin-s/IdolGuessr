@@ -10,6 +10,7 @@ import {
 } from '@/lib/duels/config'
 import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import type { DuelConfig, DuelMaxGuesses, DuelRoundSeconds } from '@/lib/duels/types'
+import PinkButton from '../ui/PinkButton'
 
 const PLAYER_OPTIONS: DropdownOption<number>[] = Array.from(
     { length: DUEL_MAX_PLAYERS - DUEL_MIN_PLAYERS + 1 },
@@ -119,13 +120,12 @@ export default function DuelPartySettingsModal({
                                 </p>
                             </div>
                             {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}
-                            <button
-                                type='button'
+                            <PinkButton
                                 onClick={onClose}
-                                className='mt-5 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
+                                className='mt-5 w-[150px]'
                             >
                                 Done
-                            </button>
+                            </PinkButton>
                         </motion.div>
                     </div>
                 </motion.div>
