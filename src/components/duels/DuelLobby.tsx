@@ -17,6 +17,11 @@ import type {
     DuelLobby as Lobby,
     DuelPlayer,
 } from '@/lib/duels/types'
+import localFont from 'next/font/local'
+
+const maleoTrials = localFont({
+    src: '../../../public/fonts/maleotrials-black.otf',
+})
 
 export default function DuelLobby({
     lobby,
@@ -65,11 +70,7 @@ export default function DuelLobby({
         return () => window.clearInterval(timer)
     }, [swapUntil])
 
-    const host = lobby.members.find(
-        (member) => member.user_id === lobby.host_id
-    )
     const me = lobby.members.find((member) => member.user_id === myId)
-    const partyTitle = host ? `${host.nickname.toUpperCase()}'S PARTY` : 'PARTY'
 
     const config = normalizeDuelConfig(lobby.config)
     const inMatch = lobby.status === 'in_match' && !!lobby.match_id
@@ -85,7 +86,7 @@ export default function DuelLobby({
         const compact = filled.length > 2
         return (
             <div
-                className={`flex w-full flex-col items-center bg-gray-100 px-4 py-4 rounded-md sm:max-w-xs sm:px-5 sm:py-6 dark:bg-zinc-900 ${
+                className={`flex w-full flex-col items-center rounded-md border border-black/10 bg-gray-100 px-4 py-4 sm:max-w-xs sm:px-5 sm:py-6 dark:border-white/10 dark:bg-zinc-900 ${
                     team === 1 ? 'sm:justify-self-start' : 'sm:justify-self-end'
                 } ${compact ? 'sm:max-w-sm' : ''}`}
                 role='list'
@@ -136,13 +137,24 @@ export default function DuelLobby({
             transition={{ duration: reduce ? 0.15 : 0.35 }}
             className='mx-auto flex w-full max-w-6xl flex-1 flex-col p-4'
         >
-            <header className='flex w-full flex-col gap-3 sm:flex-row sm:items-start'>
-                <div className='order-2 min-w-0 flex-1 rounded-md px-3 sm:order-1'>
-                    <DuelLobbyInvite
-                        code={lobby.code}
-                        partyTitle={partyTitle}
-                    />
-                    <div className='mt-4 grid grid-cols-2 gap-x-3 gap-y-2 sm:mt-5 sm:flex sm:flex-wrap sm:items-end sm:gap-3'>
+            <header className='flex w-full flex-col gap-3'>
+                <div className='ml-auto flex shrink-0 items-center gap-2'>
+                    {isHost ? (
+                        <RoundButton
+                            label='Party settings'
+                            accent
+                            onClick={() => setPartyOpen(true)}
+                        >
+                            <SlidersIcon />
+                        </RoundButton>
+                    ) : null}
+                    <RoundButton label='Leave lobby' onClick={onLeave}>
+                        <ExitIcon />
+                    </RoundButton>
+                </div>
+                <div className='min-w-0 rounded-2xl border border-black/10 bg-gray-50 p-4 sm:p-5 dark:border-white/10 dark:bg-zinc-900'>
+                    <DuelLobbyInvite code={lobby.code} />
+                    <div className='mt-4 border-t border-black/10 pt-4 sm:mt-5 sm:pt-5 dark:border-white/10'>
                         <DuelLobbySummary
                             config={config}
                             isHost={isHost}
@@ -166,20 +178,6 @@ export default function DuelLobby({
                         </div>
                     ) : null}
                 </div>
-                <div className='order-1 ml-auto flex shrink-0 items-center gap-2 sm:order-2'>
-                    {isHost ? (
-                        <RoundButton
-                            label='Party settings'
-                            accent
-                            onClick={() => setPartyOpen(true)}
-                        >
-                            <SlidersIcon />
-                        </RoundButton>
-                    ) : null}
-                    <RoundButton label='Leave lobby' onClick={onLeave}>
-                        <ExitIcon />
-                    </RoundButton>
-                </div>
             </header>
 
             <div className='relative flex flex-1 items-center py-5 sm:py-6'>
@@ -202,7 +200,7 @@ export default function DuelLobby({
                                           damping: 18,
                                       }
                             }
-                            className='text-5xl leading-none font-black tracking-[0.08em] text-black italic sm:text-8xl dark:text-zinc-100'
+                            className={`text-3xl leading-none font-black text-black italic sm:text-6xl dark:text-zinc-100 ${maleoTrials.className}`}
                         >
                             VS
                         </motion.p>
@@ -219,12 +217,12 @@ export default function DuelLobby({
                                             setSwapUntil(Date.now() + 5000)
                                     })
                                 }}
-                                className='relative mt-4 flex h-11 w-full max-w-xs cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-pink-500 px-10 text-sm font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 disabled:cursor-not-allowed disabled:opacity-40 sm:mt-5 sm:w-auto sm:px-12 dark:text-pink-400'
+                                className='relative mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-pink-500 px-4 py-2 text-sm font-bold text-pink-600 transition-colors hover:bg-pink-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-pink-400'
                             >
                                 <SwapIcon className='h-4 w-4' />
                                 {Math.max(0, swapUntil - now) > 0
-                                    ? `Swap team (${Math.ceil((swapUntil - now) / 1000)}s)`
-                                    : 'Swap team'}
+                                    ? `SWAP TEAM (${Math.ceil((swapUntil - now) / 1000)}s)`
+                                    : 'SWAP TEAM'}
                             </button>
                         ) : null}
                     </div>
@@ -314,6 +312,19 @@ function PlayerSeat({
     onKick: () => void
     reduce: boolean | null
 }) {
+    const presence =
+        online === true
+            ? 'bg-emerald-500'
+            : online === false
+              ? 'bg-zinc-300 dark:bg-zinc-600'
+              : 'border border-zinc-400 bg-transparent dark:border-zinc-500'
+    const presenceLabel =
+        online === true
+            ? 'Online'
+            : online === false
+              ? 'Away'
+              : 'Status unknown'
+
     return (
         <motion.div
             role='listitem'
@@ -331,23 +342,29 @@ function PlayerSeat({
                 }`}
             >
                 <span className='flex min-w-0 items-center gap-2'>
+                    {member.avatar_url ? (
+                        <span className='relative shrink-0'>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={member.avatar_url}
+                                alt=''
+                                referrerPolicy='no-referrer'
+                                className='size-8 rounded-full object-cover'
+                            />
+                            <span
+                                className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-gray-100 dark:ring-zinc-900 ${presence}`}
+                                title={presenceLabel}
+                            />
+                        </span>
+                    ) : (
+                        <span
+                            className={`size-2 shrink-0 rounded-full ${presence}`}
+                            title={presenceLabel}
+                        />
+                    )}
+                    <span className='sr-only'>{presenceLabel}</span>
                     <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                            online === true
-                                ? 'bg-emerald-500'
-                                : online === false
-                                  ? 'bg-zinc-300 dark:bg-zinc-600'
-                                  : 'border border-zinc-400 bg-transparent dark:border-zinc-500'
-                        }`}
-                        title={online === true ? 'Online' : online === false ? 'Away' : 'Status unknown'}
-                    />
-                    <span className='sr-only'>
-                        {online === true ? 'Online' : online === false ? 'Away' : 'Status unknown'}
-                    </span>
-                    <span
-                        className={`min-w-0 truncate font-bold text-black dark:text-zinc-100 ${
-                            compact ? 'text-sm' : 'text-base sm:text-xl'
-                        }`}
+                        className="min-w-0 truncate font-bold text-black dark:text-zinc-100"
                     >
                         {member.nickname}
                     </span>
@@ -390,7 +407,6 @@ function PlayerSeat({
 function RoundButton({
     label,
     onClick,
-    accent = false,
     children,
 }: {
     label: string
@@ -403,9 +419,7 @@ function RoundButton({
             type='button'
             aria-label={label}
             onClick={onClick}
-            className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-gray-100 text-black transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 ${
-                accent ? 'border border-pink-600' : ''
-            }`}
+            className='flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-gray-100 text-black transition-colors hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
         >
             {children}
         </button>

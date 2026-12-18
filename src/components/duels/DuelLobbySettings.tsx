@@ -2,10 +2,14 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import DuelConfigForm from '@/components/duels/DuelConfigForm'
+import { LobbySectionLabel } from '@/components/duels/DuelLobbyInvite'
+import MaskIcon from '@/components/icons/MaskIcon'
+import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
 import { IMAGE_MODE_LABELS } from '@/utils/difficulty'
 import { formatGenFilter } from '@/utils/genFilter'
 import type { DuelConfig } from '@/lib/duels/types'
 import type { ReactNode } from 'react'
+import PinkButton from '../ui/PinkButton'
 
 const GROUP_LABELS = {
     both: 'Both',
@@ -29,41 +33,50 @@ export function DuelLobbySummary({
     playerCount: number
     onOpen: () => void
 }) {
-    const rows: Array<[string, string]> = [
-        ['Game mode', MODE_LABELS[config.game_mode]],
-        ['Group', GROUP_LABELS[config.group]],
-        ...(config.game_mode === 'classic'
-            ? []
-            : [
-                  ['Image style', IMAGE_MODE_LABELS[config.image_mode]] as [
-                      string,
-                      string,
-                  ],
-              ]),
-        ['Generation', formatGenFilter(config.gens)],
-    ]
+    const edit = isHost ? onOpen : undefined
+    const modeLabel =
+        config.game_mode === 'classic'
+            ? MODE_LABELS.classic
+            : `${MODE_LABELS[config.game_mode]} · ${IMAGE_MODE_LABELS[config.image_mode]}`
 
     return (
-        <>
-            {rows.map(([label, value]) => (
+        <div className='min-w-0'>
+            <div className='flex items-center justify-between gap-3'>
+                <LobbySectionLabel icon='/icons/settings.svg'>
+                    Game settings
+                </LobbySectionLabel>
+                {isHost ? null : (
+                    <p className='text-xs text-gray-400 dark:text-zinc-500'>
+                        Set by the host
+                    </p>
+                )}
+            </div>
+            <div className='mt-2.5 flex flex-wrap gap-2'>
                 <SettingPill
-                    key={label}
-                    label={label}
-                    value={value}
-                    onClick={isHost ? onOpen : undefined}
+                    label='Game mode'
+                    value={modeLabel}
+                    icon={<ModeIcon mode={config.game_mode} />}
+                    onClick={edit}
                 />
-            ))}
-            <SettingPill
-                label='Players'
-                value={String(playerCount)}
-                icon={<PersonIcon />}
-            />
-            {isHost ? null : (
-                <p className='col-span-2 w-full text-xs text-gray-400 dark:text-zinc-500'>
-                    Set by the host
-                </p>
-            )}
-        </>
+                <SettingPill
+                    label='Group'
+                    value={GROUP_LABELS[config.group]}
+                    icon={<MaskIcon src='/icons/people.svg' size={16} />}
+                    onClick={edit}
+                />
+                <SettingPill
+                    label='Generation'
+                    value={formatGenFilter(config.gens)}
+                    icon={<StarIcon />}
+                    onClick={edit}
+                />
+                <SettingPill
+                    label='Players'
+                    value={`${playerCount} ${playerCount === 1 ? 'player' : 'players'}`}
+                    icon={<MaskIcon src='/icons/person.svg' size={16} />}
+                />
+            </div>
+        </div>
     )
 }
 
@@ -71,16 +84,33 @@ function SettingPill({
     label,
     value,
     icon,
+    active = false,
     onClick,
 }: {
     label: string
     value: string
-    icon?: ReactNode
+    icon: ReactNode
+    active?: boolean
     onClick?: () => void
 }) {
+    const tone = active
+        ? 'border-pink-600 bg-pink-600/10 text-pink-600 dark:border-pink-500/70 dark:bg-pink-500/10 dark:text-pink-400'
+        : 'border-black/10 bg-white text-gray-800 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100'
+    const hover = onClick
+        ? active
+            ? 'group-hover:bg-pink-600/15 dark:group-hover:bg-pink-500/15'
+            : 'group-hover:border-pink-600/50 group-hover:bg-gray-50 dark:group-hover:border-pink-500/50 dark:group-hover:bg-zinc-900'
+        : ''
+
     const chip = (
-        <span className='flex max-w-full items-center gap-1.5 rounded-md border-2 border-pink-600 bg-white px-2.5 py-1.5 text-xs font-bold tracking-wide text-black uppercase transition-colors group-hover:bg-gray-50 sm:px-3 sm:text-sm dark:bg-zinc-800 dark:text-zinc-100 dark:group-hover:bg-zinc-700'>
-            {icon}
+        <span
+            className={`flex max-w-full items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${tone} ${hover}`}
+        >
+            <span
+                className={`flex shrink-0 ${active ? '' : 'text-gray-400 dark:text-zinc-500'}`}
+            >
+                {icon}
+            </span>
             <span className='relative block min-w-0 overflow-hidden'>
                 <AnimatePresence mode='popLayout' initial={false}>
                     <motion.span
@@ -110,39 +140,49 @@ function SettingPill({
         </span>
     )
 
-    const body = (
-        <>
-            <span className='mb-1 block text-[10px] font-medium tracking-[0.16em] text-gray-400 uppercase dark:text-zinc-500'>
-                {label}
-            </span>
-            {chip}
-        </>
-    )
-
-    if (!onClick) return <div className='min-w-0 text-left'>{body}</div>
+    if (!onClick) return <div className='max-w-full min-w-0'>{chip}</div>
 
     return (
         <button
             type='button'
             onClick={onClick}
-            className='group min-w-0 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600'
-            aria-label={`Edit ${label}`}
+            className='group max-w-full min-w-0 cursor-pointer rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600'
+            aria-label={`Edit ${label}: ${value}`}
         >
-            {body}
+            {chip}
         </button>
     )
 }
 
-function PersonIcon() {
+function ModeIcon({ mode }: { mode: DuelConfig['game_mode'] }) {
+    if (mode === 'unshuffled') return <UnshuffledIcon size={16} />
+    if (mode === 'visual') return <MaskIcon src='/icons/image.svg' size={16} />
     return (
         <svg
-            className='h-3.5 w-3.5 shrink-0'
+            className='h-4 w-4'
+            viewBox='0 0 24 24'
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='2'
+            aria-hidden
+        >
+            <rect x='3.5' y='3.5' width='7' height='7' rx='1.5' />
+            <rect x='13.5' y='3.5' width='7' height='7' rx='1.5' />
+            <rect x='3.5' y='13.5' width='7' height='7' rx='1.5' />
+            <rect x='13.5' y='13.5' width='7' height='7' rx='1.5' />
+        </svg>
+    )
+}
+
+function StarIcon() {
+    return (
+        <svg
+            className='h-4 w-4'
             viewBox='0 0 24 24'
             fill='currentColor'
             aria-hidden
         >
-            <circle cx='12' cy='7.5' r='3.1' />
-            <path d='M5.4 19.2c.7-3.3 3.3-5.1 6.6-5.1s5.9 1.8 6.6 5.1v.6H5.4z' />
+            <path d='M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z' />
         </svg>
     )
 }
@@ -222,13 +262,12 @@ export default function DuelLobbySettingsModal({
                                     {error}
                                 </p>
                             ) : null}
-                            <button
-                                type='button'
+                            <PinkButton
                                 onClick={onClose}
-                                className='mt-5 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700'
+                                className='mt-5 w-[150px]'
                             >
                                 Done
-                            </button>
+                            </PinkButton>
                         </motion.div>
                     </div>
                 </motion.div>
