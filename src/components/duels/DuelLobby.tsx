@@ -364,9 +364,7 @@ function PlayerSeat({
                     )}
                     <span className='sr-only'>{presenceLabel}</span>
                     <span
-                        className={`min-w-0 truncate font-bold text-black dark:text-zinc-100 ${
-                            compact ? 'text-sm' : 'text-base sm:text-xl'
-                        }`}
+                        className="min-w-0 truncate font-bold text-black dark:text-zinc-100"
                     >
                         {member.nickname}
                     </span>

@@ -15,7 +15,7 @@ export default function SeatBadge({ kind }: { kind: 'host' | 'you' }) {
 function UserIcon() {
     return (
         <svg
-            className='size-6'
+            className='size-5'
             viewBox='0 0 24 24'
             fill='currentColor'
             aria-hidden
@@ -28,7 +28,7 @@ function UserIcon() {
 function CrownIcon() {
     return (
         <svg
-            className='size-6'
+            className='size-5'
             viewBox='0 0 24 24'
             fill='currentColor'
             aria-hidden
