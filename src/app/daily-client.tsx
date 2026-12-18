@@ -26,6 +26,8 @@ import { savePlayerSettings } from '@/lib/player'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import idolNames from '@/data/idolNames.json'
 import IdolTextInput from '@/components/input/IdolTextInput'
+import InputModeTip from '@/components/input/InputModeTip'
+import { useInputModeTip } from '@/hooks/useInputModeTip'
 import { useInputMode } from '@/utils/inputMode'
 
 const idolNamesSet = new Set(
@@ -139,7 +141,7 @@ export default function DailyClient({
         historyDate !== null && historyImage !== null
     )
 
-    const [inputMode, , inputModeReady] = useInputMode()
+    const [inputMode, setInputMode, inputModeReady] = useInputMode()
     const [todayGuessCount, setTodayGuessCount] = useState<number | null>(null)
 
     useEffect(() => {
@@ -158,6 +160,16 @@ export default function DailyClient({
     }, [gameMode])
 
     const isInHistoryMode = historyDate !== null && historyImage !== null
+    const inputTip = useInputModeTip({
+        notInList: isInHistoryMode ? historyNotInList : notInList,
+        inputMode,
+        active:
+            inputModeReady &&
+            inputMode === 'keyboard' &&
+            !isInHistoryMode &&
+            !gameWon &&
+            !gameLost,
+    })
     const dailyFinished =
         gameMode === 'daily' &&
         !isInHistoryMode &&
@@ -591,40 +603,56 @@ export default function DailyClient({
                         </div>
                     ) : (
                         <>
-                            <GuessInput
-                                currentGuess={
-                                    isInHistoryMode
-                                        ? historyCurrentGuess
-                                        : currentGuess
-                                }
-                                correctAnswer={
-                                    isInHistoryMode
-                                        ? historyCorrectAnswer
-                                        : correctAnswer
-                                }
-                                gameWon={
-                                    isInHistoryMode ? historyGameWon : gameWon
-                                }
-                                gameLost={
-                                    isInHistoryMode ? historyGameLost : gameLost
-                                }
-                                lastIncorrectGuess={
-                                    isInHistoryMode
-                                        ? historyLastIncorrectGuess
-                                        : lastIncorrectGuess
-                                }
-                                isAnimating={
-                                    isInHistoryMode
-                                        ? historyIsAnimating
-                                        : isAnimating
-                                }
-                                notInList={
-                                    isInHistoryMode
-                                        ? historyNotInList
-                                        : notInList
-                                }
-                                notice={isInHistoryMode ? null : roundNotice}
-                            />
+                            <div className='relative'>
+                                <InputModeTip
+                                    visible={inputTip.visible}
+                                    onSwitch={() => {
+                                        inputTip.accept()
+                                        setInputMode('text')
+                                    }}
+                                    onDismiss={inputTip.dismiss}
+                                />
+                                <GuessInput
+                                    currentGuess={
+                                        isInHistoryMode
+                                            ? historyCurrentGuess
+                                            : currentGuess
+                                    }
+                                    correctAnswer={
+                                        isInHistoryMode
+                                            ? historyCorrectAnswer
+                                            : correctAnswer
+                                    }
+                                    gameWon={
+                                        isInHistoryMode
+                                            ? historyGameWon
+                                            : gameWon
+                                    }
+                                    gameLost={
+                                        isInHistoryMode
+                                            ? historyGameLost
+                                            : gameLost
+                                    }
+                                    lastIncorrectGuess={
+                                        isInHistoryMode
+                                            ? historyLastIncorrectGuess
+                                            : lastIncorrectGuess
+                                    }
+                                    isAnimating={
+                                        isInHistoryMode
+                                            ? historyIsAnimating
+                                            : isAnimating
+                                    }
+                                    notInList={
+                                        isInHistoryMode
+                                            ? historyNotInList
+                                            : notInList
+                                    }
+                                    notice={
+                                        isInHistoryMode ? null : roundNotice
+                                    }
+                                />
+                            </div>
 
                             <OnScreenKeyboard
                                 onKeyPress={
