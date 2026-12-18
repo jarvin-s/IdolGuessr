@@ -680,6 +680,198 @@ export async function adminClearAnnouncement(): Promise<void> {
     if (error) throw error
 }
 
+export interface SurveyOption {
+    id: string
+    label: string
+}
+
+export interface Survey {
+    id: string
+    question: string
+    options: SurveyOption[]
+    allow_other: boolean
+    is_active: boolean
+    created_at: string
+    updated_at: string
+}
+
+export interface ActiveSurvey {
+    id: string
+    question: string
+    options: SurveyOption[]
+    allow_other: boolean
+}
+
+export interface SurveyResults {
+    option_counts: { option_id: string; count: number }[]
+    dismissed: number
+    other_count: number
+    other: { text: string; created_at: string }[]
+}
+
+export type SurveySource = 'classic' | 'visual'
+
+const surveyColumns =
+    'id, question, options, allow_other, is_active, created_at, updated_at'
+
+function surveyOptions(value: unknown): SurveyOption[] {
+    if (!Array.isArray(value)) return []
+    return value.flatMap((item) => {
+        if (!item || typeof item !== 'object') return []
+        const row = item as Record<string, unknown>
+        if (typeof row.id !== 'string' || typeof row.label !== 'string') return []
+        return [{ id: row.id, label: row.label }]
+    })
+}
+
+function surveyRecord(value: unknown): Survey | null {
+    if (!value || typeof value !== 'object') return null
+    const row = value as Record<string, unknown>
+    if (typeof row.id !== 'string' || typeof row.question !== 'string') return null
+    return {
+        id: row.id,
+        question: row.question,
+        options: surveyOptions(row.options),
+        allow_other: row.allow_other === true,
+        is_active: row.is_active === true,
+        created_at: typeof row.created_at === 'string' ? row.created_at : '',
+        updated_at: typeof row.updated_at === 'string' ? row.updated_at : '',
+    }
+}
+
+export async function getActiveSurvey(): Promise<ActiveSurvey | null> {
+    const { data, error } = await supabase.rpc('get_active_survey')
+    if (error) throw error
+    const row = parseJson(data)
+    if (!row || typeof row !== 'object') return null
+    const survey = row as Record<string, unknown>
+    if (typeof survey.id !== 'string' || typeof survey.question !== 'string') return null
+    return {
+        id: survey.id,
+        question: survey.question,
+        options: surveyOptions(survey.options),
+        allow_other: survey.allow_other === true,
+    }
+}
+
+export async function respondToSurvey(
+    surveyId: string,
+    source: SurveySource,
+    answer: { optionId: string | null; otherText: string | null }
+): Promise<void> {
+    const { error } = await supabase.rpc('respond_to_survey', {
+        p_survey_id: surveyId,
+        p_option_id: answer.optionId,
+        p_other_text: answer.otherText,
+        p_source: source,
+    })
+    if (error) throw error
+}
+
+export async function adminListSurveys(): Promise<Survey[]> {
+    const { data, error } = await supabase
+        .from('surveys')
+        .select(surveyColumns)
+        .order('created_at', { ascending: false })
+    if (error) throw error
+    return (data ?? []).flatMap((row) => {
+        const survey = surveyRecord(row)
+        return survey ? [survey] : []
+    })
+}
+
+export async function adminCreateSurvey(input: {
+    question: string
+    options: SurveyOption[]
+    allowOther: boolean
+}): Promise<void> {
+    const { error } = await supabase.from('surveys').insert({
+        question: input.question.trim(),
+        options: input.options,
+        allow_other: input.allowOther,
+        is_active: false,
+    })
+    if (error) throw error
+}
+
+export async function adminUpdateSurvey(
+    id: string,
+    input: { question: string; options: SurveyOption[]; allowOther: boolean }
+): Promise<void> {
+    const { error } = await supabase
+        .from('surveys')
+        .update({
+            question: input.question.trim(),
+            options: input.options,
+            allow_other: input.allowOther,
+        })
+        .eq('id', id)
+    if (error) throw error
+}
+
+export async function adminSetActiveSurvey(id: string | null): Promise<void> {
+    if (id == null) {
+        const { error } = await supabase
+            .from('surveys')
+            .update({ is_active: false })
+            .eq('is_active', true)
+        if (error) throw error
+        return
+    }
+    const { error } = await supabase
+        .from('surveys')
+        .update({ is_active: true })
+        .eq('id', id)
+    if (error) throw error
+}
+
+export async function adminGetSurveyResults(
+    surveyId: string
+): Promise<SurveyResults> {
+    const { data, error } = await supabase.rpc('admin_get_survey_results', {
+        p_survey_id: surveyId,
+    })
+    if (error) throw error
+    const row = parseJson(data)
+    const empty: SurveyResults = {
+        option_counts: [],
+        dismissed: 0,
+        other_count: 0,
+        other: [],
+    }
+    if (!row || typeof row !== 'object') return empty
+    const result = row as Record<string, unknown>
+    const counts = Array.isArray(result.option_counts) ? result.option_counts : []
+    const other = Array.isArray(result.other) ? result.other : []
+    return {
+        option_counts: counts.flatMap((item) => {
+            if (!item || typeof item !== 'object') return []
+            const count = item as Record<string, unknown>
+            if (typeof count.option_id !== 'string') return []
+            return [
+                {
+                    option_id: count.option_id,
+                    count: typeof count.count === 'number' ? count.count : 0,
+                },
+            ]
+        }),
+        dismissed: typeof result.dismissed === 'number' ? result.dismissed : 0,
+        other_count: typeof result.other_count === 'number' ? result.other_count : 0,
+        other: other.flatMap((item) => {
+            if (!item || typeof item !== 'object') return []
+            const entry = item as Record<string, unknown>
+            if (typeof entry.text !== 'string') return []
+            return [
+                {
+                    text: entry.text,
+                    created_at:
+                        typeof entry.created_at === 'string' ? entry.created_at : '',
+                },
+            ]
+        }),
+    }
+}
+
 function dailyCdnKey(
     groupType: string,
     imgBucket: string,

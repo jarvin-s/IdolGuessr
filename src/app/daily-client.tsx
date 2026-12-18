@@ -11,6 +11,7 @@ import FeedbackModal from '@/components/modals/FeedbackModal'
 import InfoModal from '@/components/modals/InfoModal'
 import HistoryModal from '@/components/modals/HistoryModal'
 import WinModal from '@/components/modals/WinModal'
+import SurveyModal from '@/components/modals/SurveyModal'
 import {
     getImageUrl,
     getDailyImageByDate,
@@ -20,6 +21,7 @@ import {
     type HistoryDailyImage,
 } from '@/lib/supabase'
 import { useGameController } from '@/hooks/useGameController'
+import { usePostGameSurvey } from '@/hooks/usePostGameSurvey'
 import { savePlayerSettings } from '@/lib/player'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import idolNames from '@/data/idolNames.json'
@@ -156,6 +158,11 @@ export default function DailyClient({
     }, [gameMode])
 
     const isInHistoryMode = historyDate !== null && historyImage !== null
+    const dailyFinished =
+        gameMode === 'daily' &&
+        !isInHistoryMode &&
+        (gameWon || gameLost || Boolean(todayCompletionData))
+    const survey = usePostGameSurvey(dailyFinished, 'visual')
 
     const historyCorrectAnswer = historyImage?.name?.toUpperCase() || ''
     const historyRemainingGuesses = historyGuesses.filter(
@@ -694,7 +701,10 @@ export default function DailyClient({
             {gameMode === 'daily' && !isInHistoryMode && (
                 <WinModal
                     isOpen={showWinModal}
-                    onClose={() => setShowWinModal(false)}
+                    onClose={() => {
+                        setShowWinModal(false)
+                        survey.onResultModalClosed()
+                    }}
                     idolName={correctAnswer}
                     imageUrl={
                         dailyImage
@@ -755,6 +765,15 @@ export default function DailyClient({
                     onNextUnlimited={loadNextUnlimited}
                 />
             )}
+
+            {survey.survey ? (
+                <SurveyModal
+                    open={survey.open}
+                    survey={survey.survey}
+                    onDismiss={survey.dismiss}
+                    onSubmit={survey.submit}
+                />
+            ) : null}
 
             {/* Win modal disabled for past idols */}
 

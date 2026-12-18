@@ -45,6 +45,12 @@ const NAV = [
         match: (pathname: string) =>
             pathname.startsWith('/admin/announcements'),
     },
+    {
+        href: '/admin/surveys',
+        label: 'Surveys',
+        icon: PollIcon,
+        match: (pathname: string) => pathname.startsWith('/admin/surveys'),
+    },
 ] as const
 
 export default function AdminShell({
@@ -296,6 +302,19 @@ function MegaphoneIcon() {
     )
 }
 
+function PollIcon() {
+    return (
+        <svg viewBox='0 0 16 16' className='h-4 w-4' fill='none' aria-hidden>
+            <path
+                d='M3 13.5V9M6.5 13.5V4.5M10 13.5V7.5M13.5 13.5V6'
+                stroke='currentColor'
+                strokeWidth='1.4'
+                strokeLinecap='round'
+            />
+        </svg>
+    )
+}
+
 function LoginForm() {
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
@@ -332,7 +351,7 @@ function LoginForm() {
                     Sign in
                 </h1>
                 <p className='mt-1 text-sm text-zinc-500'>
-                    Admin access for tickets and announcements.
+                    Admin access for tickets, announcements, and surveys.
                 </p>
             </div>
             <input
