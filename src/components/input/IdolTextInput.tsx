@@ -53,12 +53,23 @@ export default function IdolTextInput({
     const suggestions = useMemo(() => {
         const query = value.trim().toUpperCase()
         if (!query) return []
-        const matches = new Set<string>()
+        const ranked = new Map<string, number>()
         for (const name of idolNames as string[]) {
             const upper = name.toUpperCase()
-            if (upper.includes(query)) matches.add(name)
+            const index = upper.indexOf(query)
+            if (index < 0 || ranked.has(name)) continue
+            const rank =
+                index === 0
+                    ? 0
+                    : upper.includes(` ${query}`)
+                      ? 1
+                      : 2
+            ranked.set(name, rank)
         }
-        return [...matches].sort((a, b) => a.localeCompare(b))
+        return [...ranked.keys()].sort(
+            (a, b) =>
+                ranked.get(a)! - ranked.get(b)! || a.localeCompare(b)
+        )
     }, [value])
 
     useEffect(() => {
