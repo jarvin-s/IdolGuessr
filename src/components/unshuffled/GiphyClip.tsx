@@ -10,8 +10,12 @@ import {
     useState,
     type ReactNode,
 } from 'react'
+import { preconnect } from 'react-dom'
 
 const GRID = 4
+const TILE_PIXELS = 16
+const FALLBACK_FRAME_MS = 1000 / 15
+const GIPHY_MEDIA = 'https://media.giphy.com'
 
 type Draw = (video: HTMLVideoElement) => void
 
@@ -23,7 +27,7 @@ interface ClipValue {
 const ClipContext = createContext<ClipValue | null>(null)
 
 export function giphyMp4Url(id: string) {
-    return `https://media.giphy.com/media/${id}/giphy.mp4`
+    return `${GIPHY_MEDIA}/media/${id}/200w.mp4`
 }
 
 function paintPiece(
@@ -33,20 +37,18 @@ function paintPiece(
 ) {
     const width = video.videoWidth
     const height = video.videoHeight
-    const box = canvas.clientWidth
-    if (!width || !height || box < 1) return false
+    if (!width || !height) return false
 
-    const pixels = Math.max(
-        1,
-        Math.round(box * Math.min(window.devicePixelRatio || 1, 2))
-    )
-    if (canvas.width !== pixels || canvas.height !== pixels) {
-        canvas.width = pixels
-        canvas.height = pixels
+    if (canvas.width !== TILE_PIXELS || canvas.height !== TILE_PIXELS) {
+        canvas.width = TILE_PIXELS
+        canvas.height = TILE_PIXELS
     }
 
     const context = canvas.getContext('2d')
     if (!context) return false
+
+    context.imageSmoothingEnabled = true
+    context.imageSmoothingQuality = 'low'
 
     const side = Math.min(width, height)
     const cell = side / GRID
@@ -81,6 +83,8 @@ export function GiphyClipProvider({
     const drawers = useRef(new Set<Draw>())
     const [active, setActive] = useState(false)
 
+    preconnect(GIPHY_MEDIA, { crossOrigin: 'anonymous' })
+
     const subscribe = useCallback((draw: Draw) => {
         drawers.current.add(draw)
         return () => {
@@ -95,7 +99,7 @@ export function GiphyClipProvider({
     useEffect(() => {
         const video = videoRef.current
         if (!video || !src) return
-        if (suspended) {
+        if (suspended || document.hidden) {
             video.pause()
             return
         }
@@ -109,12 +113,56 @@ export function GiphyClipProvider({
     }, [suspended, src])
 
     useEffect(() => {
-        if (!src || !active) return
-        let frame = 0
-        const tick = () => {
+        if (!src) return
+
+        function onVisibilityChange() {
             const video = videoRef.current
-            if (video && video.readyState >= 2 && !document.hidden) {
-                drawers.current.forEach((draw) => draw(video))
+            if (!video) return
+            if (document.hidden || suspendedRef.current) {
+                video.pause()
+                return
+            }
+            video.muted = true
+            void video.play().then(
+                () => setActive(true),
+                () => setActive(false)
+            )
+        }
+
+        document.addEventListener('visibilitychange', onVisibilityChange)
+        return () =>
+            document.removeEventListener('visibilitychange', onVisibilityChange)
+    }, [src])
+
+    useEffect(() => {
+        if (!src || !active) return
+        const video = videoRef.current
+        if (!video) return
+
+        const drawFrame = () => {
+            const current = videoRef.current
+            if (!current || current.readyState < 2 || document.hidden) return
+            drawers.current.forEach((draw) => draw(current))
+        }
+
+        if (typeof video.requestVideoFrameCallback === 'function') {
+            let handle = 0
+            const tick = () => {
+                drawFrame()
+                const current = videoRef.current
+                if (!current) return
+                handle = current.requestVideoFrameCallback(tick)
+            }
+            handle = video.requestVideoFrameCallback(tick)
+            return () => video.cancelVideoFrameCallback(handle)
+        }
+
+        let frame = 0
+        let last = 0
+        const tick = (now: number) => {
+            if (now - last >= FALLBACK_FRAME_MS) {
+                last = now
+                drawFrame()
             }
             frame = requestAnimationFrame(tick)
         }
@@ -140,7 +188,8 @@ export function GiphyClipProvider({
                     className='pointer-events-none fixed top-0 -left-[9999px] h-80 w-80'
                     onLoadedData={() => {
                         const video = videoRef.current
-                        if (!video || suspendedRef.current) return
+                        if (!video || suspendedRef.current || document.hidden)
+                            return
                         video.muted = true
                         void video.play().then(
                             () => setActive(true),
@@ -182,7 +231,9 @@ export function ClipTile({ piece }: { piece: number }) {
         <canvas
             ref={canvasRef}
             aria-hidden
-            className={`pointer-events-none absolute inset-0 h-full w-full blur-xl ${
+            width={TILE_PIXELS}
+            height={TILE_PIXELS}
+            className={`pointer-events-none absolute inset-0 h-full w-full blur-sm ${
                 painted ? '' : 'opacity-0'
             }`}
         />

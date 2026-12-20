@@ -8,15 +8,23 @@ import {
     type PointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useReducedMotion } from 'motion/react'
+import {
+    animate,
+    motion,
+    useMotionValue,
+    useReducedMotion,
+} from 'motion/react'
 import FeedbackIcon from '@/components/theme/FeedbackIcon'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
 import { ClipTile } from '@/components/unshuffled/GiphyClip'
+import { isLockedSlot } from '@/hooks/useUnshuffledGame'
 import { feedbackPalette } from '@/lib/feedbackPalette'
 
 const DRAG_THRESHOLD = 5
 const BLUR_BLEED = 0.35
 const PIECE_RADIUS = '0.75rem'
+const RETURN_SPRING = { type: 'spring' as const, stiffness: 380, damping: 28 }
+const LIFT_SPRING = { type: 'spring' as const, stiffness: 480, damping: 28 }
 
 function roundedClip(rounded: boolean): CSSProperties | undefined {
     if (!rounded) return undefined
@@ -127,15 +135,60 @@ interface PuzzlePieceProps {
     onDragEnd: (piece: number, slot: number | null) => void
 }
 
-function slotAt(x: number, y: number, source: HTMLElement) {
-    const previous = source.style.visibility
-    source.style.visibility = 'hidden'
-    const hit = document.elementFromPoint(x, y)
-    source.style.visibility = previous
-    const slot = hit?.closest('[data-slot]')
-    if (!slot) return null
-    const value = Number(slot.getAttribute('data-slot'))
-    return Number.isInteger(value) ? value : null
+interface SlotRect {
+    slot: number
+    left: number
+    top: number
+    right: number
+    bottom: number
+}
+
+function readSlotRects(): SlotRect[] {
+    return Array.from(document.querySelectorAll('[data-slot]')).flatMap(
+        (element) => {
+            const value = Number(element.getAttribute('data-slot'))
+            if (!Number.isInteger(value)) return []
+            const rect = element.getBoundingClientRect()
+            return [
+                {
+                    slot: value,
+                    left: rect.left,
+                    top: rect.top,
+                    right: rect.right,
+                    bottom: rect.bottom,
+                },
+            ]
+        }
+    )
+}
+
+function slotAtPoint(x: number, y: number, slots: SlotRect[]) {
+    for (const slot of slots) {
+        if (
+            x >= slot.left &&
+            x <= slot.right &&
+            y >= slot.top &&
+            y <= slot.bottom
+        ) {
+            return slot.slot
+        }
+    }
+    return null
+}
+
+function readBoardRect(): DOMRect | null {
+    const board = document.querySelector('[data-puzzle-board]')
+    return board ? board.getBoundingClientRect() : null
+}
+
+function pointInBoard(x: number, y: number, rect: DOMRect | null) {
+    if (!rect) return false
+    return (
+        x >= rect.left &&
+        x <= rect.right &&
+        y >= rect.top &&
+        y <= rect.bottom
+    )
 }
 
 export default function PuzzlePiece({
@@ -152,18 +205,54 @@ export default function PuzzlePiece({
     onDragEnd,
 }: PuzzlePieceProps) {
     const { colorblind } = useColorblind()
+    const reduceMotion = useReducedMotion()
     const ring = feedbackPalette(colorblind).ring
     const origin = useRef({ x: 0, y: 0 })
+    const originRect = useRef<DOMRect | null>(null)
     const dragging = useRef(false)
     const moved = useRef(false)
+    const hoverSlot = useRef<number | null>(null)
+    const slotRects = useRef<SlotRect[]>([])
+    const boardRect = useRef<DOMRect | null>(null)
     const cleanup = useRef<(() => void) | null>(null)
-    const [ghost, setGhost] = useState<{
-        x: number
-        y: number
-        size: number
-    } | null>(null)
+    const settleId = useRef(0)
+    const dropAnims = useRef<ReturnType<typeof animate>[]>([])
+    const ghostX = useMotionValue(0)
+    const ghostY = useMotionValue(0)
+    const [ghostSize, setGhostSize] = useState<number | null>(null)
+    const [returning, setReturning] = useState(false)
 
-    useEffect(() => () => cleanup.current?.(), [])
+    useEffect(
+        () => () => {
+            cleanup.current?.()
+            dropAnims.current.forEach((control) => control.stop())
+        },
+        []
+    )
+
+    function stopDropAnims() {
+        dropAnims.current.forEach((control) => control.stop())
+        dropAnims.current = []
+    }
+
+    function hideGhost() {
+        setGhostSize(null)
+        setReturning(false)
+        hoverSlot.current = null
+        slotRects.current = []
+        boardRect.current = null
+    }
+
+    async function returnGhost(x: number, y: number) {
+        if (reduceMotion) return
+        setReturning(true)
+        stopDropAnims()
+        const xAnim = animate(ghostX, x, RETURN_SPRING)
+        const yAnim = animate(ghostY, y, RETURN_SPRING)
+        dropAnims.current = [xAnim, yAnim]
+        await Promise.all([xAnim, yAnim])
+        dropAnims.current = []
+    }
 
     function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
         if (event.button !== 0) return
@@ -171,11 +260,16 @@ export default function PuzzlePiece({
         event.preventDefault()
         window.getSelection()?.removeAllRanges()
         cleanup.current?.()
+        settleId.current += 1
+        stopDropAnims()
+        hideGhost()
 
         const target = event.currentTarget
         origin.current = { x: event.clientX, y: event.clientY }
+        originRect.current = target.getBoundingClientRect()
         dragging.current = false
         moved.current = false
+        hoverSlot.current = null
 
         const move = (ev: globalThis.PointerEvent) => {
             const distance = Math.hypot(
@@ -184,13 +278,22 @@ export default function PuzzlePiece({
             )
             if (distance >= DRAG_THRESHOLD) moved.current = true
             if (!moved.current || locked) return
-            dragging.current = true
-            setGhost({
-                x: ev.clientX,
-                y: ev.clientY,
-                size: target.offsetWidth,
-            })
-            onDragMove(slotAt(ev.clientX, ev.clientY, target))
+            if (!dragging.current) {
+                dragging.current = true
+                slotRects.current = readSlotRects()
+                boardRect.current = readBoardRect()
+                setGhostSize(target.offsetWidth)
+            }
+            ghostX.set(ev.clientX)
+            ghostY.set(ev.clientY)
+            const nextSlot = slotAtPoint(
+                ev.clientX,
+                ev.clientY,
+                slotRects.current
+            )
+            if (nextSlot === hoverSlot.current) return
+            hoverSlot.current = nextSlot
+            onDragMove(nextSlot)
         }
         const detach = () => {
             window.removeEventListener('pointermove', move)
@@ -202,7 +305,7 @@ export default function PuzzlePiece({
             detach()
             dragging.current = false
             moved.current = false
-            setGhost(null)
+            hideGhost()
             onDragMove(null)
         }
         const finish = (ev: globalThis.PointerEvent) => {
@@ -211,14 +314,46 @@ export default function PuzzlePiece({
             const didMove = moved.current
             dragging.current = false
             moved.current = false
-            setGhost(null)
             onDragMove(null)
             if (!didMove) {
+                hideGhost()
                 onTap(piece)
                 return
             }
-            if (!wasDragging) return
-            onDragEnd(piece, slotAt(ev.clientX, ev.clientY, target))
+            if (!wasDragging) {
+                hideGhost()
+                return
+            }
+            const dropSlot = slotAtPoint(
+                ev.clientX,
+                ev.clientY,
+                slotRects.current
+            )
+            const targetSlot =
+                dropSlot !== null && !isLockedSlot(dropSlot) ? dropSlot : null
+            if (targetSlot !== null) {
+                hideGhost()
+                onDragEnd(piece, dropSlot)
+                return
+            }
+            if (
+                onBoard &&
+                !pointInBoard(ev.clientX, ev.clientY, boardRect.current)
+            ) {
+                hideGhost()
+                onDragEnd(piece, null)
+                return
+            }
+            const rect = originRect.current ?? target.getBoundingClientRect()
+            const id = settleId.current
+            void (async () => {
+                await returnGhost(
+                    rect.left + rect.width / 2,
+                    rect.top + rect.height / 2
+                )
+                if (settleId.current !== id) return
+                hideGhost()
+            })()
         }
         window.addEventListener('pointermove', move)
         window.addEventListener('pointerup', finish)
@@ -245,7 +380,7 @@ export default function PuzzlePiece({
                         : correct
                           ? `border-2 ${ring}`
                           : ''
-                } ${ghost ? 'opacity-40' : ''} ${className}`}
+                } ${ghostSize !== null ? 'opacity-40' : ''} ${className}`}
                 draggable={false}
                 onDragStart={(event) => event.preventDefault()}
                 onPointerDown={onPointerDown}
@@ -284,20 +419,29 @@ export default function PuzzlePiece({
                     />
                 )}
             </button>
-            {ghost &&
+            {ghostSize !== null &&
                 createPortal(
-                    <div
-                        className='pointer-events-none fixed z-[600] -translate-x-1/2 -translate-y-1/2'
+                    <motion.div
+                        className='pointer-events-none fixed top-0 left-0 z-[600]'
                         style={{
-                            left: ghost.x,
-                            top: ghost.y,
-                            width: ghost.size,
-                            height: ghost.size,
+                            x: ghostX,
+                            y: ghostY,
+                            width: ghostSize,
+                            height: ghostSize,
+                            translateX: '-50%',
+                            translateY: '-50%',
                         }}
                     >
-                        <div
-                            className='h-full w-full overflow-hidden'
+                        <motion.div
+                            className='h-full w-full overflow-hidden shadow-xl'
                             style={roundedClip(true)}
+                            initial={reduceMotion ? false : { scale: 1 }}
+                            animate={{
+                                scale: reduceMotion || returning ? 1 : 1.08,
+                            }}
+                            transition={
+                                reduceMotion ? { duration: 0 } : LIFT_SPRING
+                            }
                         >
                             {byEar ? (
                                 <span className='absolute inset-0 bg-pink-300' />
@@ -310,8 +454,8 @@ export default function PuzzlePiece({
                                     <ClipTile piece={piece} />
                                 </>
                             )}
-                        </div>
-                    </div>,
+                        </motion.div>
+                    </motion.div>,
                     document.body
                 )}
         </>
