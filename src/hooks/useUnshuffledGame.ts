@@ -111,6 +111,34 @@ export function useUnshuffledGame() {
         setState(createUnshuffledState(SCATTER_SEED))
     }, [])
 
+    const resetKeepingCorrect = useCallback(() => {
+        setState((current) => {
+            if (current.won) return current
+            const keep = new Set(
+                current.correctSlots.filter(
+                    (slot) =>
+                        !isLockedSlot(slot) && current.board[slot] === slot
+                )
+            )
+            const board = Array.from({ length: SLOT_COUNT }, (_, slot) => {
+                if (isLockedSlot(slot) || keep.has(slot)) return slot
+                return null
+            })
+            const tray = Array.from(
+                { length: SLOT_COUNT },
+                (_, piece) => piece
+            ).filter((piece) => !isLockedSlot(piece) && !keep.has(piece))
+            return {
+                ...current,
+                board,
+                tray,
+                correctSlots: current.correctSlots.filter(
+                    (slot) => board[slot] === slot
+                ),
+            }
+        })
+    }, [])
+
     const restoreSolved = useCallback((checksUsed: number) => {
         const board = Array.from({ length: SLOT_COUNT }, (_, slot) => slot)
         setState({
@@ -123,5 +151,13 @@ export function useUnshuffledGame() {
         })
     }, [])
 
-    return { ...state, place, returnToTray, check, shuffle, restoreSolved }
+    return {
+        ...state,
+        place,
+        returnToTray,
+        check,
+        shuffle,
+        resetKeepingCorrect,
+        restoreSolved,
+    }
 }

@@ -141,6 +141,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
         returnToTray,
         check,
         shuffle,
+        resetKeepingCorrect,
     } = inHistory ? pastGame : todayGame
     const restoreTodaySolved = todayGame.restoreSolved
 
@@ -362,7 +363,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     function resetBoard() {
         saved.current = false
         stop()
-        shuffle()
+        resetKeepingCorrect()
     }
 
     async function loadRandomSong(selection = groups) {
