@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 const SLICES = 16
 const START_DELAY = 0.05
 const FADE = 0.006
+const DEFAULT_VOLUME = 0.25
+const MAX_GAIN = 0.4
 
 type AudioContextConstructor = typeof AudioContext
 
@@ -33,17 +35,17 @@ export function useSnippetPlayer(previewUrl: string | null) {
     const sourcesRef = useRef<AudioBufferSourceNode[]>([])
     const timersRef = useRef<number[]>([])
     const generation = useRef(0)
-    const volumeRef = useRef(0.25)
+    const volumeRef = useRef(DEFAULT_VOLUME)
     const [playing, setPlaying] = useState(false)
     const [activePiece, setActivePiece] = useState<number | null>(null)
-    const [volume, setVolumeState] = useState(0.25)
+    const [volume, setVolumeState] = useState(DEFAULT_VOLUME)
 
     const getContext = useCallback(() => {
         if (contextRef.current) return contextRef.current
         const context = createContext()
         if (!context) return null
         const master = context.createGain()
-        master.gain.value = volumeRef.current
+        master.gain.value = volumeRef.current * MAX_GAIN
         master.connect(context.destination)
         contextRef.current = context
         masterRef.current = master
@@ -54,7 +56,7 @@ export function useSnippetPlayer(previewUrl: string | null) {
         const next = Math.min(1, Math.max(0, value))
         volumeRef.current = next
         setVolumeState(next)
-        if (masterRef.current) masterRef.current.gain.value = next
+        if (masterRef.current) masterRef.current.gain.value = next * MAX_GAIN
     }, [])
 
     const silence = useCallback(() => {

@@ -8,9 +8,16 @@ function isTestDatabase(): boolean {
 }
 
 function serviceRoleKey(): string {
-    const value = isTestDatabase()
-        ? process.env.SUPABASE_SERVICE_ROLE_KEY_TEST || process.env.SUPABASE_SERVICE_ROLE_KEY
-        : process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (isTestDatabase()) {
+        const testKey = process.env.SUPABASE_SERVICE_ROLE_KEY_TEST
+        if (!testKey) {
+            throw new Error(
+                'SUPABASE_SERVICE_ROLE_KEY_TEST is not set. Local dev uses the test database, and the production service role key will not work there.'
+            )
+        }
+        return testKey
+    }
+    const value = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!value) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set')
     return value
 }

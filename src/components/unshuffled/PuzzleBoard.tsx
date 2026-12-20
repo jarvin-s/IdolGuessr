@@ -9,6 +9,7 @@ interface PuzzleBoardProps {
     correctSlots: number[]
     lockedSlots: number[]
     activePiece: number | null
+    byEar?: boolean
     onTap: (piece: number) => void
     onDragMove: (slot: number | null) => void
     onDragEnd: (piece: number, slot: number | null) => void
@@ -21,12 +22,16 @@ export default function PuzzleBoard({
     correctSlots,
     lockedSlots,
     activePiece,
+    byEar = false,
     onTap,
     onDragMove,
     onDragEnd,
 }: PuzzleBoardProps) {
     return (
-        <div className='mx-auto grid aspect-square w-full max-w-[320px] grid-cols-4 gap-1.5 rounded-lg bg-gray-200 p-1.5 md:mx-0 md:max-w-[440px] dark:bg-zinc-800'>
+        <div
+            data-puzzle-board
+            className='mx-auto grid aspect-square w-full max-w-[320px] grid-cols-4 gap-1.5 rounded-lg bg-gray-200 p-1.5 md:mx-0 md:max-w-[440px] dark:bg-zinc-800'
+        >
             {board.map((piece, slot) => {
                 const highlighted = hoverSlot === slot
                 return (
@@ -46,6 +51,7 @@ export default function PuzzleBoard({
                                 locked={lockedSlots.includes(slot)}
                                 correct={correctSlots.includes(slot)}
                                 active={activePiece === piece}
+                                byEar={byEar}
                                 onBoard
                                 className='absolute inset-0 h-full w-full'
                                 onTap={onTap}
