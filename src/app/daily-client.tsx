@@ -11,6 +11,7 @@ import FeedbackModal from '@/components/modals/FeedbackModal'
 import InfoModal from '@/components/modals/InfoModal'
 import HistoryModal from '@/components/modals/HistoryModal'
 import WinModal from '@/components/modals/WinModal'
+import SurveyModal from '@/components/modals/SurveyModal'
 import {
     getImageUrl,
     getDailyImageByDate,
@@ -20,10 +21,13 @@ import {
     type HistoryDailyImage,
 } from '@/lib/supabase'
 import { useGameController } from '@/hooks/useGameController'
+import { usePostGameSurvey } from '@/hooks/usePostGameSurvey'
 import { savePlayerSettings } from '@/lib/player'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import idolNames from '@/data/idolNames.json'
 import IdolTextInput from '@/components/input/IdolTextInput'
+import InputModeTip from '@/components/input/InputModeTip'
+import { useInputModeTip } from '@/hooks/useInputModeTip'
 import { useInputMode } from '@/utils/inputMode'
 
 const idolNamesSet = new Set(
@@ -137,7 +141,7 @@ export default function DailyClient({
         historyDate !== null && historyImage !== null
     )
 
-    const [inputMode, , inputModeReady] = useInputMode()
+    const [inputMode, setInputMode, inputModeReady] = useInputMode()
     const [todayGuessCount, setTodayGuessCount] = useState<number | null>(null)
 
     useEffect(() => {
@@ -156,6 +160,21 @@ export default function DailyClient({
     }, [gameMode])
 
     const isInHistoryMode = historyDate !== null && historyImage !== null
+    const inputTip = useInputModeTip({
+        notInList: isInHistoryMode ? historyNotInList : notInList,
+        inputMode,
+        active:
+            inputModeReady &&
+            inputMode === 'keyboard' &&
+            !isInHistoryMode &&
+            !gameWon &&
+            !gameLost,
+    })
+    const dailyFinished =
+        gameMode === 'daily' &&
+        !isInHistoryMode &&
+        (gameWon || gameLost || Boolean(todayCompletionData))
+    const survey = usePostGameSurvey(dailyFinished, 'visual')
 
     const historyCorrectAnswer = historyImage?.name?.toUpperCase() || ''
     const historyRemainingGuesses = historyGuesses.filter(
@@ -584,40 +603,56 @@ export default function DailyClient({
                         </div>
                     ) : (
                         <>
-                            <GuessInput
-                                currentGuess={
-                                    isInHistoryMode
-                                        ? historyCurrentGuess
-                                        : currentGuess
-                                }
-                                correctAnswer={
-                                    isInHistoryMode
-                                        ? historyCorrectAnswer
-                                        : correctAnswer
-                                }
-                                gameWon={
-                                    isInHistoryMode ? historyGameWon : gameWon
-                                }
-                                gameLost={
-                                    isInHistoryMode ? historyGameLost : gameLost
-                                }
-                                lastIncorrectGuess={
-                                    isInHistoryMode
-                                        ? historyLastIncorrectGuess
-                                        : lastIncorrectGuess
-                                }
-                                isAnimating={
-                                    isInHistoryMode
-                                        ? historyIsAnimating
-                                        : isAnimating
-                                }
-                                notInList={
-                                    isInHistoryMode
-                                        ? historyNotInList
-                                        : notInList
-                                }
-                                notice={isInHistoryMode ? null : roundNotice}
-                            />
+                            <div className='relative'>
+                                <InputModeTip
+                                    visible={inputTip.visible}
+                                    onSwitch={() => {
+                                        inputTip.accept()
+                                        setInputMode('text')
+                                    }}
+                                    onDismiss={inputTip.dismiss}
+                                />
+                                <GuessInput
+                                    currentGuess={
+                                        isInHistoryMode
+                                            ? historyCurrentGuess
+                                            : currentGuess
+                                    }
+                                    correctAnswer={
+                                        isInHistoryMode
+                                            ? historyCorrectAnswer
+                                            : correctAnswer
+                                    }
+                                    gameWon={
+                                        isInHistoryMode
+                                            ? historyGameWon
+                                            : gameWon
+                                    }
+                                    gameLost={
+                                        isInHistoryMode
+                                            ? historyGameLost
+                                            : gameLost
+                                    }
+                                    lastIncorrectGuess={
+                                        isInHistoryMode
+                                            ? historyLastIncorrectGuess
+                                            : lastIncorrectGuess
+                                    }
+                                    isAnimating={
+                                        isInHistoryMode
+                                            ? historyIsAnimating
+                                            : isAnimating
+                                    }
+                                    notInList={
+                                        isInHistoryMode
+                                            ? historyNotInList
+                                            : notInList
+                                    }
+                                    notice={
+                                        isInHistoryMode ? null : roundNotice
+                                    }
+                                />
+                            </div>
 
                             <OnScreenKeyboard
                                 onKeyPress={
@@ -694,7 +729,10 @@ export default function DailyClient({
             {gameMode === 'daily' && !isInHistoryMode && (
                 <WinModal
                     isOpen={showWinModal}
-                    onClose={() => setShowWinModal(false)}
+                    onClose={() => {
+                        setShowWinModal(false)
+                        survey.onResultModalClosed()
+                    }}
                     idolName={correctAnswer}
                     imageUrl={
                         dailyImage
@@ -755,6 +793,15 @@ export default function DailyClient({
                     onNextUnlimited={loadNextUnlimited}
                 />
             )}
+
+            {survey.survey ? (
+                <SurveyModal
+                    open={survey.open}
+                    survey={survey.survey}
+                    onDismiss={survey.dismiss}
+                    onSubmit={survey.submit}
+                />
+            ) : null}
 
             {/* Win modal disabled for past idols */}
 

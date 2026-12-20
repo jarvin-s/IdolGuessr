@@ -17,6 +17,7 @@ import { MAX_GUESSES } from '@/lib/duels/constants'
 import { duelRematchKey } from '@/hooks/useDuelLobby'
 import { useDuelMatch } from '@/hooks/useDuelMatch'
 import type { DuelPlayer, DuelRoundResult } from '@/lib/duels/types'
+import PinkButton from '@/components/ui/PinkButton'
 
 const HP_FALLBACK_MS = 5500
 
@@ -201,9 +202,9 @@ export default function DuelMatchPage() {
             ) : null}
             {state.status === 'active' ? (
                 <div className={`flex justify-end ${showFound ? 'relative z-[650]' : ''}`}>
-                    <button type='button' onClick={() => setConfirmLeave(true)} className={`${primaryButton} px-4 py-1 text-sm`}>
+                    <PinkButton onClick={() => setConfirmLeave(true)} className='w-[150px]'>
                         Forfeit
-                    </button>
+                    </PinkButton>
                 </div>
             ) : null}
             <DuelHud

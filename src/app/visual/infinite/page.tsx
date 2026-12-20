@@ -28,6 +28,8 @@ import {
 } from '@/lib/player'
 import { getImageUrl } from '@/lib/supabase'
 import IdolTextInput from '@/components/input/IdolTextInput'
+import InputModeTip from '@/components/input/InputModeTip'
+import { useInputModeTip } from '@/hooks/useInputModeTip'
 import { useInputMode } from '@/utils/inputMode'
 import {
     loadSavedDifficulty,
@@ -50,7 +52,7 @@ export default function InfinitePage() {
     const [startOpen, setStartOpen] = useState(false)
     const [showFilterModal, setShowFilterModal] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
-    const [inputMode, , inputModeReady] = useInputMode()
+    const [inputMode, setInputMode, inputModeReady] = useInputMode()
     const {
         handleGameModeChange,
         imageMode,
@@ -103,6 +105,16 @@ export default function InfinitePage() {
         unlimitedCurrentStreak,
         guesses,
     } = useGameController()
+
+    const inputTip = useInputModeTip({
+        notInList,
+        inputMode,
+        active:
+            inputModeReady &&
+            inputMode === 'keyboard' &&
+            !gameWon &&
+            !gameLost,
+    })
 
     const handleStart = async (
         groupFilter: GroupFilter,
@@ -256,16 +268,26 @@ export default function InfinitePage() {
                         </div>
                     ) : (
                         <>
-                            <GuessInput
-                                currentGuess={currentGuess}
-                                correctAnswer={correctAnswer}
-                                gameWon={gameWon}
-                                gameLost={gameLost}
-                                lastIncorrectGuess={lastIncorrectGuess}
-                                isAnimating={isAnimating}
-                                notInList={notInList}
-                                notice={roundNotice}
-                            />
+                            <div className='relative'>
+                                <InputModeTip
+                                    visible={inputTip.visible}
+                                    onSwitch={() => {
+                                        inputTip.accept()
+                                        setInputMode('text')
+                                    }}
+                                    onDismiss={inputTip.dismiss}
+                                />
+                                <GuessInput
+                                    currentGuess={currentGuess}
+                                    correctAnswer={correctAnswer}
+                                    gameWon={gameWon}
+                                    gameLost={gameLost}
+                                    lastIncorrectGuess={lastIncorrectGuess}
+                                    isAnimating={isAnimating}
+                                    notInList={notInList}
+                                    notice={roundNotice}
+                                />
+                            </div>
 
                             <OnScreenKeyboard
                                 onKeyPress={handleKeyPress}

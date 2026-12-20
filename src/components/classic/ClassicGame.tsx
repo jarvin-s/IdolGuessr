@@ -15,6 +15,7 @@ import IdolSearchInput from '@/components/classic/IdolSearchInput'
 import GameHeader from '@/components/game/GameHeader'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
 import FeedbackModal from '@/components/modals/FeedbackModal'
+import SurveyModal from '@/components/modals/SurveyModal'
 import ClassicHelpModal from '@/components/classic/ClassicHelpModal'
 import InfoModal from '@/components/modals/InfoModal'
 import {
@@ -31,6 +32,7 @@ import {
     type ClassicGroup,
     type ClassicMode,
 } from '@/lib/classic'
+import { usePostGameSurvey } from '@/hooks/usePostGameSurvey'
 import { formatGenFilter, isActiveInfiniteGenFilter } from '@/utils/genFilter'
 import {
     loadClassicInfiniteSettings,
@@ -274,6 +276,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     }, [mode, remaining])
 
     const finished = game?.status === 'won' || game?.status === 'gave_up'
+    const survey = usePostGameSurvey(mode === 'daily' && finished, 'classic')
     const countdown = remaining == null ? null : formatCountdown(remaining)
     const filteredGens = isActiveInfiniteGenFilter(game?.genFilter ?? undefined)
         ? game?.genFilter
@@ -607,7 +610,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                 }}
                 onClose={() => {
                     setResultOpen(false)
-                    offerPlayMore()
+                    if (mode === 'daily') survey.onResultModalClosed(offerPlayMore)
                 }}
                 onNext={mode === 'infinite' ? () => void next() : undefined}
                 onChangeSettings={
@@ -619,6 +622,14 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         : undefined
                 }
             />
+            {mode === 'daily' && survey.survey ? (
+                <SurveyModal
+                    open={survey.open}
+                    survey={survey.survey}
+                    onDismiss={survey.dismiss}
+                    onSubmit={survey.submit}
+                />
+            ) : null}
             <InfoModal
                 isOpen={showInfo}
                 onClose={() => setShowInfo(false)}

@@ -18,6 +18,7 @@ export function AccountImage({ src, size }: { src: string; size: 'podium' | 'lis
             width={size === 'podium' ? 64 : 32}
             height={size === 'podium' ? 64 : 32}
             className={`rounded-full object-cover ${size === 'podium' ? 'h-16 w-16' : 'h-8 w-8'}`}
+            referrerPolicy='no-referrer'
             unoptimized
         />
     )

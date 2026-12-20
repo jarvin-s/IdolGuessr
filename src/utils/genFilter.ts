@@ -21,10 +21,10 @@ export function isValidInfiniteGenFilter(value: unknown): value is number[] {
 }
 
 export function formatGenFilter(genFilter?: number[] | null): string {
-    if (!genFilter || genFilter.length === 0) return 'All Gens'
+    if (!genFilter || genFilter.length === 0) return 'All gens'
     const selected = [...new Set(genFilter)].sort((a, b) => a - b)
     const includesAll = INFINITE_GEN_VALUES.every((gen) => selected.includes(gen))
-    if (includesAll) return 'All Gens'
+    if (includesAll) return 'All gens'
     return selected.map((gen) => `Gen ${gen}`).join(', ')
 }
 
