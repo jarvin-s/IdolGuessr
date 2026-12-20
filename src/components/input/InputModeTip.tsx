@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 export default function InputModeTip({
+    visible,
     onSwitch,
     onDismiss,
 }: {
@@ -11,8 +12,6 @@ export default function InputModeTip({
     onDismiss: () => void
 }) {
     const reduced = useReducedMotion() === true
-    // Forced on so the tip can be checked without two misses.
-    const visible = true
 
     return (
         <AnimatePresence>

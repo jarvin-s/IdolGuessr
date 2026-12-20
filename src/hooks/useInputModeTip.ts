@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { InputMode } from '@/utils/inputMode'
 import { loadInputTip, saveInputTip, type InputTipState } from '@/utils/inputModeTip'
 
-const THRESHOLD = 2
+const THRESHOLD = 3
 
 export function useInputModeTip({
     notInList,
