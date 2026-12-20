@@ -483,8 +483,11 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
         else setError('')
     }
 
-    const hasPlacedPiece = board.some(
-        (piece, slot) => piece !== null && !isLockedSlot(slot)
+    const hasUncheckedPiece = board.some(
+        (piece, slot) =>
+            piece !== null &&
+            !isLockedSlot(slot) &&
+            !correctSlots.includes(slot)
     )
 
     return (
@@ -594,10 +597,10 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                                             type='button'
                                             onClick={handleCheck}
                                             disabled={won}
-                                            aria-hidden={!hasPlacedPiece}
-                                            tabIndex={hasPlacedPiece ? 0 : -1}
+                                            aria-hidden={!hasUncheckedPiece}
+                                            tabIndex={hasUncheckedPiece ? 0 : -1}
                                             className={`inline-flex items-center justify-center gap-1 rounded-full bg-pink-500 p-2 text-[13px] font-bold whitespace-nowrap text-white transition-colors hover:bg-pink-600 md:px-3 md:py-2 md:text-sm dark:bg-pink-800 dark:hover:bg-pink-700 ${
-                                                hasPlacedPiece
+                                                hasUncheckedPiece
                                                     ? 'cursor-pointer'
                                                     : 'pointer-events-none invisible'
                                             }`}
@@ -671,12 +674,12 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                                         <button
                                             type='button'
                                             onClick={resetBoard}
-                                            disabled={!hasPlacedPiece || won}
+                                            disabled={!hasUncheckedPiece || won}
                                             aria-label='Reset'
-                                            aria-hidden={!hasPlacedPiece}
-                                            tabIndex={hasPlacedPiece ? 0 : -1}
+                                            aria-hidden={!hasUncheckedPiece}
+                                            tabIndex={hasUncheckedPiece ? 0 : -1}
                                             className={`inline-flex items-center justify-center rounded-full bg-pink-500 p-2 text-[13px] font-bold whitespace-nowrap text-white transition-colors hover:bg-pink-600 md:px-3 md:py-2 md:text-sm dark:bg-pink-800 dark:hover:bg-pink-700 ${
-                                                hasPlacedPiece
+                                                hasUncheckedPiece
                                                     ? 'cursor-pointer'
                                                     : 'pointer-events-none invisible'
                                             }`}
