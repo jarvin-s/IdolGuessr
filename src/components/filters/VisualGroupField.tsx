@@ -19,9 +19,6 @@ function GroupFilterInfo() {
                 <label className='text-sm font-medium text-gray-700 dark:text-zinc-300'>
                     Groups
                 </label>
-                <span className='rounded-full bg-pink-500 px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-wide text-white uppercase'>
-                    New
-                </span>
                 <InfoTooltip
                     label='About the group filter'
                     className=''
