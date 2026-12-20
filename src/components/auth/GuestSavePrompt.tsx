@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import SignInButton from './SignInButton'
 import { useAuth } from './AuthProvider'
 import { getProfile, savePlayerSettings } from '@/lib/player'
 
@@ -48,10 +47,15 @@ export default function GuestSavePrompt() {
                 leaderboard.
             </p>
             <div className='mt-3 flex items-center gap-3'>
-                <SignInButton />
+                <Link
+                    href='/sign-in'
+                    className='inline-flex cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-2 text-sm font-medium text-white hover:bg-pink-500'
+                >
+                    Sign in
+                </Link>
                 <Link
                     href='/profile'
-                    className='text-sm text-gray-500 underline dark:text-zinc-400'
+                    className='inline-flex cursor-pointer items-center justify-center rounded-full border border-gray-300 bg-transparent px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 dark:border-zinc-500 dark:text-zinc-200 dark:hover:bg-zinc-800'
                 >
                     Profile
                 </Link>
@@ -61,7 +65,7 @@ export default function GuestSavePrompt() {
                         dismissGuestPrompt()
                         setOpen(false)
                     }}
-                    className='ml-auto text-sm text-gray-500 dark:text-zinc-400'
+                    className='ml-auto text-sm hover:underline cursor-pointer hover:text-gray-500 dark:text-zinc-400 dark:hover:text-zinc-300'
                 >
                     Not now
                 </button>
