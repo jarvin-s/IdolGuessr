@@ -142,6 +142,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
         check,
         shuffle,
     } = inHistory ? pastGame : todayGame
+    const restoreTodaySolved = todayGame.restoreSolved
 
     useEffect(() => {
         if (!won) setResultDismissed(false)
@@ -176,7 +177,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
             const completion = loadUnshuffledDailyCompletion(today.dailyId)
             if (completion) {
                 saved.current = true
-                todayGame.restoreSolved(completion.checks)
+                restoreTodaySolved(completion.checks)
                 setFrozenSeconds(completion.seconds)
                 setStarted(true)
             }
@@ -214,7 +215,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
         return () => {
             cancelled = true
         }
-    }, [mode, todayGame, todayGame.restoreSolved])
+    }, [mode, restoreTodaySolved])
 
     useEffect(() => {
         if (!clockRunning) return
