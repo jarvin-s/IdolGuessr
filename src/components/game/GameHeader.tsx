@@ -13,6 +13,7 @@ interface GameHeaderProps {
     onShowHelp?: () => void
     onShowFeedback?: () => void
     onShowHistory?: () => void
+    historyLabel?: string
     gameMode: NavGameMode
     onGameModeChange: (
         mode: 'daily' | 'unlimited',
@@ -36,6 +37,7 @@ export default function GameHeader({
     onShowHelp,
     onShowFeedback,
     onShowHistory,
+    historyLabel,
     gameMode,
     onGameModeChange,
     showModeToggle = true,
@@ -86,6 +88,7 @@ export default function GameHeader({
                     onShowHelp={onShowHelp}
                     onShowFeedback={onShowFeedback}
                     onShowHistory={onShowHistory}
+                    historyLabel={historyLabel}
                     onMenuActiveChange={setMenuActive}
                     gameMode={gameMode}
                     currentStreak={isChallenge ? undefined : currentStreak}

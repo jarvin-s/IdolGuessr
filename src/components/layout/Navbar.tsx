@@ -25,6 +25,7 @@ interface NavbarProps {
     onShowHelp?: () => void
     onShowFeedback?: () => void
     onShowHistory?: () => void
+    historyLabel?: string
     onMenuActiveChange?: (active: boolean) => void
     gameMode?: NavGameMode
     currentStreak?: number
@@ -37,6 +38,7 @@ export default function Navbar({
     onShowHelp,
     onShowFeedback,
     onShowHistory,
+    historyLabel,
     onMenuActiveChange,
     gameMode = 'daily',
     currentStreak,
@@ -129,6 +131,7 @@ export default function Navbar({
                         onShowHelp={onShowHelp}
                         onShowFeedback={onShowFeedback}
                         onShowHistory={onShowHistory}
+                        historyLabel={historyLabel}
                         onOpenSettings={() => setSettingsOpen(true)}
                         onOpenFeedback={() => setFeedbackOpen(true)}
                     />

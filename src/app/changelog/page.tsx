@@ -16,7 +16,10 @@ export const metadata: Metadata = {
 const entries: { date: string; changes: string[] }[] = [
     {
         date: 'December 20, 2026',
-        changes: ['Added gifs to Unshuffled mode'],
+        changes: [
+            'Added gifs to Unshuffled mode',
+            'Added past Unshuffled dailies',
+        ],
     },
     {
         date: 'December 18, 2026',

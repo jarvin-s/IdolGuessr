@@ -8,11 +8,21 @@ const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
 })
 
+interface HistoryDates {
+    dates: string[]
+    firstDate: string | null
+    lastDate: string | null
+}
+
 interface HistoryModalProps {
     isOpen: boolean
     onClose: () => void
     onSelectDate: (date: string) => void
     onBack: () => void
+    loadDates?: () => Promise<HistoryDates>
+    title?: string
+    description?: string
+    footnote?: string
 }
 
 const DAYS = ['Sunday', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -26,6 +36,10 @@ export default function HistoryModal({
     onClose,
     onSelectDate,
     onBack,
+    loadDates = getAvailableDailyDates,
+    title = 'Past Idols',
+    description = "Select a date to play that day's idol.",
+    footnote = 'Highlighted dates have past idols available to play',
 }: HistoryModalProps) {
     const [currentMonth, setCurrentMonth] = useState(new Date())
     const [availableDates, setAvailableDates] = useState<Set<string>>(new Set())
@@ -36,14 +50,14 @@ export default function HistoryModal({
     useEffect(() => {
         if (isOpen) {
             setIsLoading(true)
-            getAvailableDailyDates().then(({ dates, firstDate, lastDate }) => {
+            loadDates().then(({ dates, firstDate, lastDate }) => {
                 setAvailableDates(new Set(dates))
                 setFirstAvailableDate(firstDate)
                 setLastAvailableDate(lastDate)
                 setIsLoading(false)
             })
         }
-    }, [isOpen])
+    }, [isOpen, loadDates])
 
     const formatDateString = (date: Date): string => {
         const year = date.getFullYear()
@@ -161,10 +175,10 @@ export default function HistoryModal({
                 </div>
 
                 <h1 className={`${proximaNovaBold.className} text-2xl uppercase`}>
-                    Past Idols
+                    {title}
                 </h1>
                 <p className='mt-2 text-gray-600 dark:text-zinc-400'>
-                    Select a date to play that day&apos;s idol.
+                    {description}
                 </p>
 
                 {isLoading ? (
@@ -252,7 +266,7 @@ export default function HistoryModal({
                         </div>
 
                         <p className='mt-4 text-center text-xs text-gray-400 dark:text-zinc-500'>
-                            Highlighted dates have past idols available to play
+                            {footnote}
                         </p>
                     </div>
                 )}

@@ -84,6 +84,7 @@ export default function MenuPanel({
     onShowHelp,
     onShowFeedback,
     onShowHistory,
+    historyLabel = 'Past idols',
     onOpenSettings,
     onOpenFeedback,
 }: {
@@ -101,6 +102,7 @@ export default function MenuPanel({
     onShowHelp?: () => void
     onShowFeedback?: () => void
     onShowHistory?: () => void
+    historyLabel?: string
     onOpenSettings: () => void
     onOpenFeedback: () => void
 }) {
@@ -112,7 +114,7 @@ export default function MenuPanel({
     ]
     if (onShowHistory && gameMode === 'daily') {
         more.push({
-            label: 'Past idols',
+            label: historyLabel,
             onSelect: () => closeMenu(onShowHistory),
         })
     }

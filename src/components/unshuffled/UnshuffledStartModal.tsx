@@ -10,6 +10,8 @@ interface UnshuffledStartModalProps {
     error?: string
     groupLabel?: string
     onChooseGroups?: () => void
+    onPastSongs?: () => void
+    past?: boolean
     onStart: () => void
 }
 
@@ -20,6 +22,8 @@ export default function UnshuffledStartModal({
     error = '',
     groupLabel,
     onChooseGroups,
+    onPastSongs,
+    past = false,
     onStart,
 }: UnshuffledStartModalProps) {
     if (!open) return null
@@ -30,7 +34,7 @@ export default function UnshuffledStartModal({
                 <h2 className='text-2xl font-bold'>Unshuffled</h2>
                 <ul className='mt-4 space-y-2 text-left text-sm text-gray-600 dark:text-zinc-300'>
                     <li>
-                        {mode === 'daily'
+                        {mode === 'daily' && !past
                             ? "Today's song has been scrambled."
                             : 'A song has been scrambled.'}
                     </li>
@@ -62,13 +66,23 @@ export default function UnshuffledStartModal({
                     </div>
                 )}
                 {error && <p className='mt-4 text-sm text-red-600'>{error}</p>}
-                <PinkButton
-                    onClick={onStart}
-                    disabled={loading || Boolean(error)}
-                    className='mt-6 w-[200px]'
-                >
-                    {loading ? 'Loading…' : 'START!'}
-                </PinkButton>
+                <div className='flex flex-col items-center justify-center'>
+                    <PinkButton
+                        onClick={onStart}
+                        disabled={loading || Boolean(error)}
+                        className='mt-6 w-[200px]'
+                    >
+                        {loading ? 'Loading…' : 'START!'}
+                    </PinkButton>
+                    {mode === 'daily' && onPastSongs ? (
+                        <PinkButton
+                            onClick={onPastSongs}
+                            className='mt-3 w-[200px] border-2 border-pink-700 bg-transparent! text-pink-700! hover:bg-pink-700/10! hover:text-pink-700!'
+                        >
+                            Past songs
+                        </PinkButton>
+                    ) : null}
+                </div>
             </div>
         </div>
     )

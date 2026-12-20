@@ -45,9 +45,16 @@ interface DailyRow {
     itunes_track_id: number
     song_name: string
     artist_name: string
+    play_date?: string
     end_at: string
     server_now: string
     giphy_id: string | null
+}
+
+export interface UnshuffledDailyDates {
+    dates: string[]
+    firstDate: string | null
+    lastDate: string | null
 }
 
 async function savedGif(row: SongRow): Promise<string | null> {
@@ -121,6 +128,10 @@ export async function getCurrentUnshuffledDaily(): Promise<UnshuffledDaily> {
     if (error) throw new Error(error.message)
     if (!data) throw new Error('There is no song today')
 
+    return dailyFromRow(data)
+}
+
+async function dailyFromRow(data: DailyRow): Promise<UnshuffledDaily> {
     const song = await withPreview({
         id: data.song_id,
         itunes_track_id: data.itunes_track_id,
@@ -134,6 +145,65 @@ export async function getCurrentUnshuffledDaily(): Promise<UnshuffledDaily> {
         endAt: data.end_at,
         serverNow: data.server_now,
         song,
+    }
+}
+
+function datesFromList(dates: string[]): UnshuffledDailyDates {
+    return {
+        dates,
+        firstDate: dates.length > 0 ? dates[0] : null,
+        lastDate: dates.length > 0 ? dates[dates.length - 1] : null,
+    }
+}
+
+async function historyFromApi(date?: string): Promise<Response> {
+    const url = date
+        ? `/api/unshuffled/history?date=${encodeURIComponent(date)}`
+        : '/api/unshuffled/history'
+    return fetch(url)
+}
+
+export async function getAvailableUnshuffledDailyDates(): Promise<UnshuffledDailyDates> {
+    const { data, error } = await supabase.rpc(
+        'get_available_unshuffled_daily_dates'
+    )
+    if (!error) {
+        const dates = ((data ?? []) as { play_date: string }[]).map((row) =>
+            String(row.play_date).slice(0, 10)
+        )
+        return datesFromList(dates)
+    }
+
+    try {
+        const response = await historyFromApi()
+        if (!response.ok) return datesFromList([])
+        const body = (await response.json()) as { dates?: unknown }
+        const dates = Array.isArray(body.dates)
+            ? body.dates.filter((value): value is string => typeof value === 'string')
+            : []
+        return datesFromList(dates)
+    } catch {
+        return datesFromList([])
+    }
+}
+
+export async function getUnshuffledDailyByDate(
+    date: string
+): Promise<UnshuffledDaily | null> {
+    const { data, error } = await supabase
+        .rpc('get_unshuffled_daily_by_date', { p_play_date: date })
+        .maybeSingle<DailyRow>()
+
+    if (!error && data) return dailyFromRow(data)
+
+    try {
+        const response = await historyFromApi(date)
+        if (!response.ok) return null
+        const row = (await response.json()) as DailyRow
+        if (!row?.song_id) return null
+        return dailyFromRow(row)
+    } catch {
+        return null
     }
 }
 
