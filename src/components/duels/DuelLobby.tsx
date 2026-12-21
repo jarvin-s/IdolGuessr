@@ -3,7 +3,6 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import DuelButton from '@/components/duels/DuelButton'
-import ModeExplain, { PARTY_EXPLAIN } from '@/components/duels/ModeExplain'
 import DuelLobbyInvite from '@/components/duels/DuelLobbyInvite'
 import DuelLobbySettingsModal, {
     DuelLobbySummary,
@@ -11,6 +10,7 @@ import DuelLobbySettingsModal, {
 import DuelPartySettingsModal from '@/components/duels/DuelPartySettings'
 import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
 import SeatBadge from '@/components/duels/SeatBadge'
+import TruncatedName from '@/components/duels/TruncatedName'
 import { normalizeDuelConfig, saveDuelConfig } from '@/lib/duels/config'
 import type {
     DuelConfig,
@@ -113,6 +113,7 @@ export default function DuelLobby({
                                 member={member}
                                 team={team}
                                 host={member.user_id === lobby.host_id}
+                                creator={!!member.is_creator}
                                 self={member.user_id === myId}
                                 compact={compact}
                                 online={memberOnline(member.user_id)}
@@ -258,9 +259,6 @@ export default function DuelLobby({
                                   ? 'Waiting for the host'
                                   : 'Invite players to start...'}
                         </p>
-                        {starting || canStart ? null : (
-                            <ModeExplain items={PARTY_EXPLAIN} />
-                        )}
                     </div>
                 )}
                 {absentCount > 0 ? (
@@ -293,6 +291,7 @@ function PlayerSeat({
     member,
     team,
     host,
+    creator,
     self,
     compact,
     online,
@@ -304,6 +303,7 @@ function PlayerSeat({
     member: DuelPlayer
     team: 1 | 2
     host: boolean
+    creator: boolean
     self: boolean
     compact: boolean
     online: boolean | null
@@ -363,12 +363,12 @@ function PlayerSeat({
                         />
                     )}
                     <span className='sr-only'>{presenceLabel}</span>
-                    <span
-                        className="min-w-0 truncate font-bold text-black dark:text-zinc-100"
-                    >
-                        {member.nickname}
-                    </span>
+                    <TruncatedName
+                        name={member.nickname}
+                        className='min-w-0 truncate font-bold text-black dark:text-zinc-100'
+                    />
                     {host ? <SeatBadge kind='host' /> : null}
+                    {creator ? <SeatBadge kind='creator' /> : null}
                     {self ? <SeatBadge kind='you' /> : null}
                 </span>
                 {canManage ? (

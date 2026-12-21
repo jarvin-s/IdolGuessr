@@ -1,21 +1,34 @@
-export default function SeatBadge({ kind }: { kind: 'host' | 'you' }) {
+export default function SeatBadge({
+    kind,
+    compact = false,
+}: {
+    kind: 'host' | 'you' | 'creator'
+    compact?: boolean
+}) {
     const you = kind === 'you'
+    const creator = kind === 'creator'
+    const label = you ? 'YOU' : creator ? 'CREATOR' : 'HOST'
+    const tone = you
+        ? 'bg-pink-600 text-white'
+        : creator
+          ? 'bg-violet-500 text-white'
+          : 'bg-amber-400 text-zinc-950'
     return (
         <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-sm font-bold tracking-wide ${
-                you ? 'bg-pink-600 text-white' : 'bg-amber-400 text-zinc-950'
-            }`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full font-bold tracking-wide ${
+                compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-sm'
+            } ${tone}`}
         >
-            {you ? <UserIcon /> : <CrownIcon />}
-            {you ? 'YOU' : 'HOST'}
+            {you ? <UserIcon compact={compact} /> : <CrownIcon compact={compact} />}
+            {label}
         </span>
     )
 }
 
-function UserIcon() {
+function UserIcon({ compact }: { compact: boolean }) {
     return (
         <svg
-            className='size-5'
+            className={compact ? 'size-3' : 'size-5'}
             viewBox='0 0 24 24'
             fill='currentColor'
             aria-hidden
@@ -25,10 +38,10 @@ function UserIcon() {
     )
 }
 
-function CrownIcon() {
+function CrownIcon({ compact }: { compact: boolean }) {
     return (
         <svg
-            className='size-5'
+            className={compact ? 'size-3' : 'size-5'}
             viewBox='0 0 24 24'
             fill='currentColor'
             aria-hidden

@@ -23,6 +23,7 @@ export interface DuelPlayer {
     team: 1 | 2
     nickname: string
     avatar_url: string | null
+    is_creator?: boolean
     left: boolean
     ready?: boolean
     online?: boolean | null
