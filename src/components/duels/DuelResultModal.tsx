@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Confetti from 'react-confetti'
 import SeatBadge from '@/components/duels/SeatBadge'
 import RankedResult from '@/components/ranked/RankedResult'
+import PinkButton from '@/components/ui/PinkButton'
 import type { DuelPlayer, DuelPlayerStats } from '@/lib/duels/types'
 import type { RankedResult as RankedChange } from '@/lib/ranked/types'
 
@@ -132,13 +133,22 @@ export default function DuelResultModal({
                 ) : null}
                 <div className='mt-8 flex w-full max-w-md flex-col gap-3'>
                     {onRematch ? (
-                        <button type='button' onClick={onRematch} className={primaryButton}>
+                        <PinkButton onClick={onRematch} className='w-full'>
                             Play again
-                        </button>
+                        </PinkButton>
                     ) : null}
-                    <button type='button' onClick={onHome} className={onRematch ? secondaryButton : primaryButton}>
-                        Back to main menu
-                    </button>
+                    {onRematch ? (
+                        <PinkButton
+                            onClick={onHome}
+                            className='w-full border-2 border-pink-700 bg-transparent! text-pink-700! hover:bg-pink-700/10! hover:text-pink-700!'
+                        >
+                            Back to main menu
+                        </PinkButton>
+                    ) : (
+                        <PinkButton onClick={onHome} className='w-full'>
+                            Back to main menu
+                        </PinkButton>
+                    )}
                 </div>
             </motion.div>
         </main>
@@ -185,8 +195,3 @@ function boardSections(
         }))
         .filter((section) => section.rows.length > 0)
 }
-
-const primaryButton =
-    'w-full cursor-pointer rounded-full bg-pink-500 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-600'
-const secondaryButton =
-    'w-full cursor-pointer rounded-full border-2 border-pink-500 px-4 py-1.5 font-semibold text-pink-600 transition-colors hover:bg-pink-500/10 dark:text-pink-400'

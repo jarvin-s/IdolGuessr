@@ -525,6 +525,25 @@ export async function refreshOverview() {
     return overview
 }
 
+export async function prepareVisualNextIdol(
+    difficulty: string,
+    imageMode: string,
+): Promise<DailyImage[] | null> {
+    const { data, error } = await supabase.rpc('prepare_visual_next_idol', {
+        p_difficulty: difficulty,
+        p_image_mode: imageMode,
+    })
+    if (error) {
+        console.error('prepare_visual_next_idol', error)
+        return null
+    }
+    await refreshOverview().catch(() => undefined)
+    const queue = data && typeof data === 'object' && Array.isArray((data as { queue?: unknown }).queue)
+        ? ((data as { queue: DailyImage[] }).queue)
+        : []
+    return queue.filter((row) => row && (row.img_bucket || row.group_category))
+}
+
 export async function judgeDailyGuess(guess: string, dailyId?: number): Promise<GuessVerdict | null> {
     const { data, error } = await supabase.rpc('submit_daily_guess', {
         p_guess: guess,
