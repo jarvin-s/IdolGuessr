@@ -90,7 +90,7 @@ export default function DuelLobby({
                 role='list'
                 aria-label={`Team ${team}`}
             >
-                <p className='mb-3 text-[11px] font-bold tracking-[0.22em] text-gray-400 uppercase sm:mb-4 dark:text-zinc-500'>
+                <p className='mb-3 text-base font-bold text-gray-400 uppercase sm:mb-4 dark:text-zinc-200'>
                     Team {team}
                 </p>
                 <div className='grid w-full grid-cols-2 items-start justify-items-center gap-x-3 gap-y-4 sm:flex sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-6 sm:gap-y-5'>
