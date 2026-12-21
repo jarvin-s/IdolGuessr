@@ -733,19 +733,21 @@ export function useGameController(
                 overrideImageMode !== undefined
             if (poolExhaustedRef.current && !replaying) return false
             let issuedImages = prefetchedImages
+            let issuedIndex = currentImageIndex
             if (!bindRound && overrideGroupFilter === undefined) {
                 const prepared = await prepareVisualNextIdol(
                     activeDifficulty,
                     activeImageMode,
                 ).catch(() => null)
-                if (prepared && prepared.length > 0) {
-                    issuedImages = prepared
-                    setPrefetchedImages(prepared)
+                if (prepared && prepared.queue.length > 0) {
+                    issuedImages = prepared.queue
+                    issuedIndex = prepared.nextIndex
+                    setPrefetchedImages(prepared.queue)
                 }
             }
             const needsFetch =
                 bindRound ||
-                issuedImages.length <= currentImageIndex ||
+                issuedImages.length <= issuedIndex ||
                 overrideGroupFilter !== undefined
             if (needsFetch) {
                 if (advancingRef.current) return false
@@ -835,12 +837,12 @@ export function useGameController(
 
             const usePrefetch =
                 !bindRound &&
-                issuedImages.length > currentImageIndex &&
+                issuedImages.length > issuedIndex &&
                 !overrideGroupFilter
             if (usePrefetch) {
                 startRound()
-                const row = issuedImages[currentImageIndex]
-                const nextImageIndex = currentImageIndex + 1
+                const row = issuedImages[issuedIndex]
+                const nextImageIndex = issuedIndex + 1
                 guessesLoadedRef.current = true
                 justLoadedGuessesRef.current = true
                 setDailyImage(row)

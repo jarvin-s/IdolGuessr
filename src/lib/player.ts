@@ -528,7 +528,7 @@ export async function refreshOverview() {
 export async function prepareVisualNextIdol(
     difficulty: string,
     imageMode: string,
-): Promise<DailyImage[] | null> {
+): Promise<{ queue: DailyImage[]; nextIndex: number } | null> {
     const { data, error } = await supabase.rpc('prepare_visual_next_idol', {
         p_difficulty: difficulty,
         p_image_mode: imageMode,
@@ -538,10 +538,18 @@ export async function prepareVisualNextIdol(
         return null
     }
     await refreshOverview().catch(() => undefined)
-    const queue = data && typeof data === 'object' && Array.isArray((data as { queue?: unknown }).queue)
-        ? ((data as { queue: DailyImage[] }).queue)
+    const payload = (data && typeof data === 'object' ? data : {}) as {
+        queue?: unknown
+        queue_index?: unknown
+        next_index?: unknown
+    }
+    const queue = Array.isArray(payload.queue)
+        ? (payload.queue as DailyImage[]).filter((row) => row && (row.img_bucket || row.group_category))
         : []
-    return queue.filter((row) => row && (row.img_bucket || row.group_category))
+    const nextIndex = Number.isInteger(payload.next_index)
+        ? (payload.next_index as number)
+        : Number(payload.queue_index ?? 0) + 1
+    return { queue, nextIndex }
 }
 
 export async function judgeDailyGuess(guess: string, dailyId?: number): Promise<GuessVerdict | null> {
