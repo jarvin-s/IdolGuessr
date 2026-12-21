@@ -9,6 +9,7 @@ import ColorLegend, {
 } from '@/components/classic/ColorLegend'
 import GuessGrid from '@/components/classic/GuessGrid'
 import { classicRevealMs } from '@/components/classic/GuessRow'
+import ClassicFilterLabels from '@/components/classic/ClassicFilterLabels'
 import ClassicFilterModal from '@/components/classic/ClassicFilterModal'
 import ClassicWinModal from '@/components/classic/ClassicWinModal'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
@@ -479,16 +480,10 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             </p>
                         )}
                         {mode === 'infinite' && (
-                            <div className='mt-1 flex flex-wrap items-center justify-center gap-2'>
-                                <p className='bg-pink-300 px-2 py-0.5 text-sm font-bold text-pink-600'>
-                                    {groupLabel}
-                                </p>
-                                {genLabel && (
-                                    <p className='bg-pink-600 px-2 py-0.5 text-sm font-bold text-white'>
-                                        {genLabel}
-                                    </p>
-                                )}
-                            </div>
+                            <ClassicFilterLabels
+                                groupLabel={groupLabel}
+                                genLabel={genLabel}
+                            />
                         )}
                         {mode === 'infinite' &&
                         game?.status === 'in_progress' &&

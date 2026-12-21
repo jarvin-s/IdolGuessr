@@ -16,7 +16,9 @@ export default function SeatBadge({
     return (
         <span
             className={`inline-flex shrink-0 items-center gap-1 rounded-full font-bold tracking-wide ${
-                compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-sm'
+                compact
+                    ? 'px-1.5 py-0.5 text-[10px]'
+                    : 'px-1.5 py-0.5 text-[10px] sm:px-2 sm:py-0.5 sm:text-sm'
             } ${tone}`}
         >
             {you ? <UserIcon compact={compact} /> : <CrownIcon compact={compact} />}
@@ -28,7 +30,7 @@ export default function SeatBadge({
 function UserIcon({ compact }: { compact: boolean }) {
     return (
         <svg
-            className={compact ? 'size-3' : 'size-5'}
+            className={compact ? 'size-3' : 'size-3 sm:size-5'}
             viewBox='0 0 24 24'
             fill='currentColor'
             aria-hidden
@@ -41,7 +43,7 @@ function UserIcon({ compact }: { compact: boolean }) {
 function CrownIcon({ compact }: { compact: boolean }) {
     return (
         <svg
-            className={compact ? 'size-3' : 'size-5'}
+            className={compact ? 'size-3' : 'size-3 sm:size-5'}
             viewBox='0 0 24 24'
             fill='currentColor'
             aria-hidden

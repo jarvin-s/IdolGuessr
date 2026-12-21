@@ -1,6 +1,7 @@
 import { parseClassicFeedbackList } from '@/lib/classic'
 import { readBrowserSession } from '@/lib/browserSession'
 import { withCreatorFlags } from '@/lib/duels/creatorFlags'
+import { withPlayerBadges } from '@/lib/duels/playerBadges'
 import { supabase } from '@/lib/supabase'
 import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
 import type {
@@ -43,7 +44,7 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
 }
 
 export async function createDuelLobby(config: DuelConfig) {
-    return withCreatorFlags(await rpc<DuelLobby>('create_duel_lobby', { p_config: config }))
+    return withPlayerBadges(await withCreatorFlags(await rpc<DuelLobby>('create_duel_lobby', { p_config: config })))
 }
 
 export async function joinDuelLobby(code: string, nickname = '') {
@@ -59,35 +60,41 @@ export async function joinDuelLobby(code: string, nickname = '') {
     if (!response.ok || !body?.lobby) {
         throw new Error(body?.error ?? 'join_failed')
     }
-    return withCreatorFlags(body.lobby)
+    return withPlayerBadges(await withCreatorFlags(body.lobby))
 }
 
 export async function leaveDuelLobby(lobbyId: string) {
-    return withCreatorFlags(await rpc<DuelLobby>('leave_duel_lobby', { p_lobby: lobbyId }))
+    return withPlayerBadges(await withCreatorFlags(await rpc<DuelLobby>('leave_duel_lobby', { p_lobby: lobbyId })))
 }
 
 export async function updateDuelLobby(lobbyId: string, config: DuelConfig) {
-    return withCreatorFlags(
-        await rpc<DuelLobby>('update_duel_lobby', {
-            p_lobby: lobbyId,
-            p_config: config,
-        })
+    return withPlayerBadges(
+        await withCreatorFlags(
+            await rpc<DuelLobby>('update_duel_lobby', {
+                p_lobby: lobbyId,
+                p_config: config,
+            })
+        )
     )
 }
 
 export async function setDuelTeam(lobbyId: string, userId: string, team: 1 | 2) {
-    return withCreatorFlags(
-        await rpc<DuelLobby>('set_duel_team', {
-            p_lobby: lobbyId,
-            p_user: userId,
-            p_team: team,
-        })
+    return withPlayerBadges(
+        await withCreatorFlags(
+            await rpc<DuelLobby>('set_duel_team', {
+                p_lobby: lobbyId,
+                p_user: userId,
+                p_team: team,
+            })
+        )
     )
 }
 
 export async function kickDuelMember(lobbyId: string, userId: string) {
-    return withCreatorFlags(
-        await rpc<DuelLobby>('kick_duel_member', { p_lobby: lobbyId, p_user: userId })
+    return withPlayerBadges(
+        await withCreatorFlags(
+            await rpc<DuelLobby>('kick_duel_member', { p_lobby: lobbyId, p_user: userId })
+        )
     )
 }
 
@@ -124,7 +131,7 @@ export function duelHeartbeatKeepalive(args: { lobbyId?: string; matchId?: strin
 }
 
 export async function getDuelLobby(code: string) {
-    return withCreatorFlags(await rpc<DuelLobby>('get_duel_lobby', { p_code: code }))
+    return withPlayerBadges(await withCreatorFlags(await rpc<DuelLobby>('get_duel_lobby', { p_code: code })))
 }
 
 export function joinDuelQueue(config: DuelConfig) {
