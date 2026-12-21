@@ -9,7 +9,7 @@ import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
 import ModeButton from '@/components/modals/ModeButton'
 import VisualModeModal from '@/components/modals/VisualModeModal'
 import UnshuffledModeModal from '@/components/unshuffled/UnshuffledModeModal'
-import { getDailyCount } from '@/lib/supabase'
+import { getDailyCounts, type DailyCounts } from '@/lib/supabase'
 
 interface IndexModalProps {
     isOpen: boolean
@@ -43,7 +43,7 @@ export default function IndexModal({
     const [unshuffledOpen, setUnshuffledOpen] = useState(false)
     const [classicOpen, setClassicOpen] = useState(false)
     const [multiplayerOpen, setMultiplayerOpen] = useState(false)
-    const [dailyCount, setDailyCount] = useState<number | null>(null)
+    const [dailyCounts, setDailyCounts] = useState<DailyCounts | null>(null)
     const [todayLabel, setTodayLabel] = useState<string | null>(null)
 
     useEffect(() => {
@@ -68,9 +68,11 @@ export default function IndexModal({
     useEffect(() => {
         if (isOpen) {
             setIsClosing(false)
-            getDailyCount()
-                .then(setDailyCount)
-                .catch(() => setDailyCount(0))
+            getDailyCounts()
+                .then(setDailyCounts)
+                .catch(() =>
+                    setDailyCounts({ classic: 0, visual: 0, unshuffled: 0 })
+                )
         }
     }, [isOpen])
 
@@ -154,7 +156,11 @@ export default function IndexModal({
                 <h1 className='mt-6 text-xl font-bold'>
                     {todayLabel ?? '\u00A0'}
                 </h1>
-                <p className='text-lg'>Daily #{dailyCount ?? ''}</p>
+                <p className='text-lg'>Classic #{dailyCounts?.classic || ''}</p>
+                <p className='text-lg'>Visual #{dailyCounts?.visual || ''}</p>
+                <p className='text-lg'>
+                    Unshuffled #{dailyCounts?.unshuffled || ''}
+                </p>
             </div>
             <VisualModeModal
                 open={visualOpen}
