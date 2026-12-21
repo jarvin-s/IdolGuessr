@@ -10,14 +10,34 @@ import DuelGuessInput from '@/components/duels/DuelGuessInput'
 import DuelHud from '@/components/duels/DuelHud'
 import DuelResultModal from '@/components/duels/DuelResultModal'
 import DuelRoundImage from '@/components/duels/DuelRoundImage'
-import { useGuessToasts } from '@/components/duels/GuessFeed'
 import MatchCountdown from '@/components/duels/MatchCountdown'
 import RoundResultOverlay from '@/components/duels/RoundResultOverlay'
 import { MAX_GUESSES } from '@/lib/duels/constants'
 import { duelRematchKey } from '@/hooks/useDuelLobby'
 import { useDuelMatch } from '@/hooks/useDuelMatch'
-import type { DuelPlayer, DuelRoundResult } from '@/lib/duels/types'
+import type { DuelPlayer, DuelRoundResult, GuessFeedItem } from '@/lib/duels/types'
 import PinkButton from '@/components/ui/PinkButton'
+
+function wrongGuessIds(
+    feed: GuessFeedItem[],
+    roundNo: number | undefined,
+    doneIds: string[],
+    correctIds: string[]
+) {
+    if (!roundNo) return []
+    const ids = new Set<string>()
+    for (const item of feed) {
+        const parts = item.id.split(':')
+        const itemRound = Number(parts[parts.length - 2])
+        if (itemRound !== roundNo) continue
+        if (item.text.toLowerCase().includes('guessed wrong')) ids.add(item.userId)
+    }
+    for (const id of doneIds) {
+        if (!correctIds.includes(id)) ids.add(id)
+    }
+    for (const id of correctIds) ids.delete(id)
+    return [...ids]
+}
 
 const HP_FALLBACK_MS = 5500
 
@@ -104,7 +124,6 @@ export default function DuelMatchPage() {
     const { profile } = useAuth()
     const matchId = String(params.id ?? '')
     const match = useDuelMatch(matchId)
-    const guessToasts = useGuessToasts(match.feed)
     const [confirmLeave, setConfirmLeave] = useState(false)
     const [rematchCode, setRematchCode] = useState<string | null>(null)
     const [matchOriginReady, setMatchOriginReady] = useState(false)
@@ -217,11 +236,15 @@ export default function DuelMatchPage() {
                 playerOnline={match.playerOnline}
                 reconnecting={match.reconnecting}
                 correctIds={round?.correct_players ?? []}
-                doneIds={round?.players_done ?? []}
+                wrongIds={wrongGuessIds(
+                    match.feed,
+                    round?.round_no,
+                    round?.players_done ?? [],
+                    round?.correct_players ?? []
+                )}
                 pressured={match.pressured}
                 untimed={match.untimed}
                 shakeTeam={displayed.hitting ? state.last_result?.damaged_team ?? null : null}
-                toasts={guessToasts}
             />
             <div
                 className={`mx-auto flex w-full min-w-0 flex-1 flex-col gap-3 sm:gap-4 ${

@@ -14,6 +14,7 @@ import {
     judgeRoundGuess,
     markRunEnded,
     readActiveRound,
+    prepareVisualNextIdol,
     refreshOverview,
     releaseRound,
     runAwaitingPlayAgain,
@@ -326,6 +327,7 @@ export function useGameController(
             // The cached overview does not follow rounds played since it was
             // fetched; resuming from it can pick an idol the server has moved past.
             await refreshOverview().catch(() => undefined)
+            await prepareVisualNextIdol(activeDifficulty, activeImageMode).catch(() => undefined)
             const savedGameState = unlimitedStats.loadGameState(
                 activeDifficulty,
                 activeImageMode
@@ -730,9 +732,22 @@ export function useGameController(
                 overrideDifficulty !== undefined ||
                 overrideImageMode !== undefined
             if (poolExhaustedRef.current && !replaying) return false
+            let issuedImages = prefetchedImages
+            let issuedIndex = currentImageIndex
+            if (!bindRound && overrideGroupFilter === undefined) {
+                const prepared = await prepareVisualNextIdol(
+                    activeDifficulty,
+                    activeImageMode,
+                ).catch(() => null)
+                if (prepared && prepared.queue.length > 0) {
+                    issuedImages = prepared.queue
+                    issuedIndex = prepared.nextIndex
+                    setPrefetchedImages(prepared.queue)
+                }
+            }
             const needsFetch =
                 bindRound ||
-                prefetchedImages.length <= currentImageIndex ||
+                issuedImages.length <= issuedIndex ||
                 overrideGroupFilter !== undefined
             if (needsFetch) {
                 if (advancingRef.current) return false
@@ -822,12 +837,12 @@ export function useGameController(
 
             const usePrefetch =
                 !bindRound &&
-                prefetchedImages.length > currentImageIndex &&
+                issuedImages.length > issuedIndex &&
                 !overrideGroupFilter
             if (usePrefetch) {
                 startRound()
-                const row = prefetchedImages[currentImageIndex]
-                const nextImageIndex = currentImageIndex + 1
+                const row = issuedImages[issuedIndex]
+                const nextImageIndex = issuedIndex + 1
                 guessesLoadedRef.current = true
                 justLoadedGuessesRef.current = true
                 setDailyImage(row)
@@ -839,7 +854,7 @@ export function useGameController(
 
                 void unlimitedStats
                     .saveGameState(
-                        buildGameState(row, nextImageIndex, prefetchedImages),
+                        buildGameState(row, nextImageIndex, issuedImages),
                         activeDifficulty,
                         activeImageMode,
                     )
@@ -847,8 +862,8 @@ export function useGameController(
                         if (!ok) void refreshOverview().catch(() => undefined)
                     })
 
-                if (prefetchedImages.length > nextImageIndex) {
-                    const nextRow = prefetchedImages[nextImageIndex]
+                if (issuedImages.length > nextImageIndex) {
+                    const nextRow = issuedImages[nextImageIndex]
                     if (
                         nextRow &&
                         nextRow.group_category &&
@@ -866,7 +881,7 @@ export function useGameController(
                     }
                 }
 
-                if (nextImageIndex >= prefetchedImages.length - 2) {
+                if (nextImageIndex >= issuedImages.length - 2) {
                     void pullImages(false).then((batch) => {
                         if (batch.exhausted || batch.images.length === 0) return
                         setPrefetchedImages((prev) => [...prev, ...batch.images])
@@ -889,7 +904,7 @@ export function useGameController(
                 startRound()
                 const newImages = batch.images
                 const basePrefetched =
-                    bindRound || overrideGroupFilter ? [] : prefetchedImages
+                    bindRound || overrideGroupFilter ? [] : issuedImages
                 const updatedPrefetched = [
                     ...basePrefetched,
                     ...newImages,

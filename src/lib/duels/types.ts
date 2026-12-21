@@ -18,11 +18,20 @@ export interface DuelConfig {
     ranked?: boolean
 }
 
+export interface PlayerAward {
+    id?: string
+    slug: string
+    label: string
+    color: string
+}
+
 export interface DuelPlayer {
     user_id: string
     team: 1 | 2
     nickname: string
     avatar_url: string | null
+    is_creator?: boolean
+    badges?: PlayerAward[]
     left: boolean
     ready?: boolean
     online?: boolean | null

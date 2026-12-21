@@ -4,7 +4,6 @@ import HealthBar from '@/components/duels/HealthBar'
 import MultiplierBadge from '@/components/duels/MultiplierBadge'
 import PlayerBadge from '@/components/duels/PlayerBadge'
 import RoundTimer from '@/components/duels/RoundTimer'
-import type { GuessToast } from '@/components/duels/GuessFeed'
 import type { DuelPlayer } from '@/lib/duels/types'
 
 export default function DuelHud({
@@ -17,12 +16,11 @@ export default function DuelHud({
     playerOnline,
     reconnecting = false,
     correctIds,
-    doneIds,
+    wrongIds,
     pressured,
     untimed = false,
     shakeTeam,
     hit = null,
-    toasts = {},
 }: {
     players: DuelPlayer[]
     myTeam: 1 | 2
@@ -33,12 +31,11 @@ export default function DuelHud({
     playerOnline: (userId: string) => boolean | null
     reconnecting?: boolean
     correctIds: string[]
-    doneIds: string[]
+    wrongIds: string[]
     pressured: boolean
     untimed?: boolean
     shakeTeam: 1 | 2 | null
     hit?: { key: number; damage: number; team: 1 | 2 } | null
-    toasts?: Record<string, GuessToast>
 }) {
     const mine = players.filter((player) => player.team === myTeam)
     const theirs = players.filter((player) => player.team !== myTeam)
@@ -62,9 +59,8 @@ export default function DuelHud({
                         key={player.user_id}
                         player={player}
                         online={playerOnline(player.user_id) !== false}
-                        done={doneIds.includes(player.user_id)}
+                        wrong={wrongIds.includes(player.user_id)}
                         correct={correctIds.includes(player.user_id)}
-                        toast={toasts[player.user_id]}
                         align={align}
                         compact={compact}
                     />
