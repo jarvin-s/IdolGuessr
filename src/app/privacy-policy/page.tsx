@@ -81,7 +81,7 @@ const categories: {
         name: 'K. Inferences drawn to profile you',
         collected: 'NO',
         examples:
-            'We store the game results you produce. We do not build advertising or demographic profiles.',
+            'We store the game results you produce. IdolGuessr does not build advertising or demographic profiles. Google AdSense and its partners may use cookies or identifiers for personalized ads where that is permitted or where you have consented.',
     },
     {
         name: 'L. Sensitive personal information',
@@ -168,7 +168,7 @@ export default function PrivacyPolicyPage() {
                     Privacy Policy
                 </h1>
                 <p className='mt-2 text-gray-600 dark:text-zinc-400'>
-                    Last updated December 04, 2026
+                    Last updated December 22, 2026
                 </p>
 
                 <div className='mt-8 space-y-8 text-gray-600 dark:text-zinc-400'>
@@ -466,8 +466,8 @@ export default function PrivacyPolicyPage() {
                             <strong>
                                 <em>In short: </em>
                             </strong>
-                            We use it to run IdolGuessr, not to advertise to
-                            you.
+                            We use it to run IdolGuessr. The site is supported
+                            through advertising.
                         </p>
                         <ul className='list-disc space-y-2 pl-5'>
                             <li>
@@ -506,12 +506,13 @@ export default function PrivacyPolicyPage() {
                             <li>
                                 <strong>Usage. </strong>To understand which
                                 pages and modes are used, through Google
-                                Analytics.
+                                Analytics and PostHog.
                             </li>
                         </ul>
                         <p>
-                            We do not use your information for targeted
-                            advertising, and we do not send marketing email.
+                            We do not send marketing email. Google AdSense and
+                            its partners may serve personalized ads where that
+                            is permitted or where you have consented.
                         </p>
                     </Section>
 
@@ -529,7 +530,8 @@ export default function PrivacyPolicyPage() {
                             law requires it.
                         </p>
                         <h3 className={subheading}>
-                            European Economic Area and United Kingdom
+                            European Economic Area, United Kingdom, and
+                            Switzerland
                         </h3>
                         <ul className='list-disc space-y-2 pl-5'>
                             <li>
@@ -552,7 +554,15 @@ export default function PrivacyPolicyPage() {
                                 >
                                     withdrawing your consent
                                 </a>
-                                .
+                                . Advertising cookies, personalized ads from
+                                Google AdSense, and analytics cookies from
+                                Google Analytics 4 and PostHog rely on opt-in
+                                consent. You can change that consent anytime via
+                                the{' '}
+                                <a className='underline' href='#cookies'>
+                                    privacy settings
+                                </a>{' '}
+                                link.
                             </li>
                             <li>
                                 <strong>Legal obligation. </strong>Keeping or
@@ -594,8 +604,14 @@ export default function PrivacyPolicyPage() {
                                 keeps server logs.
                             </li>
                             <li>
-                                <strong>Google. </strong>Provides Google sign-in
-                                and Google Analytics.
+                                <strong>Google. </strong>Provides Google sign-in,
+                                Google Analytics, and Google AdSense.
+                            </li>
+                            <li>
+                                <strong>PostHog. </strong>Receives your account
+                                ID, email, and nickname when you are signed in.
+                                In the EEA, the UK, and Switzerland this happens
+                                only with your consent.
                             </li>
                             <li>
                                 <strong>Other players. </strong>If you are
@@ -630,8 +646,8 @@ export default function PrivacyPolicyPage() {
                         <p>
                             The site links to other websites, including
                             Google&apos;s. We do not control those sites, and
-                            this notice does not cover them. The game does not
-                            show third-party advertisements.
+                            this notice does not cover them. Third-party ads on
+                            the game are served through Google AdSense.
                         </p>
                     </Section>
 
