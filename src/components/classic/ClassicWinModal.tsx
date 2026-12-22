@@ -1,11 +1,13 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import localFont from 'next/font/local'
 import copy from 'copy-to-clipboard'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import Confetti from 'react-confetti'
+import MaskIcon from '@/components/icons/MaskIcon'
 import {
     guessShareLines,
     idolPortrait,
@@ -14,6 +16,24 @@ import {
     type ClassicMode,
 } from '@/lib/classic'
 import { formatShareResult } from '@/utils/shareText'
+
+function InfiniteIcon() {
+    return (
+        <svg
+            xmlns='http://www.w3.org/2000/svg'
+            width='16'
+            height='16'
+            viewBox='0 0 512 512'
+            aria-hidden
+            className='shrink-0'
+        >
+            <path
+                fill='currentColor'
+                d='M382 136c-40.87 0-73.46 20.53-93.6 37.76l-.71.61l-11.47 12.47l25.32 41.61l18.74-18.79C339.89 193.1 361.78 184 382 184c40.8 0 74 32.3 74 72s-33.2 72-74 72c-62 0-104.14-81.95-104.56-82.78C275 240.29 221.56 136 130 136C62.73 136 8 189.83 8 256s54.73 120 122 120c32.95 0 65.38-13.11 93.79-37.92l.61-.54l11.38-12.38l-25.33-41.61l-18.83 18.88C172 319.4 151.26 328 130 328c-40.8 0-74-32.3-74-72s33.2-72 74-72c62 0 104.14 81.95 104.56 82.78C237 271.71 290.44 376 382 376c67.27 0 122-53.83 122-120s-54.73-120-122-120'
+            />
+        </svg>
+    )
+}
 
 const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
@@ -207,7 +227,7 @@ export default function ClassicWinModal({
                             <button
                                 type='button'
                                 onClick={share}
-                                className='mb-3 flex w-[200px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-purple-900 px-2 py-2 font-semibold text-white transition-colors hover:bg-green-500 hover:via-pink-500 hover:to-pink-900'
+                                className='mb-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-purple-900 px-2 py-2 font-semibold text-white transition-colors hover:bg-green-500 hover:via-pink-500 hover:to-pink-900'
                             >
                                 {copied ? (
                                     <motion.svg
@@ -245,6 +265,24 @@ export default function ClassicWinModal({
                                 )}
                                 {copied ? 'Copied' : 'Copy results'}
                             </button>
+                        ) : null}
+                        {mode === 'daily' ? (
+                            <div className='grid w-full grid-cols-2 gap-2'>
+                                <Link
+                                    href='/visual'
+                                    className='flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gray-100 px-2 py-2 text-center text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                                >
+                                    <MaskIcon src='/icons/image.svg' size={16} />
+                                    Play visual
+                                </Link>
+                                <Link
+                                    href='/classic/infinite'
+                                    className='flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gray-100 px-2 py-2 text-center text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                                >
+                                    <InfiniteIcon />
+                                    Play infinite
+                                </Link>
+                            </div>
                         ) : (
                             <button
                                 type='button'
@@ -263,13 +301,6 @@ export default function ClassicWinModal({
                                 Change settings
                             </button>
                         ) : null}
-                        <button
-                            type='button'
-                            onClick={onClose}
-                            className='w-[200px] cursor-pointer rounded-full bg-gray-100 px-2 py-2 font-semibold text-gray-800 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
-                        >
-                            Close
-                        </button>
                     </div>
                 </motion.div>
             </div>
