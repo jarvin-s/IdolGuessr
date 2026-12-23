@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import IndexModal from '@/components/modals/IndexModal'
 
-export default function HomePage() {
+export default function HomeMenu() {
     const router = useRouter()
     const go = (href: string) => router.push(href, { scroll: false })
 

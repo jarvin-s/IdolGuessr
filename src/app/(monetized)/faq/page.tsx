@@ -12,7 +12,7 @@ import {
 } from '@/utils/difficulty'
 
 const proximaNovaBold = localFont({
-    src: '../../../public/fonts/proximanova_bold.otf',
+    src: '../../../../public/fonts/proximanova_bold.otf',
 })
 
 export const metadata: Metadata = {
