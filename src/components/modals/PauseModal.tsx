@@ -1,14 +1,11 @@
 'use client'
 
-interface UnshuffledPauseModalProps {
+interface PauseModalProps {
     open: boolean
     onResume: () => void
 }
 
-export default function UnshuffledPauseModal({
-    open,
-    onResume,
-}: UnshuffledPauseModalProps) {
+export default function PauseModal({ open, onResume }: PauseModalProps) {
     if (!open) return null
 
     return (
@@ -17,9 +14,9 @@ export default function UnshuffledPauseModal({
                 className='w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
                 role='dialog'
                 aria-modal='true'
-                aria-labelledby='unshuffled-pause-title'
+                aria-labelledby='pause-modal-title'
             >
-                <h2 id='unshuffled-pause-title' className='text-2xl font-bold'>
+                <h2 id='pause-modal-title' className='text-2xl font-bold'>
                     GAME PAUSED
                 </h2>
                 <p className='mt-2 text-gray-500 dark:text-zinc-400'>

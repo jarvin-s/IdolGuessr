@@ -12,10 +12,14 @@ import {
 } from '@/components/unshuffled/GiphyClip'
 import PuzzleBoard from '@/components/unshuffled/PuzzleBoard'
 import PuzzlePiece from '@/components/unshuffled/PuzzlePiece'
-import UnshuffledGroupFilterModal from '@/components/unshuffled/UnshuffledGroupFilterModal'
-import UnshuffledPauseModal from '@/components/unshuffled/UnshuffledPauseModal'
-import UnshuffledModeModal from '@/components/unshuffled/UnshuffledModeModal'
-import UnshuffledStartModal from '@/components/unshuffled/UnshuffledStartModal'
+import GroupFilterModal from '@/components/filters/GroupFilterModal'
+import GameModeModal from '@/components/modals/GameModeModal'
+import PauseModal from '@/components/modals/PauseModal'
+import AppleMusicCredit from '@/components/music/AppleMusicCredit'
+import MusicResultModal from '@/components/music/MusicResultModal'
+import MusicRulesModal from '@/components/music/MusicRulesModal'
+import MusicStartModal from '@/components/music/MusicStartModal'
+import PlaybackControls from '@/components/music/PlaybackControls'
 import {
     scatterPosition,
     scatterSpots,
@@ -44,7 +48,7 @@ import {
     loadUnshuffledGroups,
     saveUnshuffledDailyCompletion,
     saveUnshuffledGroups,
-} from '@/utils/unshuffledStorage'
+} from '@/utils/musicStorage'
 
 const CHECK_PENALTY_SECONDS = 10
 const RECENT_SONG_LIMIT = 50
@@ -54,16 +58,6 @@ function formatUnshuffledTime(totalSeconds: number) {
     const minutes = Math.floor(safe / 60)
     const seconds = safe % 60
     return `${minutes}:${seconds.toString().padStart(2, '0')}`
-}
-
-function formatCountdown(ms: number) {
-    const total = Math.max(0, Math.floor(ms / 1000))
-    const hours = Math.floor(total / 3600)
-    const minutes = Math.floor((total % 3600) / 60)
-    const seconds = total % 60
-    return [hours, minutes, seconds]
-        .map((part) => part.toString().padStart(2, '0'))
-        .join(':')
 }
 
 function formatGroupSelection(groups: string[]) {
@@ -730,46 +724,28 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                         />
                     </div>
 
-                    <div className='mt-2 flex items-center justify-center gap-3'>
-                        <button
-                            type='button'
-                            aria-pressed={byEar}
-                            onClick={() => setByEar((on) => !on)}
-                            className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-sm font-bold ${
-                                byEar
-                                    ? 'bg-pink-500 text-white'
-                                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
-                            }`}
-                        >
-                            By ear
-                        </button>
-                        <button
-                            type='button'
-                            onClick={playBoard}
-                            aria-label={
-                                playing ? 'Stop preview' : 'Play the board'
-                            }
-                            className='flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black text-white dark:bg-white dark:text-black'
-                        >
-                            {playing ? <PauseIcon /> : <PlayIcon />}
-                        </button>
-                        <label className='flex items-center gap-3'>
-                            <span className='text-sm text-gray-500 dark:text-zinc-400'>
-                                Volume
-                            </span>
-                            <input
-                                type='range'
-                                min={0}
-                                max={100}
-                                step={1}
-                                value={Math.round(volume * 100)}
-                                onChange={(event) =>
-                                    setVolume(Number(event.target.value) / 100)
-                                }
-                                className='h-2 w-24 cursor-pointer accent-black dark:accent-white'
-                            />
-                        </label>
-                    </div>
+                    <PlaybackControls
+                        playing={playing}
+                        onTogglePlay={playBoard}
+                        playAriaLabel='Play the board'
+                        stopAriaLabel='Stop preview'
+                        volume={volume}
+                        onVolumeChange={setVolume}
+                        leftSlot={
+                            <button
+                                type='button'
+                                aria-pressed={byEar}
+                                onClick={() => setByEar((on) => !on)}
+                                className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-sm font-bold ${
+                                    byEar
+                                        ? 'bg-pink-500 text-white'
+                                        : 'bg-gray-200 text-gray-600 hover:bg-gray-300 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
+                                }`}
+                            >
+                                By ear
+                            </button>
+                        }
+                    />
 
                     <ScatterPane
                         pieces={tray}
@@ -785,109 +761,38 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                         onDragEnd={handleDragEnd}
                     />
 
-                    <p className='mt-8 text-center text-sm text-gray-500 dark:text-zinc-500'>
-                        {song.trackViewUrl ? (
-                            <a
-                                href={song.trackViewUrl}
-                                target='_blank'
-                                rel='noreferrer'
-                                className='underline'
-                            >
-                                Preview courtesy of Apple Music
-                            </a>
-                        ) : (
-                            'Preview courtesy of Apple Music'
-                        )}
-                    </p>
+                    <AppleMusicCredit trackViewUrl={song.trackViewUrl} />
 
-                    {won && !resultDismissed && (
-                        <div className='fixed inset-0 z-[640] flex items-center justify-center bg-black/40 px-4'>
-                            <div
-                                className='w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'
-                                role='dialog'
-                                aria-labelledby='unshuffled-result-title'
-                            >
-                                <SolvedPicture song={song} />
-                                <h2
-                                    id='unshuffled-result-title'
-                                    className='mt-3 text-2xl font-bold'
-                                >
-                                    {song.songName}
-                                </h2>
-                                <p className='text-gray-500 dark:text-zinc-400'>
-                                    {song.artistName}
-                                </p>
-                                <p className='mt-1 text-sm text-gray-500 dark:text-zinc-400'>
-                                    Solved in{' '}
-                                    {formatUnshuffledTime(displaySeconds)} with{' '}
-                                    {checksUsed}{' '}
-                                    {checksUsed === 1 ? 'check' : 'checks'}
-                                </p>
-                                {mode === 'daily' && daily && !inHistory ? (
-                                    <>
-                                        <NextDailyCountdown daily={daily} />
-                                        <button
-                                            type='button'
-                                            onClick={() =>
-                                                setResultDismissed(true)
-                                            }
-                                            className='mt-3 w-full cursor-pointer rounded-full bg-gray-100 py-3 font-semibold text-black dark:bg-zinc-800 dark:text-white'
-                                        >
-                                            Close
-                                        </button>
-                                    </>
-                                ) : mode === 'daily' && inHistory ? (
-                                    <>
-                                        <button
-                                            type='button'
-                                            onClick={handleExitHistoryMode}
-                                            className='mt-6 w-full cursor-pointer rounded-full bg-black py-3 font-semibold text-white dark:bg-white dark:text-black'
-                                        >
-                                            Back to today
-                                        </button>
-                                        <button
-                                            type='button'
-                                            onClick={() =>
-                                                setResultDismissed(true)
-                                            }
-                                            className='mt-3 w-full cursor-pointer rounded-full bg-gray-100 py-3 font-semibold text-black dark:bg-zinc-800 dark:text-white'
-                                        >
-                                            Close
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className='mt-6 flex flex-col gap-2'>
-                                        <button
-                                            type='button'
-                                            onClick={() =>
-                                                void loadRandomSong()
-                                            }
-                                            disabled={songLoading}
-                                            className='w-full cursor-pointer rounded-full bg-black py-3 font-semibold text-white disabled:cursor-wait disabled:opacity-60 dark:bg-white dark:text-black'
-                                        >
-                                            {songLoading
-                                                ? 'Loading…'
-                                                : 'Next song'}
-                                        </button>
-                                        <button
-                                            type='button'
-                                            onClick={playAgain}
-                                            disabled={songLoading}
-                                            className='w-full cursor-pointer rounded-full bg-gray-100 py-3 font-semibold text-black disabled:cursor-wait disabled:opacity-60 dark:bg-zinc-800 dark:text-white'
-                                        >
-                                            Play again
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
+                    <MusicResultModal
+                        game='unshuffled'
+                        open={won && !resultDismissed}
+                        mode={mode}
+                        title={song.songName}
+                        artist={song.artistName}
+                        artworkSlot={<SolvedPicture song={song} />}
+                        summary={`Solved in ${formatUnshuffledTime(displaySeconds)} with ${checksUsed} ${checksUsed === 1 ? 'check' : 'checks'}`}
+                        dailyCountdown={
+                            daily
+                                ? {
+                                      endAt: daily.endAt,
+                                      serverNow: daily.serverNow,
+                                  }
+                                : null
+                        }
+                        inHistory={inHistory}
+                        loading={songLoading}
+                        onNextSong={() => void loadRandomSong()}
+                        onPlayAgain={playAgain}
+                        onExitHistory={handleExitHistoryMode}
+                        onClose={() => setResultDismissed(true)}
+                    />
                 </GiphyClipProvider>
             )}
 
-            <UnshuffledPauseModal open={paused && !won} onResume={resumeGame} />
+            <PauseModal open={paused && !won} onResume={resumeGame} />
 
-            <UnshuffledModeModal
+            <GameModeModal
+                game='unshuffled'
                 open={modeOpen}
                 active={mode}
                 onClose={() => setModeOpen(false)}
@@ -901,7 +806,8 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                 }}
             />
 
-            <UnshuffledStartModal
+            <MusicStartModal
+                game='unshuffled'
                 open={!started}
                 mode={mode}
                 loading={loading || songLoading}
@@ -935,9 +841,13 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
             )}
 
             {mode === 'infinite' && (
-                <UnshuffledGroupFilterModal
+                <GroupFilterModal
+                    game='unshuffled'
                     open={filterOpen}
-                    artists={artists}
+                    options={artists.map((artist) => ({
+                        name: artist.name,
+                        count: artist.songCount,
+                    }))}
                     selected={groups}
                     onClose={() => setFilterOpen(false)}
                     onConfirm={applyGroups}
@@ -949,62 +859,13 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                 onClose={() => setShowFeedback(false)}
                 onBack={() => setShowFeedback(false)}
             />
-            <UnshuffledRulesModal
+            <MusicRulesModal
+                game='unshuffled'
                 open={showRules}
                 mode={mode}
                 onClose={() => setShowRules(false)}
             />
         </main>
-    )
-}
-
-function UnshuffledRulesModal({
-    open,
-    mode,
-    onClose,
-}: {
-    open: boolean
-    mode: UnshuffledMode
-    onClose: () => void
-}) {
-    if (!open) return null
-
-    return (
-        <div className='fixed inset-0 z-[700] flex items-center justify-center bg-black/40 px-4'>
-            <div
-                className='w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl dark:bg-zinc-900'
-                role='dialog'
-                aria-modal='true'
-                aria-labelledby='unshuffled-rules-title'
-            >
-                <h2 id='unshuffled-rules-title' className='text-2xl font-bold'>
-                    How to play
-                </h2>
-                <ul className='mt-4 space-y-2 text-left text-sm text-gray-600 dark:text-zinc-300'>
-                    <li>
-                        {mode === 'daily'
-                            ? "Today's song has been scrambled."
-                            : 'A song has been scrambled.'}
-                    </li>
-                    <li>
-                        Tap a piece to hear it, then drag it into the puzzle.
-                    </li>
-                    <li>A green square shows where the piece will land.</li>
-                    <li>The two corner pieces are already in place.</li>
-                    <li>
-                        Stuck? Tap Check to see which pieces are right (+10
-                        seconds penalty).
-                    </li>
-                </ul>
-                <button
-                    type='button'
-                    onClick={onClose}
-                    className='mt-6 w-full cursor-pointer rounded-full bg-pink-500 py-3 font-semibold text-white'
-                >
-                    Close
-                </button>
-            </div>
-        </div>
     )
 }
 
@@ -1047,45 +908,6 @@ function SolvedPicture({ song }: { song: UnshuffledSong }) {
             role='img'
             aria-label={`${song.songName} artwork`}
         />
-    )
-}
-
-function NextDailyCountdown({ daily }: { daily: UnshuffledDaily }) {
-    const offset = useMemo(
-        () => new Date(daily.serverNow).getTime() - Date.now(),
-        [daily.serverNow]
-    )
-    const endAt = new Date(daily.endAt).getTime()
-    const [now, setNow] = useState(() => Date.now() + offset)
-
-    useEffect(() => {
-        const id = window.setInterval(() => setNow(Date.now() + offset), 1000)
-        return () => window.clearInterval(id)
-    }, [offset])
-
-    const remaining = endAt - now
-
-    if (remaining <= 0) {
-        return (
-            <button
-                type='button'
-                onClick={() => window.location.reload()}
-                className='mt-6 w-full cursor-pointer rounded-full bg-black py-3 font-semibold text-white dark:bg-white dark:text-black'
-            >
-                Play the new song
-            </button>
-        )
-    }
-
-    return (
-        <div className='mt-6'>
-            <p className='text-sm text-gray-500 dark:text-zinc-400'>
-                Next song in
-            </p>
-            <p className='font-mono text-2xl font-bold tabular-nums'>
-                {formatCountdown(remaining)}
-            </p>
-        </div>
     )
 }
 
@@ -1166,31 +988,3 @@ function FilterIcon() {
     )
 }
 
-function PlayIcon() {
-    return (
-        <svg
-            width='16'
-            height='16'
-            viewBox='0 0 24 24'
-            fill='currentColor'
-            aria-hidden='true'
-        >
-            <path d='M8 5.14v13.72a1 1 0 0 0 1.5.86l11.04-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14Z' />
-        </svg>
-    )
-}
-
-function PauseIcon() {
-    return (
-        <svg
-            width='16'
-            height='16'
-            viewBox='0 0 24 24'
-            fill='currentColor'
-            aria-hidden='true'
-        >
-            <rect x='6' y='5' width='4' height='14' rx='1' />
-            <rect x='14' y='5' width='4' height='14' rx='1' />
-        </svg>
-    )
-}

@@ -1,13 +1,15 @@
 import type { ClassicMode } from '@/lib/classic'
+import { MODE_META, type MusicGame, type PlayMode } from '@/lib/music'
 import type { UnshuffledMode } from '@/lib/unshuffled'
 import type { ThemeChoice } from '@/components/theme/theme'
 
-export type NavGameMode = 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels'
+export type NavGameMode = 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels' | 'song'
 
 export type GameId =
     | 'classic'
     | 'visual'
     | 'unshuffled'
+    | 'song'
     | 'hangul'
     | 'multiplayer'
 
@@ -33,6 +35,7 @@ export function nextTheme(current: ThemeChoice): ThemeChoice {
 export function gameFromPath(pathname: string): GameId | null {
     if (pathname.startsWith('/classic')) return 'classic'
     if (pathname.startsWith('/unshuffled')) return 'unshuffled'
+    if (pathname.startsWith('/song')) return 'song'
     if (pathname.startsWith('/hangul')) return 'hangul'
     if (
         pathname.startsWith('/duels') ||
@@ -51,14 +54,20 @@ export function gameFromPath(pathname: string): GameId | null {
     return null
 }
 
-export function classicMode(pathname: string): ClassicMode | undefined {
-    if (pathname.startsWith('/classic/infinite')) return 'infinite'
-    if (pathname === '/classic') return 'daily'
+export function playModeFor(
+    game: 'classic' | MusicGame,
+    pathname: string
+): PlayMode | undefined {
+    const meta = MODE_META[game]
+    if (pathname.startsWith(meta.infinitePath)) return 'infinite'
+    if (pathname === meta.dailyPath) return 'daily'
     return undefined
 }
 
+export function classicMode(pathname: string): ClassicMode | undefined {
+    return playModeFor('classic', pathname)
+}
+
 export function unshuffledMode(pathname: string): UnshuffledMode | undefined {
-    if (pathname.startsWith('/unshuffled/infinite')) return 'infinite'
-    if (pathname === '/unshuffled') return 'daily'
-    return undefined
+    return playModeFor('unshuffled', pathname)
 }

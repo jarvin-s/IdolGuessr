@@ -4,11 +4,10 @@ import ClassicIcon from '@/components/icons/ClassicIcon'
 import HangulIcon from '@/components/icons/HangulIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
-import ClassicModeModal from '@/components/classic/ClassicModeModal'
 import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
 import ModeButton from '@/components/modals/ModeButton'
 import VisualModeModal from '@/components/modals/VisualModeModal'
-import UnshuffledModeModal from '@/components/unshuffled/UnshuffledModeModal'
+import GameModeModal from '@/components/modals/GameModeModal'
 import { getDailyCount } from '@/lib/supabase'
 
 interface IndexModalProps {
@@ -163,13 +162,15 @@ export default function IndexModal({
                 onInfinite={handleInfinite}
                 onChallenge={() => onChallenge?.()}
             />
-            <UnshuffledModeModal
+            <GameModeModal
+                game='unshuffled'
                 open={unshuffledOpen}
                 onClose={() => setUnshuffledOpen(false)}
                 onDaily={() => onUnshuffledDaily?.()}
                 onUnlimited={() => onUnshuffled?.()}
             />
-            <ClassicModeModal
+            <GameModeModal
+                game='classic'
                 open={classicOpen}
                 onClose={() => setClassicOpen(false)}
                 onDaily={() => onClassicDaily?.()}

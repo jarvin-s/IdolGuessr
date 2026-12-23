@@ -2,15 +2,13 @@
 
 import { usePathname } from 'next/navigation'
 import { createPortal } from 'react-dom'
-import ClassicModeModal from '@/components/classic/ClassicModeModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
+import GameModeModal from '@/components/modals/GameModeModal'
 import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
 import SettingsModal from '@/components/modals/SettingsModal'
 import VisualModeModal from '@/components/modals/VisualModeModal'
-import UnshuffledModeModal from '@/components/unshuffled/UnshuffledModeModal'
 import {
-    classicMode,
-    unshuffledMode,
+    playModeFor,
     type GameId,
     type NavGameMode,
 } from './navRoutes'
@@ -41,6 +39,7 @@ export default function NavModals({
         picker === 'classic' ||
         picker === 'visual' ||
         picker === 'unshuffled' ||
+        picker === 'song' ||
         picker === 'multiplayer'
     const settingsVisible = settingsOpen || feedbackOpen
     if (!pickerOpen && !settingsVisible) return null
@@ -56,16 +55,26 @@ export default function NavModals({
                         onInfinite={() => onGo('/visual/infinite')}
                         onChallenge={() => onGo('/challenge')}
                     />
-                    <UnshuffledModeModal
+                    <GameModeModal
+                        game='unshuffled'
                         open={picker === 'unshuffled'}
-                        active={unshuffledMode(pathname)}
+                        active={playModeFor('unshuffled', pathname)}
                         onClose={() => setPicker(null)}
                         onDaily={() => onGo('/unshuffled')}
                         onUnlimited={() => onGo('/unshuffled/infinite')}
                     />
-                    <ClassicModeModal
+                    <GameModeModal
+                        game='song'
+                        open={picker === 'song'}
+                        active={playModeFor('song', pathname)}
+                        onClose={() => setPicker(null)}
+                        onDaily={() => onGo('/song')}
+                        onUnlimited={() => onGo('/song/infinite')}
+                    />
+                    <GameModeModal
+                        game='classic'
                         open={picker === 'classic'}
-                        active={classicMode(pathname)}
+                        active={playModeFor('classic', pathname)}
                         onClose={() => setPicker(null)}
                         onDaily={() => onGo('/classic')}
                         onUnlimited={() => onGo('/classic/infinite')}
@@ -83,7 +92,7 @@ export default function NavModals({
                     <SettingsModal
                         isOpen={settingsOpen}
                         onClose={onCloseSettings}
-                        gameMode={gameMode}
+                        gameMode={gameMode === 'song' ? 'unlimited' : gameMode}
                     />
                     {showFeedbackModal ? (
                         <FeedbackModal
