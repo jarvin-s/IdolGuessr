@@ -56,19 +56,25 @@ export function countOrDash(value: number, games: number): string {
 export function averageGuesses(
     row: Pick<ProfileStreak, 'mode' | 'total_wins' | 'win_guesses'> | null
 ): string {
-    if (!row || row.mode !== 'classic' || row.total_wins <= 0) return DASH
+    if (
+        !row ||
+        (row.mode !== 'classic' && row.mode !== 'song') ||
+        row.total_wins <= 0
+    )
+        return DASH
     const guesses = row.win_guesses ?? 0
     if (guesses <= 0) return DASH
     return (guesses / row.total_wins).toFixed(1)
 }
 
 export function distributionAverage(
-    distribution: Record<string, number> | null | undefined
+    distribution: Record<string, number> | null | undefined,
+    max = 6
 ): string {
     if (!distribution) return DASH
     let weighted = 0
     let total = 0
-    for (let guess = 1; guess <= 6; guess += 1) {
+    for (let guess = 1; guess <= max; guess += 1) {
         const count = Number(distribution[String(guess)] ?? 0)
         if (!Number.isFinite(count) || count <= 0) continue
         weighted += count * guess
@@ -82,7 +88,7 @@ export function rowTitle(
     row: Pick<ProfileStreak, 'mode' | 'difficulty' | 'image_mode'>
 ): string {
     const parts: string[] = []
-    if (row.mode === 'classic') {
+    if (row.mode === 'classic' || row.mode === 'song') {
         if (row.difficulty === 'daily') parts.push('Daily')
         if (row.difficulty === 'infinite') parts.push('Infinite')
     } else if (row.difficulty && row.difficulty in DIFFICULTY_LABELS) {

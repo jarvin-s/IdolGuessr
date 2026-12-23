@@ -9,6 +9,7 @@ import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import ClassicIcon from '@/components/icons/ClassicIcon'
 import FireIcon from '@/components/icons/FireIcon'
 import HangulIcon from '@/components/icons/HangulIcon'
+import SongIcon from '@/components/icons/SongIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
 import ModeCard from '@/components/profile/ModeCard'
 import type { StatItem } from '@/components/profile/StatGrid'
@@ -216,6 +217,7 @@ export default function ProfilePage() {
     const [visualMode, setVisualMode] = useState<'daily' | 'infinite'>('daily')
     const [difficulty, setDifficulty] = useState<InfiniteDifficulty>('normal')
     const [imageMode, setImageMode] = useState<ImageMode>('pixelated')
+    const [songMode, setSongMode] = useState<'daily' | 'infinite'>('daily')
     const [classicMode, setClassicMode] = useState<'daily' | 'infinite'>(
         'daily'
     )
@@ -364,6 +366,7 @@ export default function ProfilePage() {
         imageMode
     )
     const classic = findProfileStreak(streaks, 'classic', classicMode)
+    const song = findProfileStreak(streaks, 'song', songMode)
     const hangul = findProfileStreak(streaks, 'hangul')
     const visualRow = visualMode === 'daily' ? daily : infinite
     const duelMe = duel.status === 'ready' ? duel.me : null
@@ -703,6 +706,62 @@ export default function ProfilePage() {
                             }
                             status={
                                 (classic?.total_games ?? 0) > 0
+                                    ? null
+                                    : 'No games yet'
+                            }
+                        />
+
+                        <ModeCard
+                            title='Song'
+                            icon={<SongIcon size={28} />}
+                            controls={
+                                <Dropdown
+                                    size='sm'
+                                    hideLabel
+                                    label='Mode'
+                                    options={CLASSIC_MODES}
+                                    value={songMode}
+                                    onChange={setSongMode}
+                                />
+                            }
+                            stats={[
+                                stat(
+                                    'games',
+                                    String(song?.total_games ?? 0),
+                                    'Games'
+                                ),
+                                stat(
+                                    'rate',
+                                    winRate(
+                                        song?.total_wins ?? 0,
+                                        song?.total_games ?? 0
+                                    ),
+                                    'Win rate'
+                                ),
+                                stat(
+                                    'avg',
+                                    songMode === 'daily'
+                                        ? distributionAverage(
+                                              song?.guess_distribution,
+                                              5
+                                          )
+                                        : averageGuesses(
+                                              song
+                                                  ? {
+                                                        mode: 'song',
+                                                        total_wins:
+                                                            song.total_wins,
+                                                        win_guesses:
+                                                            song.win_guesses,
+                                                    }
+                                                  : null
+                                          ),
+                                    'Average clip'
+                                ),
+                            ]}
+                            streaks={streakStats(song, ['current', 'best'])}
+                            status={
+                                (song?.total_games ?? 0) > 0
                                     ? null
                                     : 'No games yet'
                             }

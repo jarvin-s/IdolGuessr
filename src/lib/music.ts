@@ -48,3 +48,14 @@ export const MODE_META: Record<
     },
     ...MUSIC_GAMES,
 }
+
+export function isSongModeEnabled(): boolean {
+    if (process.env.NEXT_PUBLIC_SONG_MODE_ENABLED === 'false') return false
+    if (
+        typeof window === 'undefined' &&
+        process.env.SONG_MODE_ENABLED === 'false'
+    ) {
+        return false
+    }
+    return true
+}

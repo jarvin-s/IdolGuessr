@@ -15,6 +15,14 @@ export const metadata: Metadata = {
 
 const entries: { date: string; changes: string[] }[] = [
     {
+        date: 'December 23, 2026',
+        changes: [
+            'Added Song guessing mode (Daily and Infinite) with 5 clip stages (0.1s, 0.5s, 2s, 8s, 15s)',
+            'Added group, generation, and category filters for Song Infinite mode',
+            'Added Song stats and 5-stage clip distribution to profiles and share text',
+        ],
+    },
+    {
         date: 'December 20, 2026',
         changes: [
             'Added gifs to Unshuffled mode',

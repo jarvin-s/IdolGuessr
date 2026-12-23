@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next'
+import { isSongModeEnabled } from '@/lib/music'
 
 export default function sitemap(): MetadataRoute.Sitemap {
     const baseUrl = 'https://idolguessr.fun'
@@ -28,6 +29,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
             url: `${baseUrl}/classic/infinite`,
             lastModified: new Date(),
         },
+        ...(isSongModeEnabled()
+            ? [
+                  {
+                      url: `${baseUrl}/song`,
+                      lastModified: new Date(),
+                  },
+              ]
+            : []),
         {
             url: `${baseUrl}/challenge`,
             lastModified: new Date(),

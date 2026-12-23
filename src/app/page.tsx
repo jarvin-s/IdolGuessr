@@ -18,6 +18,8 @@ export default function HomePage() {
             onParty={() => go('/party')}
             onUnshuffled={() => go('/unshuffled/infinite')}
             onUnshuffledDaily={() => go('/unshuffled')}
+            onSong={() => go('/song/infinite')}
+            onSongDaily={() => go('/song')}
             onClassic={() => go('/classic/infinite')}
             onClassicDaily={() => go('/classic')}
         />

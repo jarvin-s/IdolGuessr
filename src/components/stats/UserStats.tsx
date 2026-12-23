@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import GuessDistribution from '@/components/stats/GuessDistribution'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import type { InfiniteDifficulty, ImageMode } from '@/utils/difficulty'
 import {
@@ -38,7 +39,7 @@ export interface UserStats {
     totalWins: number
     currentStreak: number
     maxStreak: number
-    guessDistribution: { [key: number]: number }
+    guessDistribution: Record<number, number>
     lastPlayedDate: string
     todayCompleted: boolean
     dailyCompletions: { [key: string]: DailyCompletion }
@@ -123,16 +124,26 @@ export interface HangulGameState {
     currentImageIndex?: number
 }
 
-const defaultStats: UserStats = {
-    totalGames: 0,
-    totalWins: 0,
-    currentStreak: 0,
-    maxStreak: 0,
-    guessDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
-    lastPlayedDate: '',
-    todayCompleted: false,
-    dailyCompletions: {},
+export function emptyDistribution(size = 6): Record<number, number> {
+    const out: Record<number, number> = {}
+    for (let i = 1; i <= size; i += 1) out[i] = 0
+    return out
 }
+
+export function createDefaultStats(size = 6): UserStats {
+    return {
+        totalGames: 0,
+        totalWins: 0,
+        currentStreak: 0,
+        maxStreak: 0,
+        guessDistribution: emptyDistribution(size),
+        lastPlayedDate: '',
+        todayCompleted: false,
+        dailyCompletions: {},
+    }
+}
+
+const defaultStats: UserStats = createDefaultStats(6)
 
 const defaultUnlimitedStats: UnlimitedStats = {
     totalGames: 0,
@@ -385,24 +396,11 @@ export default function UserStats({ stats, isLoaded, className = '', gameMode = 
                 </div>
             </div>
             {!isUnlimited && !isHangul && hasGuessDistribution && stats.totalWins > 0 && (
-                <>
-                    <h3 className='mb-3 text-lg font-semibold text-gray-900 dark:text-zinc-100 uppercase'>Guess distribution</h3>
-                    <div className='space-y-2'>
-                        {Object.entries((stats as UserStats).guessDistribution).map(([guesses, count]) => {
-                            const percentage = stats.totalWins > 0 ? (count / stats.totalWins) * 100 : 0
-                            return (
-                                <div key={guesses} className='flex items-center'>
-                                    <div className='w-4 text-sm font-medium text-black dark:text-zinc-100'>{guesses}</div>
-                                    <div className='relative mx-2 h-6 flex-1 rounded-full bg-gray-200 dark:bg-zinc-800'>
-                                        <div className='flex h-6 items-center justify-end rounded-full bg-green-400 pr-2' style={{ width: `${Math.min(Math.max(percentage, 8), 100)}%` }}>
-                                            {count > 0 && <span className='text-xs font-bold text-white'>{count}</span>}
-                                        </div>
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </div>
-                </>
+                <GuessDistribution
+                    counts={(stats as UserStats).guessDistribution}
+                    labels={['1', '2', '3', '4', '5', '6']}
+                    wins={stats.totalWins}
+                />
             )}
         </div>
     )

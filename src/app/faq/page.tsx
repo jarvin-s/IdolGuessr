@@ -41,6 +41,27 @@ const sections: FaqSection[] = [
         title: 'The game',
         items: [
             {
+                question: 'How does Song mode work?',
+                plainAnswer:
+                    'Song mode plays a tiny clip of a K-pop song across five stages: 0.1s, 0.5s, 2s, 8s, and 15s. Pick the song from the search list or skip to unlock the next longer clip. Play the Daily song once per day or Infinite mode with group filters.',
+                answer: (
+                    <p>
+                        Song mode plays a tiny clip of a K-pop song across five
+                        stages: <strong>0.1s, 0.5s, 2s, 8s, and 15s</strong>.
+                        Pick the song from the search list or skip to unlock the
+                        next longer clip. Play the{' '}
+                        <Link href='/song' className='underline'>
+                            Daily song
+                        </Link>{' '}
+                        once per day or{' '}
+                        <Link href='/song/infinite' className='underline'>
+                            Infinite mode
+                        </Link>{' '}
+                        with group filters.
+                    </p>
+                ),
+            },
+            {
                 question: 'What is IdolGuessr?',
                 plainAnswer:
                     'IdolGuessr is a K-pop guessing game. You get a pixelated photo of an idol and have to guess who it is.',

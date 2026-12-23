@@ -188,16 +188,16 @@ function findStreak(mode: string, difficulty = '', imageMode = '') {
     )
 }
 
-function distribution(row: StreakRow | null): UserStats['guessDistribution'] {
+export function distribution(
+    row: StreakRow | null,
+    size = 6
+): UserStats['guessDistribution'] {
     const source = row?.guess_distribution ?? {}
-    return {
-        1: Number(source['1'] ?? 0),
-        2: Number(source['2'] ?? 0),
-        3: Number(source['3'] ?? 0),
-        4: Number(source['4'] ?? 0),
-        5: Number(source['5'] ?? 0),
-        6: Number(source['6'] ?? 0),
+    const out: Record<number, number> = {}
+    for (let i = 1; i <= size; i += 1) {
+        out[i] = Number(source[String(i)] ?? 0)
     }
+    return out
 }
 
 export function getDailyStats(): UserStats {

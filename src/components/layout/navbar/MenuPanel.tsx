@@ -5,7 +5,9 @@ import type { ReactNode, RefObject } from 'react'
 import ClassicIcon from '@/components/icons/ClassicIcon'
 import HangulIcon from '@/components/icons/HangulIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
+import SongIcon from '@/components/icons/SongIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
+import { isSongModeEnabled } from '@/lib/music'
 import MenuFooter from './MenuFooter'
 import MenuLink from './MenuLink'
 import MenuSection from './MenuSection'
@@ -45,6 +47,16 @@ const modes: ModeConfig[] = [
         subtitle: 'Scrambled song puzzle',
         icon: <UnshuffledIcon />,
     },
+    ...(isSongModeEnabled()
+        ? [
+              {
+                  id: 'song' as const,
+                  title: 'Song',
+                  subtitle: 'Name that tiny clip',
+                  icon: <SongIcon />,
+              },
+          ]
+        : []),
     {
         id: 'hangul',
         title: 'Hangul',

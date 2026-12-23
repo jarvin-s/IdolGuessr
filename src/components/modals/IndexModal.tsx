@@ -3,7 +3,9 @@ import { useState, useEffect } from 'react'
 import ClassicIcon from '@/components/icons/ClassicIcon'
 import HangulIcon from '@/components/icons/HangulIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
+import SongIcon from '@/components/icons/SongIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
+import { isSongModeEnabled } from '@/lib/music'
 import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
 import ModeButton from '@/components/modals/ModeButton'
 import VisualModeModal from '@/components/modals/VisualModeModal'
@@ -20,6 +22,8 @@ interface IndexModalProps {
     onParty?: () => void
     onUnshuffled?: () => void
     onUnshuffledDaily?: () => void
+    onSong?: () => void
+    onSongDaily?: () => void
     onClassic?: () => void
     onClassicDaily?: () => void
 }
@@ -34,12 +38,15 @@ export default function IndexModal({
     onParty,
     onUnshuffled,
     onUnshuffledDaily,
+    onSong,
+    onSongDaily,
     onClassic,
     onClassicDaily,
 }: IndexModalProps) {
     const [isClosing, setIsClosing] = useState(false)
     const [visualOpen, setVisualOpen] = useState(false)
     const [unshuffledOpen, setUnshuffledOpen] = useState(false)
+    const [songOpen, setSongOpen] = useState(false)
     const [classicOpen, setClassicOpen] = useState(false)
     const [multiplayerOpen, setMultiplayerOpen] = useState(false)
     const [dailyCount, setDailyCount] = useState<number | null>(null)
@@ -49,6 +56,7 @@ export default function IndexModal({
         if (!isOpen) {
             setVisualOpen(false)
             setUnshuffledOpen(false)
+            setSongOpen(false)
             setClassicOpen(false)
             setMultiplayerOpen(false)
         }
@@ -136,6 +144,13 @@ export default function IndexModal({
                         onClick={handleUnshuffled}
                         icon={<UnshuffledIcon size={36} />}
                     />
+                    {isSongModeEnabled() && (
+                        <ModeButton
+                            label='Song'
+                            onClick={() => setSongOpen(true)}
+                            icon={<SongIcon size={36} />}
+                        />
+                    )}
                     <ModeButton
                         label='Hangul'
                         onClick={handleHangul}
@@ -168,6 +183,13 @@ export default function IndexModal({
                 onClose={() => setUnshuffledOpen(false)}
                 onDaily={() => onUnshuffledDaily?.()}
                 onUnlimited={() => onUnshuffled?.()}
+            />
+            <GameModeModal
+                game='song'
+                open={songOpen}
+                onClose={() => setSongOpen(false)}
+                onDaily={() => onSongDaily?.()}
+                onUnlimited={() => onSong?.()}
             />
             <GameModeModal
                 game='classic'
