@@ -167,14 +167,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signOutToGuest()
     }
 
-    if (!ready) {
-        return (
-            <div className='flex min-h-screen items-center justify-center text-sm text-gray-500 dark:text-zinc-400'>
-                Loading IdolGuessr…
-            </div>
-        )
-    }
-
     return (
         <AuthContext.Provider
             value={{

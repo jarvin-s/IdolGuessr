@@ -5,7 +5,7 @@ import localFont from 'next/font/local'
 import SiteFooter from '@/components/layout/SiteFooter'
 
 const proximaNovaBold = localFont({
-    src: '../../../public/fonts/proximanova_bold.otf',
+    src: '../../../../public/fonts/proximanova_bold.otf',
 })
 
 export const metadata: Metadata = {

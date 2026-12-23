@@ -1,16 +1,17 @@
+'use client'
+
 import Image from 'next/image'
-import { useState, useEffect } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
 import ClassicIcon from '@/components/icons/ClassicIcon'
-import HangulIcon from '@/components/icons/HangulIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
 import SongIcon from '@/components/icons/SongIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
 import { isSongModeEnabled } from '@/lib/music'
 import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
-import ModeButton from '@/components/modals/ModeButton'
 import VisualModeModal from '@/components/modals/VisualModeModal'
 import GameModeModal from '@/components/modals/GameModeModal'
-import { getDailyCount } from '@/lib/supabase'
+import { getDailyCounts, type DailyCounts } from '@/lib/supabase'
 
 interface IndexModalProps {
     isOpen: boolean
@@ -28,6 +29,121 @@ interface IndexModalProps {
     onClassicDaily?: () => void
 }
 
+const amsterdamClock = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Amsterdam',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+})
+
+const amsterdamDate = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Amsterdam',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+})
+
+const enterMotion = {
+    hidden: { opacity: 0, y: 14 },
+    show: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.38, ease: 'easeOut' as const },
+    },
+}
+
+const staticMotion = {
+    hidden: { opacity: 1, y: 0 },
+    show: { opacity: 1, y: 0, transition: { duration: 0 } },
+}
+
+const listMotion = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } },
+}
+
+const listStatic = {
+    hidden: {},
+    show: { transition: { staggerChildren: 0 } },
+}
+
+function countdownLabel(now: number) {
+    const parts = amsterdamClock.formatToParts(new Date(now))
+    const read = (type: Intl.DateTimeFormatPartTypes) =>
+        Number(parts.find((part) => part.type === type)?.value ?? 0)
+    const hour = read('hour') % 24
+    const minute = read('minute')
+    const second = read('second')
+    let remaining = 24 * 3600 - (hour * 3600 + minute * 60 + second)
+    if (remaining >= 24 * 3600) remaining = 0
+    const hours = Math.floor(remaining / 3600)
+    const minutes = Math.floor((remaining % 3600) / 60)
+    const seconds = remaining % 60
+    return [hours, minutes, seconds]
+        .map((value) => String(value).padStart(2, '0'))
+        .join(':')
+}
+
+function DailyClock() {
+    const [now, setNow] = useState<number | null>(null)
+
+    useEffect(() => {
+        const tick = () => setNow(Date.now())
+        tick()
+        const id = window.setInterval(tick, 1000)
+        return () => window.clearInterval(id)
+    }, [])
+
+    return (
+        <p className='mt-2 min-h-5 text-center text-base text-zinc-900 dark:text-white'>
+            {now == null ? (
+                '\u00A0'
+            ) : (
+                <>
+                    <span className='font-bold'>
+                        {amsterdamDate.format(now)}
+                    </span>
+                    <span className='font-medium text-zinc-500 dark:text-zinc-400'>
+                        {' '}
+                        · new idols in{' '}
+                    </span>
+                    <span className='font-semibold tabular-nums'>
+                        {countdownLabel(now)}
+                    </span>
+                </>
+            )}
+        </p>
+    )
+}
+
+function IconBubble({
+    children,
+    tone = 'neutral',
+    className = '',
+}: {
+    children: ReactNode
+    tone?: 'neutral' | 'pink' | 'amber'
+    className?: string
+}) {
+    const tones = {
+        neutral:
+            'bg-zinc-100 text-zinc-700 dark:bg-[#2a2a2a] dark:text-zinc-100',
+        pink: 'bg-pink-100 text-pink-600 dark:bg-[#3d1834] dark:text-pink-100',
+        amber: 'bg-amber-100 text-amber-700 dark:bg-[#3a2a10] dark:text-amber-300',
+    }
+    return (
+        <span
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${tones[tone]} ${className}`}
+        >
+            {children}
+        </span>
+    )
+}
+
+const cardClass =
+    'cursor-pointer rounded-[24px] border border-zinc-200 bg-white text-left transition-colors hover:border-zinc-300 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500 dark:border-white/8 dark:bg-[#161616] dark:hover:border-white/15 dark:hover:bg-[#1e1e1e]'
+
 export default function IndexModal({
     isOpen,
     onDaily,
@@ -43,14 +159,14 @@ export default function IndexModal({
     onClassic,
     onClassicDaily,
 }: IndexModalProps) {
+    const reduced = useReducedMotion()
     const [isClosing, setIsClosing] = useState(false)
     const [visualOpen, setVisualOpen] = useState(false)
     const [unshuffledOpen, setUnshuffledOpen] = useState(false)
     const [songOpen, setSongOpen] = useState(false)
     const [classicOpen, setClassicOpen] = useState(false)
     const [multiplayerOpen, setMultiplayerOpen] = useState(false)
-    const [dailyCount, setDailyCount] = useState<number | null>(null)
-    const [todayLabel, setTodayLabel] = useState<string | null>(null)
+    const [dailyCounts, setDailyCounts] = useState<DailyCounts | null>(null)
 
     useEffect(() => {
         if (!isOpen) {
@@ -63,118 +179,213 @@ export default function IndexModal({
     }, [isOpen])
 
     useEffect(() => {
-        setTodayLabel(
-            new Date().toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-            })
-        )
-    }, [])
-
-    useEffect(() => {
-        if (isOpen) {
-            setIsClosing(false)
-            getDailyCount()
-                .then(setDailyCount)
-                .catch(() => setDailyCount(0))
-        }
+        if (!isOpen) return
+        setIsClosing(false)
+        getDailyCounts()
+            .then(setDailyCounts)
+            .catch(() =>
+                setDailyCounts({ classic: 0, visual: 0, unshuffled: 0 })
+            )
     }, [isOpen])
 
-    if (!isOpen) {
-        return null
-    }
+    if (!isOpen) return null
 
-    const handleDaily = () => {
-        setIsClosing(true)
-        setTimeout(() => {
-            onDaily()
-        }, 300)
-    }
-
-    const handleInfinite = () => {
-        onInfinite()
-    }
-
-    const handleHangul = () => {
-        onHangul()
-    }
-
-    const handleUnshuffled = () => {
-        setUnshuffledOpen(true)
-    }
+    const openClassic = () => setClassicOpen(true)
+    const songEnabled = isSongModeEnabled()
 
     return (
         <div
-            className={`fixed inset-0 z-500 flex items-center justify-center bg-white transition-opacity duration-300 dark:bg-zinc-950 ${isClosing ? 'opacity-0' : 'opacity-100'}`}
+            className={`fixed inset-0 z-40 overflow-y-auto bg-zinc-100 transition-opacity duration-300 dark:bg-black ${isClosing ? 'opacity-0' : 'opacity-100'}`}
         >
-            <div
-                className={`flex w-full max-w-2xl flex-col items-center px-6 text-center transition-transform duration-300 ${isClosing ? 'scale-95' : 'scale-100'}`}
-            >
-                <div className='mb-8 flex items-center justify-center'>
+            <div className='flex min-h-full items-center justify-center px-4 py-10'>
+                <div className='flex w-full max-w-[740px] flex-col items-center'>
                     <Image
                         src='/images/idolguessr-logo.webp'
-                        alt='IdolGuessr Logo'
-                        width={350}
-                        height={350}
-                        className='h-auto w-auto dark:invert'
+                        alt='IdolGuessr'
+                        width={420}
+                        height={160}
+                        priority
+                        className='h-auto w-[230px] sm:w-[300px] dark:invert'
                         style={{ colorScheme: 'light' }}
                     />
+
+                    <p className='mt-3 text-center text-lg font-medium text-zinc-800 sm:text-3xl dark:text-white'>
+                        How well do you know your favorite idols?
+                    </p>
+                    <DailyClock />
+
+                    <motion.div
+                        className='mt-7 grid w-full grid-cols-2 gap-3 md:grid-cols-3'
+                        variants={reduced ? listStatic : listMotion}
+                        initial='hidden'
+                        animate='show'
+                    >
+                        <motion.div
+                            variants={reduced ? staticMotion : enterMotion}
+                            className='relative col-span-2 flex h-full min-h-[228px] flex-col overflow-hidden rounded-[28px] border-2 border-pink-500 bg-white p-5 text-left shadow-[0_0_40px_-16px_rgba(236,72,153,0.85)] md:col-span-1 md:row-span-2 dark:border-[#ff4fa3] dark:bg-[#120910]'
+                        >
+                            <button
+                                type='button'
+                                aria-label='Classic'
+                                onClick={openClassic}
+                                className='absolute inset-0 z-0 cursor-pointer rounded-[26px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500'
+                            />
+                            <div className='pointer-events-none relative z-10 flex h-full flex-1 flex-col'>
+                                <div className='flex items-center gap-3'>
+                                    <IconBubble tone='pink'>
+                                        <ClassicIcon size={22} />
+                                    </IconBubble>
+                                    <span className='rounded-full bg-pink-500 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white'>
+                                        MOST PLAYED
+                                    </span>
+                                </div>
+                                <h2 className='mt-4 text-[1.7rem] leading-none font-bold'>
+                                    Classic
+                                </h2>
+                                <p className='mt-2 max-w-[15rem] text-sm leading-snug text-zinc-500 dark:text-zinc-400'>
+                                    Guess the idol based on their attibutes
+                                </p>
+                                <div className='mt-auto pt-5'>
+                                    <button
+                                        type='button'
+                                        onClick={(event) => {
+                                            event.stopPropagation()
+                                            onClassicDaily?.()
+                                        }}
+                                        className='pointer-events-auto w-fit cursor-pointer rounded-full bg-pink-500 px-3.5 py-1.5 text-sm font-bold text-white transition-colors hover:bg-pink-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+                                    >
+                                        Daily
+                                        {dailyCounts?.classic
+                                            ? ` #${dailyCounts.classic}`
+                                            : ''}
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+
+                        <motion.button
+                            type='button'
+                            variants={reduced ? staticMotion : enterMotion}
+                            onClick={() => setVisualOpen(true)}
+                            className={`relative flex min-h-[132px] flex-col p-4 ${cardClass}`}
+                        >
+                            <IconBubble>
+                                <MaskIcon src='/icons/image.svg' size={20} />
+                            </IconBubble>
+                            {dailyCounts?.visual ? (
+                                <span className='absolute top-3.5 right-3.5 rounded-full bg-pink-500 px-2 py-0.5 text-xs font-bold text-white'>
+                                    #{dailyCounts.visual}
+                                </span>
+                            ) : null}
+                            <span className='mt-3 text-lg leading-tight font-bold'>
+                                Visual
+                            </span>
+                            <span className='text-sm text-zinc-500 dark:text-zinc-400'>
+                                Pixelated or zoomed photo
+                            </span>
+                        </motion.button>
+
+                        <motion.button
+                            type='button'
+                            variants={reduced ? staticMotion : enterMotion}
+                            onClick={() => setUnshuffledOpen(true)}
+                            className={`relative flex min-h-[132px] flex-col p-4 ${cardClass}`}
+                        >
+                            <IconBubble>
+                                <UnshuffledIcon size={22} />
+                            </IconBubble>
+                            {dailyCounts?.unshuffled ? (
+                                <span className='absolute top-3.5 right-3.5 rounded-full bg-pink-500 px-2 py-0.5 text-xs font-bold text-white'>
+                                    #{dailyCounts.unshuffled}
+                                </span>
+                            ) : null}
+                            <span className='mt-3 text-lg leading-tight font-bold'>
+                                Unshuffled
+                            </span>
+                            <span className='text-sm text-zinc-500 dark:text-zinc-400'>
+                                Put the scrambled pieces back together
+                            </span>
+                        </motion.button>
+
+                        {songEnabled && (
+                            <motion.button
+                                type='button'
+                                variants={reduced ? staticMotion : enterMotion}
+                                onClick={() => setSongOpen(true)}
+                                className={`relative flex min-h-[132px] flex-col p-4 ${cardClass}`}
+                            >
+                                <IconBubble>
+                                    <SongIcon size={22} />
+                                </IconBubble>
+                                <span className='mt-3 text-lg leading-tight font-bold'>
+                                    Song
+                                </span>
+                                <span className='text-sm text-zinc-500 dark:text-zinc-400'>
+                                    Name the song from a tiny clip
+                                </span>
+                            </motion.button>
+                        )}
+
+                        <motion.button
+                            type='button'
+                            variants={reduced ? staticMotion : enterMotion}
+                            onClick={onHangul}
+                            className={`${songEnabled ? '' : 'col-span-2 '}flex items-center gap-3 px-4 py-3.5 ${cardClass}`}
+                        >
+                            <IconBubble>
+                                <span className='text-[17px] leading-none font-bold'>
+                                    한
+                                </span>
+                            </IconBubble>
+                            <span className='min-w-0 flex-1'>
+                                <span className='block text-lg leading-tight font-bold'>
+                                    Hangul
+                                </span>
+                                <span className='block text-sm text-zinc-500 dark:text-zinc-400'>
+                                    Type the English name from Korean
+                                </span>
+                            </span>
+                        </motion.button>
+
+                        <motion.button
+                            type='button'
+                            variants={reduced ? staticMotion : enterMotion}
+                            onClick={() => setMultiplayerOpen(true)}
+                            aria-label='Play multiplayer'
+                            className='col-span-2 flex cursor-pointer items-center gap-3 rounded-full border-2 border-amber-500 bg-white px-3 py-2 text-left transition-colors hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 md:col-span-3 dark:border-[#f5b025] dark:bg-[#14120c] dark:hover:bg-[#1c1810]'
+                        >
+                            <IconBubble tone='amber' className='h-10 w-10'>
+                                <MaskIcon src='/icons/people.svg' size={20} />
+                            </IconBubble>
+                            <span className='min-w-0 flex-1'>
+                                <span className='flex items-center gap-2'>
+                                    <span className='text-base font-bold'>
+                                        Multiplayer
+                                    </span>
+                                    <span className='rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-black'>
+                                        BETA
+                                    </span>
+                                </span>
+                                <span className='block text-[13px] leading-tight text-zinc-500 sm:text-sm dark:text-zinc-400'>
+                                    Play duels or host parties with your
+                                    friends!
+                                </span>
+                            </span>
+                            <span className='shrink-0 rounded-full bg-amber-500 px-3.5 py-1.5 text-sm font-bold text-black'>
+                                Play now
+                            </span>
+                        </motion.button>
+                    </motion.div>
                 </div>
-
-                <p className='text-xl md:text-2xl'>
-                    Guess your favorite K-pop idol in different ways!
-                </p>
-
-                <div className='mt-8 grid grid-cols-2 justify-items-center gap-3 md:flex md:justify-center [&>*:last-child:nth-child(odd)]:col-span-2'>
-                    <ModeButton
-                        label='Classic'
-                        badge='Most played'
-                        accent='pink'
-                        onClick={() => setClassicOpen(true)}
-                        icon={<ClassicIcon size={36} />}
-                    />
-                    <ModeButton
-                        label='Visual'
-                        onClick={() => setVisualOpen(true)}
-                        icon={<MaskIcon src='/icons/image.svg' size={36} />}
-                    />
-                    <ModeButton
-                        label='Unshuffled'
-                        onClick={handleUnshuffled}
-                        icon={<UnshuffledIcon size={36} />}
-                    />
-                    {isSongModeEnabled() && (
-                        <ModeButton
-                            label='Song'
-                            onClick={() => setSongOpen(true)}
-                            icon={<SongIcon size={36} />}
-                        />
-                    )}
-                    <ModeButton
-                        label='Hangul'
-                        onClick={handleHangul}
-                        icon={<HangulIcon size={36} />}
-                    />
-                    <ModeButton
-                        label='Multiplayer'
-                        badge='Beta'
-                        accent='amber'
-                        onClick={() => setMultiplayerOpen(true)}
-                        icon={<MaskIcon src='/icons/people.svg' size={36} />}
-                    />
-                </div>
-
-                <h1 className='mt-6 text-xl font-bold'>
-                    {todayLabel ?? '\u00A0'}
-                </h1>
-                <p className='text-lg'>Daily #{dailyCount ?? ''}</p>
             </div>
             <VisualModeModal
                 open={visualOpen}
                 onClose={() => setVisualOpen(false)}
-                onDaily={handleDaily}
-                onInfinite={handleInfinite}
+                onDaily={() => {
+                    setIsClosing(true)
+                    setTimeout(onDaily, 300)
+                }}
+                onInfinite={onInfinite}
                 onChallenge={() => onChallenge?.()}
             />
             <GameModeModal

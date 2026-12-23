@@ -2,7 +2,9 @@
 
 import type { AttributeStatus } from '@/lib/classic'
 import { COUNTRIES } from '@/components/classic/countries'
-import FeedbackIcon, { type FeedbackMark } from '@/components/theme/FeedbackIcon'
+import FeedbackIcon, {
+    type FeedbackMark,
+} from '@/components/theme/FeedbackIcon'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
 import { feedbackPalette } from '@/lib/feedbackPalette'
 import { motion } from 'motion/react'
@@ -10,7 +12,8 @@ import Image from 'next/image'
 import { useLayoutEffect, useRef } from 'react'
 
 function markFor(status: AttributeStatus): FeedbackMark | null {
-    if (status === 'correct' || status === 'partial' || status === 'wrong') return status
+    if (status === 'correct' || status === 'partial' || status === 'wrong')
+        return status
     return null
 }
 
@@ -28,9 +31,20 @@ function positionWordHit(word: string, matched: string[]) {
     return matched.some((part) => part.trim().toLowerCase() === token)
 }
 
-function PositionsValue({ value, matched, matchedClass }: { value: string; matched?: string[]; matchedClass: string }) {
+function PositionsValue({
+    value,
+    matched,
+    matchedClass,
+}: {
+    value: string
+    matched?: string[]
+    matchedClass: string
+}) {
     const roles = (matched ?? []).map((part) => part.trim()).filter(Boolean)
-    const parts = value.split(',').map((part) => part.trim()).filter(Boolean)
+    const parts = value
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)
     const markWords =
         parts.length > 1 ||
         parts.some((part) => {
@@ -42,8 +56,13 @@ function PositionsValue({ value, matched, matchedClass }: { value: string; match
         <span className='flex flex-col items-center gap-1'>
             {parts.map((part) => {
                 const words = part.split(/\s+/).filter(Boolean)
-                const hits = words.filter((word) => positionWordHit(word, roles))
-                const partial = roles.length > 0 && hits.length > 0 && hits.length < words.length
+                const hits = words.filter((word) =>
+                    positionWordHit(word, roles)
+                )
+                const partial =
+                    roles.length > 0 &&
+                    hits.length > 0 &&
+                    hits.length < words.length
                 const missed = roles.length > 0 && hits.length === 0
                 return (
                     <span key={part} className={missed ? 'opacity-40' : ''}>
@@ -73,10 +92,28 @@ function PositionsValue({ value, matched, matchedClass }: { value: string; match
     )
 }
 
-function NationalityValue({ value, matched, matchedClass }: { value: string; matched?: string[]; matchedClass: string }) {
-    const parts = value.split(',').map((part) => part.trim()).filter(Boolean)
-    const hits = new Set((matched ?? []).map((part) => part.trim().toLowerCase()))
-    const split = parts.length > 1 && hits.size > 0 && parts.some((part) => !hits.has(part.toLowerCase()))
+function NationalityValue({
+    value,
+    matched,
+    matchedClass,
+    compact = false,
+}: {
+    value: string
+    matched?: string[]
+    matchedClass: string
+    compact?: boolean
+}) {
+    const parts = value
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)
+    const hits = new Set(
+        (matched ?? []).map((part) => part.trim().toLowerCase())
+    )
+    const split =
+        parts.length > 1 &&
+        hits.size > 0 &&
+        parts.some((part) => !hits.has(part.toLowerCase()))
     return (
         <span className='flex flex-col items-center gap-1'>
             {parts.map((part) => {
@@ -95,13 +132,16 @@ function NationalityValue({ value, matched, matchedClass }: { value: string; mat
                     )
                 }
                 return (
-                    <span key={part} className={`flex flex-col items-center gap-0.5 ${fade}`}>
+                    <span
+                        key={part}
+                        className={`flex flex-col items-center gap-0.5 ${fade}`}
+                    >
                         <Image
                             src={`/flags/${country.code}.svg`}
                             alt={country.name}
                             width={0}
                             height={0}
-                            className='w-10 h-10'
+                            className={compact ? 'h-8 w-8' : 'h-10 w-10'}
                         />
                         <span className={labelClass}>{label}</span>
                     </span>
@@ -165,6 +205,8 @@ export default function AttributeCell({
     flipMs = 850,
     delay = 0,
     onFlipEnd,
+    label,
+    layout = 'tile',
 }: {
     column: string
     value: string | number | null
@@ -174,26 +216,46 @@ export default function AttributeCell({
     flipMs?: number
     delay?: number
     onFlipEnd?: () => void
+    label?: string
+    layout?: 'tile' | 'card'
 }) {
     const { colorblind, attributeIcons } = useColorblind()
     const palette = feedbackPalette(colorblind)
-    const direction = status === 'higher' ? 'up' : status === 'lower' ? 'down' : null
+    const direction =
+        status === 'higher' ? 'up' : status === 'lower' ? 'down' : null
     const mark = attributeIcons ? markFor(status) : null
-    const showNationality = column === 'nationality' && typeof value === 'string' && value !== ''
-    const showPositions = column === 'positions' && status === 'partial' && typeof value === 'string' && value !== ''
+    const showNationality =
+        column === 'nationality' && typeof value === 'string' && value !== ''
+    const showPositions =
+        column === 'positions' &&
+        status === 'partial' &&
+        typeof value === 'string' &&
+        value !== ''
+    const card = layout === 'card'
 
     return (
         <motion.div
-            className='relative h-30 w-full'
+            className={card ? 'relative h-full w-full' : 'relative h-30 w-full'}
             style={{ transformStyle: 'preserve-3d' }}
             initial={animate ? { rotateY: 180 } : false}
             animate={{ rotateY: 0 }}
-            transition={{ duration: flipMs / 1000, delay: delay / 1000, ease: 'easeInOut' }}
+            transition={{
+                duration: flipMs / 1000,
+                delay: delay / 1000,
+                ease: 'easeInOut',
+            }}
             onAnimationComplete={animate ? onFlipEnd : undefined}
         >
             <div
-                className={`absolute inset-0 flex items-center justify-center overflow-hidden rounded-md px-2 text-center text-sm font-semibold text-white ${palette[status]}`}
-                style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+                className={
+                    card
+                        ? `relative flex h-full min-h-[4.75rem] flex-col items-center overflow-hidden rounded-xl px-1.5 pt-2 pb-2 text-center text-white ${palette[status]}`
+                        : `absolute inset-0 flex items-center justify-center overflow-hidden rounded-md px-2 text-center text-sm font-semibold text-white ${palette[status]}`
+                }
+                style={{
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                }}
             >
                 {direction && (
                     <span
@@ -202,7 +264,10 @@ export default function AttributeCell({
                         style={{
                             maskImage: 'url(/icons/arrow.svg)',
                             WebkitMaskImage: 'url(/icons/arrow.svg)',
-                            transform: direction === 'down' ? 'rotate(180deg) scale(1.45)' : 'scale(1.45)',
+                            transform:
+                                direction === 'down'
+                                    ? 'rotate(180deg) scale(1.45)'
+                                    : 'scale(1.45)',
                         }}
                     />
                 )}
@@ -211,11 +276,29 @@ export default function AttributeCell({
                         <FeedbackIcon mark={mark} className='h-3.5 w-3.5' />
                     </span>
                 )}
-                <span className='relative z-10 min-w-0 leading-tight wrap-break-word'>
+                {card && label ? (
+                    <span
+                        className={`relative z-10 w-full shrink-0 text-[9px] leading-none tracking-[0.14em] uppercase`}
+                    >
+                        {label}
+                    </span>
+                ) : null}
+                <span
+                    className={`relative z-10 min-w-0 leading-tight wrap-break-word ${card ? 'flex w-full flex-1 items-center justify-center text-lg font-bold' : ''}`}
+                >
                     {showNationality ? (
-                        <NationalityValue value={value} matched={matched} matchedClass={palette.matched} />
+                        <NationalityValue
+                            value={value}
+                            matched={matched}
+                            matchedClass={palette.matched}
+                            compact={card}
+                        />
                     ) : showPositions ? (
-                        <PositionsValue value={value} matched={matched} matchedClass={palette.matched} />
+                        <PositionsValue
+                            value={value}
+                            matched={matched}
+                            matchedClass={palette.matched}
+                        />
                     ) : column === 'group' ? (
                         <OneLineValue value={formatAttribute(column, value)} />
                     ) : (
@@ -226,7 +309,7 @@ export default function AttributeCell({
             {animate && (
                 <div
                     aria-hidden
-                    className='absolute inset-0 rounded-md border border-zinc-300 bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800'
+                    className={`absolute inset-0 border border-zinc-300 bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 ${card ? 'rounded-xl' : 'rounded-md'}`}
                     style={{
                         transform: 'rotateY(180deg)',
                         backfaceVisibility: 'hidden',

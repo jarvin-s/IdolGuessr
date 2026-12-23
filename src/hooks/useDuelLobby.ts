@@ -21,6 +21,8 @@ import {
     type DuelSocketStatus,
 } from '@/lib/duels/realtime'
 import { inProgressMatchId, isMatchPlayer, openDuelMatch } from '@/lib/duels/resume'
+import { withCreatorFlags } from '@/lib/duels/creatorFlags'
+import { withPlayerBadges } from '@/lib/duels/playerBadges'
 import type { DuelConfig, DuelLobby } from '@/lib/duels/types'
 
 export { duelRematchKey } from '@/lib/duels/resume'
@@ -174,6 +176,13 @@ export function useDuelLobby(code: string) {
             }
             let live = false
             const queued: DuelLobby[] = []
+            const applyLobby = (next: DuelLobby) => {
+                void withCreatorFlags(next)
+                    .then((marked) => withPlayerBadges(marked))
+                    .then((marked) => {
+                        if (!cancelled) applySnapshot(marked)
+                    })
+            }
             const onStatus = (next: DuelSocketStatus) => {
                 const previous = status
                 status = next
@@ -199,7 +208,7 @@ export function useDuelLobby(code: string) {
                         queued.push(next)
                         return
                     }
-                    applySnapshot(next)
+                    applyLobby(next)
                 },
                 onMatchStarted: (startedId, players) => {
                     if (!includesPlayer(players, myId)) {
@@ -228,7 +237,7 @@ export function useDuelLobby(code: string) {
             }
             if (!matchId) remember(snapshot)
             live = true
-            for (const next of queued) applySnapshot(next)
+            for (const next of queued) applyLobby(next)
         }
 
         void load().catch((err) => {

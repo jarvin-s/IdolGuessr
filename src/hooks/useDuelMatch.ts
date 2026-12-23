@@ -30,6 +30,7 @@ import {
     type DuelSocketStatus,
 } from '@/lib/duels/realtime'
 import { resolveOnline } from '@/lib/duels/presence'
+import { withCreatorFlags } from '@/lib/duels/creatorFlags'
 import { getImageUrl } from '@/lib/supabase'
 import type {
     DuelGuessResult,
@@ -414,6 +415,9 @@ export function useDuelMatch(matchId: string) {
     const applySnapshot = useCallback((duel: DuelState) => {
         syncRef.current(duel.server_now)
         dispatch({ type: 'snapshot', duel })
+        void withCreatorFlags(duel).then((marked) => {
+            if (marked !== duel) dispatch({ type: 'snapshot', duel: marked })
+        })
     }, [])
 
     useEffect(() => {
@@ -737,7 +741,10 @@ export function useDuelMatch(matchId: string) {
             const attempt = round.my_guesses.length + 1
             try {
                 const result = await submitDuelGuess(matchId, round.round_no, guess)
-                if (result.resolved_state?.server_now) syncRef.current(result.resolved_state.server_now)
+                if (result.resolved_state) {
+                    result.resolved_state = await withCreatorFlags(result.resolved_state)
+                    if (result.resolved_state.server_now) syncRef.current(result.resolved_state.server_now)
+                }
                 dispatch({ type: 'guess_result', guess, result, selfId, now: nowRef.current() })
                 announceGuess(round.round_no, result.correct, attempt)
                 return result
@@ -756,7 +763,10 @@ export function useDuelMatch(matchId: string) {
             const attempt = round.my_guesses.length + 1
             try {
                 const result = await submitDuelClassicGuess(matchId, round.round_no, guessId)
-                if (result.resolved_state?.server_now) syncRef.current(result.resolved_state.server_now)
+                if (result.resolved_state) {
+                    result.resolved_state = await withCreatorFlags(result.resolved_state)
+                    if (result.resolved_state.server_now) syncRef.current(result.resolved_state.server_now)
+                }
                 dispatch({
                     type: 'guess_result',
                     guess: result.feedback?.name ?? String(guessId),

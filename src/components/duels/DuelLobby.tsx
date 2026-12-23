@@ -3,14 +3,15 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import DuelButton from '@/components/duels/DuelButton'
-import ModeExplain, { PARTY_EXPLAIN } from '@/components/duels/ModeExplain'
 import DuelLobbyInvite from '@/components/duels/DuelLobbyInvite'
 import DuelLobbySettingsModal, {
     DuelLobbySummary,
 } from '@/components/duels/DuelLobbySettings'
 import DuelPartySettingsModal from '@/components/duels/DuelPartySettings'
 import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
+import AwardBadge from '@/components/duels/AwardBadge'
 import SeatBadge from '@/components/duels/SeatBadge'
+import TruncatedName from '@/components/duels/TruncatedName'
 import { normalizeDuelConfig, saveDuelConfig } from '@/lib/duels/config'
 import type {
     DuelConfig,
@@ -83,27 +84,18 @@ export default function DuelLobby({
 
     const seats = (team: 1 | 2) => {
         const filled = lobby.members.filter((member) => member.team === team)
-        const compact = filled.length > 2
         return (
             <div
-                className={`flex w-full flex-col items-center rounded-md border border-black/10 bg-gray-100 px-4 py-4 sm:max-w-xs sm:px-5 sm:py-6 dark:border-white/10 dark:bg-zinc-900 ${
-                    team === 1 ? 'sm:justify-self-start' : 'sm:justify-self-end'
-                } ${compact ? 'sm:max-w-sm' : ''}`}
+                className='flex w-full flex-col items-center px-2 py-2 sm:px-3 sm:py-3'
                 role='list'
                 aria-label={`Team ${team}`}
             >
-                <p className='mb-3 text-[11px] font-bold tracking-[0.22em] text-gray-400 uppercase sm:mb-4 dark:text-zinc-500'>
+                <p className='mb-3 text-base font-bold text-gray-400 uppercase sm:mb-4 dark:text-zinc-200'>
                     Team {team}
                 </p>
-                <div
-                    className={
-                        compact
-                            ? 'flex max-h-44 w-full flex-col gap-1 overflow-y-auto sm:max-h-64'
-                            : 'flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-3'
-                    }
-                >
+                <div className='grid w-full grid-cols-2 items-start justify-items-center gap-x-3 gap-y-4 sm:flex sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-6 sm:gap-y-5'>
                     {filled.length === 0 ? (
-                        <p className='text-sm text-gray-400 dark:text-zinc-500'>
+                        <p className='col-span-2 text-sm text-gray-400 dark:text-zinc-500'>
                             Waiting
                         </p>
                     ) : (
@@ -113,8 +105,8 @@ export default function DuelLobby({
                                 member={member}
                                 team={team}
                                 host={member.user_id === lobby.host_id}
+                                creator={!!member.is_creator}
                                 self={member.user_id === myId}
-                                compact={compact}
                                 online={memberOnline(member.user_id)}
                                 canManage={isHost && member.user_id !== myId}
                                 onMove={() =>
@@ -258,9 +250,6 @@ export default function DuelLobby({
                                   ? 'Waiting for the host'
                                   : 'Invite players to start...'}
                         </p>
-                        {starting || canStart ? null : (
-                            <ModeExplain items={PARTY_EXPLAIN} />
-                        )}
                     </div>
                 )}
                 {absentCount > 0 ? (
@@ -293,8 +282,8 @@ function PlayerSeat({
     member,
     team,
     host,
+    creator,
     self,
-    compact,
     online,
     canManage,
     onMove,
@@ -304,8 +293,8 @@ function PlayerSeat({
     member: DuelPlayer
     team: 1 | 2
     host: boolean
+    creator: boolean
     self: boolean
-    compact: boolean
     online: boolean | null
     canManage: boolean
     onMove: () => void
@@ -332,75 +321,88 @@ function PlayerSeat({
             initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0.15 : 0.28 }}
-            className={compact ? 'w-full' : undefined}
+            className='flex w-full max-w-full flex-col items-center sm:w-max'
         >
-            <span
-                className={`flex max-w-full min-w-0 items-center gap-2 ${
-                    compact
-                        ? 'w-full justify-between rounded-md px-1 py-1'
-                        : 'justify-center'
-                }`}
-            >
-                <span className='flex min-w-0 items-center gap-2'>
-                    {member.avatar_url ? (
-                        <span className='relative shrink-0'>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={member.avatar_url}
-                                alt=''
-                                referrerPolicy='no-referrer'
-                                className='size-8 rounded-full object-cover'
-                            />
-                            <span
-                                className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-gray-100 dark:ring-zinc-900 ${presence}`}
-                                title={presenceLabel}
-                            />
-                        </span>
-                    ) : (
-                        <span
-                            className={`size-2 shrink-0 rounded-full ${presence}`}
-                            title={presenceLabel}
-                        />
-                    )}
-                    <span className='sr-only'>{presenceLabel}</span>
-                    <span
-                        className="min-w-0 truncate font-bold text-black dark:text-zinc-100"
-                    >
-                        {member.nickname}
+            <span className='relative shrink-0'>
+                {member.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        src={member.avatar_url}
+                        alt=''
+                        referrerPolicy='no-referrer'
+                        className='size-12 rounded-full object-cover'
+                    />
+                ) : (
+                    <span className='flex size-12 items-center justify-center rounded-full bg-gray-200 text-sm font-bold text-gray-600 dark:bg-zinc-800 dark:text-zinc-300'>
+                        {member.nickname.slice(0, 1).toUpperCase()}
                     </span>
-                    {host ? <SeatBadge kind='host' /> : null}
-                    {self ? <SeatBadge kind='you' /> : null}
-                </span>
-                {canManage ? (
-                    <span className='flex shrink-0 items-center'>
-                        <button
-                            type='button'
-                            onClick={onMove}
-                            aria-label={`Move ${member.nickname} to team ${team === 1 ? 2 : 1}`}
-                            className={`flex shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-black dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white ${
-                                compact ? 'h-8 w-8' : 'h-10 w-10'
-                            }`}
-                        >
-                            <SwapIcon
-                                className={compact ? 'h-4 w-4' : 'h-5 w-5'}
-                            />
-                        </button>
-                        <button
-                            type='button'
-                            onClick={onKick}
-                            aria-label={`Kick ${member.nickname}`}
-                            className={`flex shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-white/10 ${
-                                compact ? 'h-8 w-8' : 'h-10 w-10'
-                            }`}
-                        >
-                            <KickIcon
-                                className={compact ? 'h-4 w-4' : 'h-5 w-5'}
-                            />
-                        </button>
-                    </span>
-                ) : null}
+                )}
+                <span
+                    className={`absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-white dark:ring-zinc-950 ${presence}`}
+                    title={presenceLabel}
+                />
             </span>
+            <span className='sr-only'>{presenceLabel}</span>
+            <span className='mt-2 flex w-full max-w-full min-w-0 flex-wrap items-center justify-center gap-1.5'>
+                <TruncatedName
+                    name={member.nickname}
+                    className='min-w-0 truncate font-bold text-black dark:text-zinc-100'
+                />
+                {host ? <SeatBadge kind='host' /> : null}
+                {creator ? <SeatBadge kind='creator' /> : null}
+                {self ? <SeatBadge kind='you' /> : null}
+                <LobbyAwards badges={member.badges ?? []} />
+            </span>
+            {canManage ? (
+                <span className='mt-1 flex items-center'>
+                    <button
+                        type='button'
+                        onClick={onMove}
+                        aria-label={`Move ${member.nickname} to team ${team === 1 ? 2 : 1}`}
+                        className='flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-black dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white'
+                    >
+                        <SwapIcon className='h-4 w-4' />
+                    </button>
+                    <button
+                        type='button'
+                        onClick={onKick}
+                        aria-label={`Kick ${member.nickname}`}
+                        className='flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 hover:bg-black/5 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-white/10'
+                    >
+                        <KickIcon className='h-4 w-4' />
+                    </button>
+                </span>
+            ) : null}
         </motion.div>
+    )
+}
+
+function LobbyAwards({
+    badges,
+}: {
+    badges: NonNullable<DuelPlayer['badges']>
+}) {
+    if (badges.length === 0) return null
+    const visible = badges.slice(0, 2)
+    const hidden = badges.slice(2)
+    return (
+        <span
+            className='flex min-w-0 flex-wrap items-center gap-1'
+            title={
+                hidden.length > 0
+                    ? badges.map((badge) => badge.label).join(', ')
+                    : undefined
+            }
+        >
+            {visible.map((badge) => (
+                <AwardBadge key={badge.slug} badge={badge} />
+            ))}
+            {hidden.length > 0 ? (
+                <span className='text-[10px] font-bold text-zinc-500'>
+                    +{hidden.length}
+                </span>
+            ) : null}
+        </span>
     )
 }
 

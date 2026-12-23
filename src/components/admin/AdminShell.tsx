@@ -51,6 +51,12 @@ const NAV = [
         icon: PollIcon,
         match: (pathname: string) => pathname.startsWith('/admin/surveys'),
     },
+    {
+        href: '/admin/ad-ideas',
+        label: 'Ad ideas',
+        icon: FrameIcon,
+        match: (pathname: string) => pathname.startsWith('/admin/ad-ideas'),
+    },
 ] as const
 
 export default function AdminShell({
@@ -310,6 +316,28 @@ function PollIcon() {
                 stroke='currentColor'
                 strokeWidth='1.4'
                 strokeLinecap='round'
+            />
+        </svg>
+    )
+}
+
+function FrameIcon() {
+    return (
+        <svg viewBox='0 0 16 16' className='h-4 w-4' fill='none' aria-hidden>
+            <rect
+                x='2.5'
+                y='3.5'
+                width='11'
+                height='9'
+                rx='1.4'
+                stroke='currentColor'
+                strokeWidth='1.4'
+            />
+            <path
+                d='M2.5 10.5 6 7.5l2.2 2 2.3-2.8 3 3.8'
+                stroke='currentColor'
+                strokeWidth='1.4'
+                strokeLinejoin='round'
             />
         </svg>
     )

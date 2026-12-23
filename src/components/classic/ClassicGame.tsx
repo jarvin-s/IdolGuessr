@@ -2,13 +2,21 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react'
 import { motion } from 'motion/react'
 import ColorLegend, {
     ProfileSourceNote,
 } from '@/components/classic/ColorLegend'
 import GuessGrid from '@/components/classic/GuessGrid'
 import { classicRevealMs } from '@/components/classic/GuessRow'
+import ClassicFilterLabels from '@/components/classic/ClassicFilterLabels'
 import ClassicFilterModal from '@/components/classic/ClassicFilterModal'
 import ClassicWinModal from '@/components/classic/ClassicWinModal'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
@@ -87,6 +95,18 @@ function filterLabel(group: ClassicGroup) {
     return 'All groups'
 }
 
+function useMobileScreen() {
+    const [mobile, setMobile] = useState(false)
+    useLayoutEffect(() => {
+        const media = window.matchMedia('(max-width: 767px)')
+        const sync = () => setMobile(media.matches)
+        sync()
+        media.addEventListener('change', sync)
+        return () => media.removeEventListener('change', sync)
+    }, [])
+    return mobile
+}
+
 function classicStreak(mode: ClassicMode): StreakRow | null {
     return (
         getStreaks().find(
@@ -102,6 +122,7 @@ function averageGuesses(row: StreakRow | null) {
 
 export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const router = useRouter()
+    const mobile = useMobileScreen()
     const { attributeReveal } = useColorblind()
     const [game, setGame] = useState<ClassicState | null>(null)
     const [pool, setPool] = useState<ClassicCandidate[]>([])
@@ -479,16 +500,10 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             </p>
                         )}
                         {mode === 'infinite' && (
-                            <div className='mt-1 flex flex-wrap items-center justify-center gap-2'>
-                                <p className='bg-pink-300 px-2 py-0.5 text-sm font-bold text-pink-600'>
-                                    {groupLabel}
-                                </p>
-                                {genLabel && (
-                                    <p className='bg-pink-600 px-2 py-0.5 text-sm font-bold text-white'>
-                                        {genLabel}
-                                    </p>
-                                )}
-                            </div>
+                            <ClassicFilterLabels
+                                groupLabel={groupLabel}
+                                genLabel={genLabel}
+                            />
                         )}
                         {mode === 'infinite' &&
                         game?.status === 'in_progress' &&
@@ -585,6 +600,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             guesses={game?.guesses ?? []}
                             newestId={newestId}
                             onRevealEnd={finishReveal}
+                            cards={mobile}
                         />
                     </>
                 )}

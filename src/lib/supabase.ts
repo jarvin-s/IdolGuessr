@@ -1093,6 +1093,81 @@ export async function getDailyCount(): Promise<number> {
     return (count || 0) + 1
 }
 
+export interface DailyCounts {
+    classic: number
+    visual: number
+    unshuffled: number
+}
+
+function asDailyCount(value: unknown): number {
+    const count = typeof value === 'number' ? value : Number(value)
+    return Number.isFinite(count) && count > 0 ? count : 0
+}
+
+function firstRpcRow(data: unknown): Record<string, unknown> | null {
+    if (Array.isArray(data)) {
+        const row = data[0]
+        return row && typeof row === 'object' ? (row as Record<string, unknown>) : null
+    }
+    return data && typeof data === 'object' ? (data as Record<string, unknown>) : null
+}
+
+async function getClassicDailyNumber(): Promise<number> {
+    await ensureBrowserSession()
+    const { data, error } = await supabase.rpc('get_current_classic_daily')
+    if (error) {
+        console.error('Error getting classic daily number:', error)
+        return 0
+    }
+
+    const row = firstRpcRow(data)
+    const dailyId = asDailyCount(row?.daily_id)
+    if (dailyId) return dailyId
+
+    const yesterday = asDailyCount(row?.yesterday_number)
+    return yesterday ? yesterday + 1 : 0
+}
+
+async function getUnshuffledDailyNumber(): Promise<number> {
+    const current = await supabase.rpc('get_current_unshuffled_daily')
+    const currentId = asDailyCount(firstRpcRow(current.data)?.daily_id)
+    if (currentId) return currentId
+
+    const dates = await supabase.rpc('get_available_unshuffled_daily_dates')
+    const rows = Array.isArray(dates.data) ? dates.data : []
+    const lastDate = rows.length > 0 ? String((rows[rows.length - 1] as { play_date?: string }).play_date ?? '').slice(0, 10) : ''
+    if (!lastDate) return 1
+
+    const past = await supabase.rpc('get_unshuffled_daily_by_date', {
+        p_play_date: lastDate,
+    })
+    const pastId = asDailyCount(firstRpcRow(past.data)?.daily_id)
+    return pastId ? pastId + 1 : 1
+}
+
+async function getDailyCountsFromExistingRpcs(): Promise<DailyCounts> {
+    const [classic, visual, unshuffled] = await Promise.all([
+        getClassicDailyNumber(),
+        getDailyCount(),
+        getUnshuffledDailyNumber(),
+    ])
+    return { classic, visual, unshuffled }
+}
+
+export async function getDailyCounts(): Promise<DailyCounts> {
+    const { data, error } = await supabase.rpc('get_daily_counts')
+    if (!error && data && typeof data === 'object') {
+        const row = data as Record<string, unknown>
+        return {
+            classic: asDailyCount(row.classic),
+            visual: asDailyCount(row.visual),
+            unshuffled: asDailyCount(row.unshuffled),
+        }
+    }
+
+    return getDailyCountsFromExistingRpcs()
+}
+
 export async function getTodayDailyGuessCount(): Promise<number> {
     const { data, error } = await supabase.rpc('get_today_daily_win_count')
     if (error) {
