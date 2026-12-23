@@ -53,8 +53,8 @@ const categories: {
     {
         name: 'F. Internet or other similar network activity',
         collected: 'YES',
-            examples:
-            'Pages measured by analytics, guesses, game results, Duels and Party matches, browser, device type, and user agent.',
+        examples:
+            'Pages measured by analytics, guesses, game results, Duels and Party matches, browser, device type, user agent, and advertising cookies or identifiers used by Google AdSense and its partners.',
     },
     {
         name: 'G. Geolocation data',
@@ -168,7 +168,7 @@ export default function PrivacyPolicyPage() {
                     Privacy Policy
                 </h1>
                 <p className='mt-2 text-gray-600 dark:text-zinc-400'>
-                    Last updated December 22, 2026
+                    Last updated December 23, 2026
                 </p>
 
                 <div className='mt-8 space-y-8 text-gray-600 dark:text-zinc-400'>
@@ -227,21 +227,29 @@ export default function PrivacyPolicyPage() {
                             <strong>How do we use it? </strong>
                             To run the game, save progress, match you with other
                             players, show nicknames and scores, reply to
-                            feedback, keep the site secure, and measure how it
-                            is used.
+                            feedback, keep the site secure, measure how it is
+                            used, and support the site with advertising.
                         </p>
                         <p>
                             <strong>Who do we share it with? </strong>
                             Supabase stores the database and accounts. Vercel
-                            hosts the site. Google handles sign-in and Google
-                            Analytics. Other players can see a nickname and score
-                            on the leaderboard and in a challenge. People in the
-                            same duel or party can see your nickname, profile
-                            picture, and what happens in that match.
+                            hosts the site. Google handles sign-in, Google
+                            Analytics, and Google AdSense. AdSense and its
+                            partners may use cookies, IP addresses, or other
+                            identifiers to serve ads. Other players can see a
+                            nickname and score on the leaderboard and in a
+                            challenge. People in the same duel or party can see
+                            your nickname, profile picture, and what happens in
+                            that match.
                         </p>
                         <p>
                             <strong>Do we sell personal information? </strong>
-                            No. We do not sell personal information.
+                            No. We do not sell personal information. Google
+                            AdSense and its partners may use cookies or
+                            identifiers for personalized ads. Some US state
+                            privacy laws treat that as sharing for
+                            cross-context behavioral advertising. You can opt
+                            out using the links in the cookies section.
                         </p>
                         <p>
                             <strong>How do you exercise your rights? </strong>
@@ -431,8 +439,8 @@ export default function PrivacyPolicyPage() {
                             <strong>
                                 <em>In short: </em>
                             </strong>
-                            Hosting and analytics receive technical data about
-                            the visit.
+                            Hosting, analytics, and advertising receive
+                            technical data about the visit.
                         </p>
                         <ul className='list-disc space-y-2 pl-5'>
                             <li>
@@ -440,7 +448,11 @@ export default function PrivacyPolicyPage() {
                                 Vercel, which hosts the site, and the analytics
                                 tools below can receive your IP address, browser
                                 type, pages viewed, referring address, and the
-                                time of the visit.
+                                time of the visit. When ads are served, Google
+                                AdSense and its partners may also receive the
+                                page address, IP address, and cookie or
+                                identifier data, and may place or read cookies
+                                or use web beacons on your browser.
                             </li>
                             <li>
                                 <em>Device data. </em>
@@ -508,6 +520,12 @@ export default function PrivacyPolicyPage() {
                                 pages and modes are used, through Google
                                 Analytics and PostHog.
                             </li>
+                            <li>
+                                <strong>Advertising. </strong>To show ads
+                                through Google AdSense. Those ads may be
+                                personalized where that is permitted or where
+                                you have consented.
+                            </li>
                         </ul>
                         <p>
                             We do not send marketing email. Google AdSense and
@@ -557,12 +575,12 @@ export default function PrivacyPolicyPage() {
                                 . Advertising cookies, personalized ads from
                                 Google AdSense, and analytics cookies from
                                 Google Analytics 4 and PostHog rely on opt-in
-                                consent. You can change that consent anytime via
-                                the{' '}
+                                consent. You can change advertising cookie
+                                choices using the opt-out links in the{' '}
                                 <a className='underline' href='#cookies'>
-                                    privacy settings
-                                </a>{' '}
-                                link.
+                                    cookies section
+                                </a>
+                                .
                             </li>
                             <li>
                                 <strong>Legal obligation. </strong>Keeping or
@@ -590,9 +608,9 @@ export default function PrivacyPolicyPage() {
                             <strong>
                                 <em>In short: </em>
                             </strong>
-                            We share it with the companies that host and measure
-                            the game, and we show nicknames and scores to other
-                            players.
+                            We share it with the companies that host, measure,
+                            and advertise on the game, and we show nicknames and
+                            scores to other players.
                         </p>
                         <ul className='list-disc space-y-2 pl-5'>
                             <li>
@@ -660,8 +678,10 @@ export default function PrivacyPolicyPage() {
                                 <em>In short: </em>
                             </strong>
                             We use cookies and browser storage to keep you
-                            signed in, remember the theme, and measure visits.
-                            We do not use them for advertising.
+                            signed in, remember the theme, measure visits, and
+                            serve ads. Third-party vendors, including Google,
+                            use cookies to serve ads based on prior visits to
+                            IdolGuessr or other websites.
                         </p>
                         <ul className='list-disc space-y-2 pl-5'>
                             <li>
@@ -680,11 +700,54 @@ export default function PrivacyPolicyPage() {
                                 Google Analytics 4.
                             </li>
                             <li>
+                                <strong>Google AdSense. </strong>Advertising
+                                cookies and similar identifiers from Google and
+                                its partners, used to serve, measure, and
+                                personalize ads. Third parties may place and
+                                read cookies on your browser, or use web beacons
+                                or IP addresses, as a result of ads on this
+                                site.
+                            </li>
+                            <li>
                                 <strong>Browser storage. </strong>Preferences on
                                 your device, such as idols you have already
                                 seen.
                             </li>
                         </ul>
+                        <p>
+                            Third-party vendors, including Google, use cookies
+                            to serve ads based on a user&apos;s prior visits to
+                            IdolGuessr or other websites.
+                        </p>
+                        <p>
+                            Google&apos;s use of advertising cookies enables it
+                            and its partners to serve ads based on visits to
+                            IdolGuessr and/or other sites on the Internet.
+                        </p>
+                        <p>
+                            You may opt out of personalized advertising by
+                            visiting{' '}
+                            <ExternalLink href='https://myadcenter.google.com/'>
+                                My Ad Center
+                            </ExternalLink>{' '}
+                            or{' '}
+                            <ExternalLink href='https://adssettings.google.com/'>
+                                Google Ad Settings
+                            </ExternalLink>
+                            . You may also opt out of some third-party
+                            vendors&apos; use of cookies for personalized
+                            advertising by visiting{' '}
+                            <ExternalLink href='https://www.aboutads.info/choices/'>
+                                YourAdChoices
+                            </ExternalLink>
+                            . Google explains how it uses information from sites
+                            that use its services in{' '}
+                            <ExternalLink href='https://policies.google.com/technologies/partner-sites'>
+                                How Google uses information from sites or apps
+                                that use our services
+                            </ExternalLink>
+                            .
+                        </p>
                         <p>
                             You can block or delete cookies in your browser.
                             Blocking them can sign you out or reset the theme.
@@ -860,8 +923,8 @@ export default function PrivacyPolicyPage() {
                         <p>
                             The game does not respond to the Do Not Track
                             browser signal, or to other automatic signals that
-                            ask sites not to track you. Google Analytics still
-                            loads. There is no common
+                            ask sites not to track you. Google Analytics and
+                            Google AdSense still load. There is no common
                             standard that we apply for these signals.
                         </p>
                     </Section>
@@ -909,10 +972,34 @@ export default function PrivacyPolicyPage() {
                             ))}
                         </ul>
                         <p>
-                            We have not sold personal information, and we do not
-                            share it for cross-context behavioral advertising.
-                            Service providers and the public nickname and score
-                            displays described above are not a sale.
+                            We have not sold personal information. Service
+                            providers and the public nickname and score displays
+                            described above are not a sale.
+                        </p>
+                        <p>
+                            Google AdSense and its partners may use cookies, IP
+                            addresses, and similar identifiers to serve
+                            personalized ads based on visits to IdolGuessr or
+                            other sites. Under some US state privacy laws, that
+                            use can count as sharing personal information for
+                            cross-context behavioral advertising. You can opt
+                            out of personalized advertising by visiting{' '}
+                            <ExternalLink href='https://myadcenter.google.com/'>
+                                My Ad Center
+                            </ExternalLink>
+                            ,{' '}
+                            <ExternalLink href='https://adssettings.google.com/'>
+                                Google Ad Settings
+                            </ExternalLink>
+                            , or{' '}
+                            <ExternalLink href='https://www.aboutads.info/choices/'>
+                                YourAdChoices
+                            </ExternalLink>
+                            . You can also email{' '}
+                            <ExternalLink href='mailto:idolguessr@gmail.com'>
+                                idolguessr@gmail.com
+                            </ExternalLink>{' '}
+                            to ask us to honor an opt-out of that sharing.
                         </p>
                         <p>
                             We do not disclose personal information to third

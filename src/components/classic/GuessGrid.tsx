@@ -1,3 +1,4 @@
+import GuessCard from '@/components/classic/GuessCard'
 import GuessRow from '@/components/classic/GuessRow'
 import { GUESS_COLUMNS } from '@/components/classic/columns'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
@@ -21,11 +22,13 @@ export default function GuessGrid({
     newestId,
     onRevealEnd,
     fit = false,
+    cards = false,
 }: {
     guesses: ClassicFeedback[]
     newestId: number | null
     onRevealEnd?: () => void
     fit?: boolean
+    cards?: boolean
 }) {
     const { attributeReveal } = useColorblind()
     if (guesses.length === 0) {
@@ -37,6 +40,21 @@ export default function GuessGrid({
     }
 
     const rows = [...guesses].reverse()
+
+    if (cards) {
+        return (
+            <div className={`mt-6 flex flex-col gap-3 ${proximaNova.className}`}>
+                {rows.map((guess) => (
+                    <GuessCard
+                        key={guess.id}
+                        guess={guess}
+                        animate={attributeReveal && guess.id === newestId}
+                        onRevealEnd={guess.id === newestId ? onRevealEnd : undefined}
+                    />
+                ))}
+            </div>
+        )
+    }
 
     return (
         <div className={fit ? 'mt-6 w-full pb-2' : 'mt-6 min-w-0 overflow-x-auto pb-2'}>

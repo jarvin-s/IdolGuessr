@@ -3,8 +3,8 @@ import AttributeCell from '@/components/classic/AttributeCell'
 import { idolPortrait, type ClassicFeedback } from '@/lib/classic'
 import { GUESS_COLUMNS } from '@/components/classic/columns'
 
-const FLIP_MS = 850
-const FLIP_STAGGER_MS = 160
+export const FLIP_MS = 850
+export const FLIP_STAGGER_MS = 160
 
 type GuessColumn = (typeof GUESS_COLUMNS)[number]
 
