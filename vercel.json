@@ -6,5 +6,11 @@
             "IT-*": false,
             "IT-50-feature-idol-guessr-duels-mode": true
         }
-    }
+    },
+    "crons": [
+        {
+            "path": "/api/cron/songs",
+            "schedule": "0 3 * * *"
+        }
+    ]
 }
