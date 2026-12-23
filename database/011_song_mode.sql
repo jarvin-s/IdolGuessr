@@ -255,24 +255,29 @@ $$;
 
 -- Song catalogue RPC (no preview_url, artwork_url, itunes_track_id, or group_name).
 create or replace function public.get_song_catalog()
-returns table (
-    id bigint,
-    title text,
-    artist_name text,
-    search_terms text
-)
+returns jsonb
 language sql
 stable
 security definer
 set search_path = public
-as $$
-    select t.id, t.title, t.artist_name, t.search_terms
+as $
+    select coalesce(
+        jsonb_agg(
+            jsonb_build_object(
+                'id', t.id,
+                'title', t.title,
+                'artist_name', t.artist_name,
+                'search_terms', t.search_terms
+            )
+            order by lower(t.title), lower(t.artist_name)
+        ),
+        '[]'::jsonb
+    )
     from public.music_tracks t
     where t.in_song
       and t.playable
-      and t.preview_url is not null
-    order by lower(t.title), lower(t.artist_name);
-$$;
+      and t.preview_url is not null;
+$;
 
 -- Song groups RPC (with Visual generation & category metadata).
 create or replace function public.get_song_groups()
