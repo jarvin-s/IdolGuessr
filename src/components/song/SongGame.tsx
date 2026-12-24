@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import copy from 'copy-to-clipboard'
 import posthog from 'posthog-js'
 import GameHeader from '@/components/game/GameHeader'
-import GroupFilterModal from '@/components/filters/GroupFilterModal'
+import SongFilterModal from '@/components/filters/SongFilterModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import GameModeModal from '@/components/modals/GameModeModal'
 import PauseModal from '@/components/modals/PauseModal'
@@ -39,7 +39,24 @@ import {
     type SongStreakPayload,
 } from '@/lib/song'
 import type { SongCatalogItem } from '@/lib/songSearch'
-import { loadGroups, saveGroups } from '@/utils/musicStorage'
+import {
+    filterSongCatalog,
+    isSongFilterActive,
+    resolveSongFilterGroups,
+} from '@/lib/songFilter'
+import {
+    loadGroups,
+    loadSongGens,
+    loadSongGroupType,
+    saveGroups,
+    saveSongGens,
+    saveSongGroupType,
+    type SongGroupType,
+} from '@/utils/musicStorage'
+import {
+    DEFAULT_INFINITE_GEN_FILTER,
+    formatGenFilter,
+} from '@/utils/genFilter'
 import { songShareText } from '@/utils/shareText'
 
 const RECENT_LIMIT = 50
@@ -49,6 +66,21 @@ function formatGroupSelection(selected: string[]): string {
     if (selected.length === 0) return 'All groups'
     if (selected.length === 1) return selected[0]
     return `${selected.length} groups`
+}
+
+function formatSongFilterLabel(
+    groups: string[],
+    group: SongGroupType,
+    gens: number[]
+): string {
+    if (groups.length > 0) return formatGroupSelection(groups)
+    const parts: string[] = []
+    if (group === 'girl-group') parts.push('Girl groups')
+    if (group === 'boy-group') parts.push('Boy groups')
+    if (gens.length > 0 && gens.length < DEFAULT_INFINITE_GEN_FILTER.length) {
+        parts.push(formatGenFilter(gens))
+    }
+    return parts.length > 0 ? parts.join(' · ') : 'All groups'
 }
 
 export default function SongGame({ mode }: { mode: PlayMode }) {
@@ -62,9 +94,9 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
     const [catalog, setCatalog] = useState<SongCatalogItem[]>([])
     const [songGroups, setSongGroups] = useState<SongGroup[]>([])
-    const [selectedGroups, setSelectedGroups] = useState<string[]>(() =>
-        loadGroups('song')
-    )
+    const [selectedGroups, setSelectedGroups] = useState<string[]>([])
+    const [groupType, setGroupType] = useState<SongGroupType>('both')
+    const [gens, setGens] = useState<number[]>(DEFAULT_INFINITE_GEN_FILTER)
 
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [clipStartMs, setClipStartMs] = useState(0)
@@ -102,7 +134,14 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
     const handlePreviewLoadError = useCallback(() => {
         if (!previewUrl || failureReportedRef.current === previewUrl) return
         failureReportedRef.current = previewUrl
-        void reportSongPreviewFailure(mode, selectedGroups)
+        void reportSongPreviewFailure(
+            mode,
+            resolveSongFilterGroups(songGroups, {
+                groups: selectedGroups,
+                group: groupType,
+                gens,
+            })
+        )
             .then((res) => {
                 if ('preview_url' in res && res.preview_url) {
                     setPreviewUrl(res.preview_url)
@@ -117,7 +156,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             .catch(() => {
                 setError('Could not load the song preview. Please try again.')
             })
-    }, [mode, previewUrl, selectedGroups])
+    }, [mode, previewUrl, selectedGroups, songGroups, groupType, gens])
 
     const {
         playRange,
@@ -152,15 +191,28 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         }
     }, [mode, hasPlayedFirstClip, nextPreviewUrl, preload])
 
+    const songFilter = useMemo(
+        () => ({
+            groups: selectedGroups,
+            group: groupType,
+            gens,
+        }),
+        [selectedGroups, groupType, gens]
+    )
+    const activeGroups = useMemo(
+        () => resolveSongFilterGroups(songGroups, songFilter),
+        [songGroups, songFilter]
+    )
+
     const loadInfiniteRound = useCallback(
         async (groupsOverride?: string[]) => {
-            const activeGroups = groupsOverride ?? selectedGroups
+            const roundGroups = groupsOverride ?? activeGroups
             setRoundLoading(true)
             setError('')
             stop()
             try {
                 const round = await startSongRound(
-                    activeGroups,
+                    roundGroups,
                     recentTrackIds.current
                 )
                 setPreviewUrl(round.preview_url)
@@ -187,7 +239,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 setRoundLoading(false)
             }
         },
-        [selectedGroups, stop, catalog.length]
+        [activeGroups, stop, catalog.length]
     )
 
     // Initial load
@@ -222,12 +274,32 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     const items = await getSongCatalog(daily.catalog_version)
                     if (!cancelled) setCatalog(items)
                 } else {
-                    const [round, groups] = await Promise.all([
-                        startSongRound(selectedGroups, []),
-                        getSongGroups(),
-                    ])
+                    const groups = await getSongGroups()
                     if (cancelled) return
+                    const savedGroups = loadGroups('song')
+                    const known = new Set(groups.map((group) => group.name))
+                    const validGroups =
+                        groups.length > 0
+                            ? savedGroups.filter((name) => known.has(name))
+                            : savedGroups
+                    if (validGroups.length !== savedGroups.length) {
+                        saveGroups('song', validGroups)
+                    }
+                    const savedGroupType = loadSongGroupType()
+                    const savedGens = loadSongGens()
                     setSongGroups(groups)
+                    setSelectedGroups(validGroups)
+                    setGroupType(savedGroupType)
+                    setGens(savedGens)
+                    const round = await startSongRound(
+                        resolveSongFilterGroups(groups, {
+                            groups: validGroups,
+                            group: savedGroupType,
+                            gens: savedGens,
+                        }),
+                        []
+                    )
+                    if (cancelled) return
                     setPreviewUrl(round.preview_url)
                     setClipStartMs(round.clip_start_ms ?? 0)
                     setNextPreviewUrl(round.next?.preview_url ?? null)
@@ -254,7 +326,6 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         return () => {
             cancelled = true
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [mode])
 
     const excludedIds = useMemo(() => {
@@ -264,6 +335,11 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         }
         return set
     }, [guesses])
+
+    const guessCatalog = useMemo(() => {
+        if (mode !== 'infinite') return catalog
+        return filterSongCatalog(catalog, songFilter)
+    }, [catalog, mode, songFilter])
 
     const stageStatuses = useMemo(() => deriveStageStatuses(guesses), [guesses])
     const currentDuration = SONG_STAGES[Math.min(Math.max(stage, 1), 5) - 1]
@@ -425,14 +501,24 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         clipStartMs,
     ])
 
-    const handleApplyGroups = useCallback(
-        (groups: string[]) => {
+    const handleApplyFilters = useCallback(
+        (next: {
+            groups: string[]
+            group: SongGroupType
+            gens: number[]
+        }) => {
             setFilterOpen(false)
-            setSelectedGroups(groups)
-            saveGroups('song', groups)
-            void loadInfiniteRound(groups)
+            setSelectedGroups(next.groups)
+            setGroupType(next.group)
+            setGens(next.gens)
+            saveGroups('song', next.groups)
+            saveSongGroupType(next.group)
+            saveSongGens(next.gens)
+            void loadInfiniteRound(
+                resolveSongFilterGroups(songGroups, next)
+            )
         },
-        [loadInfiniteRound]
+        [loadInfiniteRound, songGroups]
     )
 
     const handleShare = useCallback(() => {
@@ -497,7 +583,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                             ? () => setFilterOpen(true)
                             : undefined
                     }
-                    filterActive={selectedGroups.length > 0}
+                    filterActive={isSongFilterActive(songFilter)}
                     onRandomSong={
                         mode === 'infinite'
                             ? () => void loadInfiniteRound()
@@ -541,7 +627,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 {!finished ? (
                     <div className='flex w-full flex-col gap-2.5'>
                         <SongSearchInput
-                            catalog={catalog}
+                            catalog={guessCatalog}
                             excludedIds={excludedIds}
                             disabled={!started || loading || roundLoading}
                             submitting={submitting}
@@ -679,7 +765,11 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 mode={mode}
                 loading={loading || roundLoading}
                 error={error}
-                groupLabel={formatGroupSelection(selectedGroups)}
+                groupLabel={formatSongFilterLabel(
+                    selectedGroups,
+                    groupType,
+                    gens
+                )}
                 onChooseGroups={
                     mode === 'infinite' ? () => setFilterOpen(true) : undefined
                 }
@@ -690,13 +780,16 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             />
 
             {mode === 'infinite' && (
-                <GroupFilterModal
-                    game='song'
+                <SongFilterModal
                     open={filterOpen}
                     options={songGroups}
-                    selected={selectedGroups}
+                    value={{
+                        groups: selectedGroups,
+                        group: groupType,
+                        gens,
+                    }}
                     onClose={() => setFilterOpen(false)}
-                    onConfirm={handleApplyGroups}
+                    onConfirm={handleApplyFilters}
                 />
             )}
 

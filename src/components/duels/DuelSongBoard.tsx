@@ -14,8 +14,9 @@ import {
     SONG_STAGES,
     type SongGuessEntry,
 } from '@/lib/song'
+import { filterSongCatalog } from '@/lib/songFilter'
 import type { SongCatalogItem } from '@/lib/songSearch'
-import type { DuelPublicSong } from '@/lib/duels/types'
+import type { DuelConfig, DuelPublicSong } from '@/lib/duels/types'
 
 function asSongGuesses(value: unknown): SongGuessEntry[] {
     if (!Array.isArray(value)) return []
@@ -28,6 +29,7 @@ function asSongGuesses(value: unknown): SongGuessEntry[] {
 
 export default function DuelSongBoard({
     song,
+    config,
     feedback,
     disabled,
     solved,
@@ -37,6 +39,7 @@ export default function DuelSongBoard({
     onSkip,
 }: {
     song: DuelPublicSong
+    config: DuelConfig
     feedback: unknown
     disabled: boolean
     solved: boolean
@@ -47,6 +50,15 @@ export default function DuelSongBoard({
 }) {
     const guesses = useMemo(() => asSongGuesses(feedback), [feedback])
     const [catalog, setCatalog] = useState<SongCatalogItem[]>([])
+    const guessCatalog = useMemo(
+        () =>
+            filterSongCatalog(catalog, {
+                groups: config.song_groups,
+                group: config.group,
+                gens: config.gens,
+            }),
+        [catalog, config.song_groups, config.group, config.gens]
+    )
     const [pending, setPending] = useState(false)
     const previewUrl = song.preview_url
     const clipStartMs = song.clip_start_ms ?? 0
@@ -143,9 +155,9 @@ export default function DuelSongBoard({
             ) : (
                 <div className='flex w-full flex-col gap-2.5'>
                     <SongSearchInput
-                        catalog={catalog}
+                        catalog={guessCatalog}
                         excludedIds={excludedIds}
-                        disabled={locked || catalog.length === 0}
+                        disabled={locked || guessCatalog.length === 0}
                         submitting={pending}
                         onSubmit={(item) => void submitGuess(item)}
                     />

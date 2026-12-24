@@ -88,7 +88,7 @@ export interface SongGuessResponse {
     answer?: SongAnswer | null
 }
 
-const CATALOG_CACHE_KEY = 'song-catalog-v1'
+const CATALOG_CACHE_KEY = 'song-catalog-v2'
 let memoryCatalog: { version: number; items: SongCatalogItem[] } | null = null
 let memoryGroups: SongGroup[] | null = null
 
@@ -148,6 +148,8 @@ export async function getSongCatalog(
         artist_name: String(row.artist_name),
         group_name: row.group_name ? String(row.group_name) : null,
         search_terms: String(row.search_terms ?? ''),
+        gen: row.gen != null ? Number(row.gen) : null,
+        group_category: row.group_category ? String(row.group_category) : null,
     }))
 
     memoryCatalog = { version, items }

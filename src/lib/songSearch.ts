@@ -4,6 +4,8 @@ export interface SongCatalogItem {
     artist_name: string
     group_name?: string | null
     search_terms: string
+    gen?: number | null
+    group_category?: string | null
 }
 
 export function normalizeSongText(value: string): string {

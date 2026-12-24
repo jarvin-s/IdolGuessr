@@ -292,6 +292,7 @@ export default function DuelMatchPage() {
                         {playing && round?.song ? (
                             <DuelSongBoard
                                 song={round.song}
+                                config={state.config}
                                 feedback={round.my_feedback ?? []}
                                 disabled={match.phase !== 'playing'}
                                 solved={solved}

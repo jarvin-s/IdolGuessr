@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import { defaultMaxGuesses, guessOptionsFor } from '@/lib/duels/config'
 import { getSongGroups, type SongGroup } from '@/lib/song'
-import { loadGroups } from '@/utils/musicStorage'
+import { filterSongGroups } from '@/lib/songFilter'
 import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
 import { formatGenFilter, INFINITE_GEN_OPTIONS } from '@/utils/genFilter'
 import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
@@ -28,12 +28,6 @@ const IMAGE_MODES: DropdownOption<ImageMode>[] = (['pixelated', 'zoom'] as Image
     label: IMAGE_MODE_LABELS[mode],
 }))
 
-function formatSongGroups(selected: string[]): string {
-    if (selected.length === 0) return 'All groups'
-    if (selected.length === 1) return selected[0]
-    return `${selected.length} groups`
-}
-
 export default function DuelConfigForm({
     value,
     onChange,
@@ -52,21 +46,42 @@ export default function DuelConfigForm({
               mode.value === 'visual' ? mode : { ...mode, disabled: true, badge: 'Party' }
           )
         : MODES
-    const [filterOpen, setFilterOpen] = useState(false)
     const [songGroups, setSongGroups] = useState<SongGroup[]>([])
+    const [groupsOpen, setGroupsOpen] = useState(false)
+    const [groupsFailed, setGroupsFailed] = useState(false)
 
     useEffect(() => {
         if (!song) return
         let cancelled = false
-        void getSongGroups()
-            .then((groups) => {
-                if (!cancelled) setSongGroups(groups)
+        getSongGroups()
+            .then((rows) => {
+                if (!cancelled) {
+                    setSongGroups(rows)
+                    setGroupsFailed(false)
+                }
             })
-            .catch(() => undefined)
+            .catch(() => {
+                if (!cancelled) setGroupsFailed(true)
+            })
         return () => {
             cancelled = true
         }
     }, [song])
+
+    const visibleSongGroups = useMemo(
+        () =>
+            filterSongGroups(songGroups, {
+                group: value.group,
+                gens: value.gens,
+            }),
+        [songGroups, value.group, value.gens]
+    )
+    const groupLabel =
+        value.song_groups.length === 0
+            ? 'All groups'
+            : value.song_groups.length === 1
+              ? value.song_groups[0]
+              : `${value.song_groups.length} groups`
 
     return (
         <div className='space-y-4 text-left'>
@@ -76,14 +91,10 @@ export default function DuelConfigForm({
                     options={modes}
                     value={lockVisual ? 'visual' : value.game_mode}
                     onChange={(game_mode) => {
-                        const nextGroups =
-                            game_mode === 'song' && value.song_groups.length === 0
-                                ? loadGroups('song')
-                                : value.song_groups
                         onChange({
                             ...value,
                             game_mode,
-                            song_groups: nextGroups,
+                            song_groups: game_mode === 'song' ? [] : value.song_groups,
                             max_guesses: (guessOptionsFor(game_mode) as readonly number[]).includes(
                                 value.max_guesses
                             )
@@ -93,27 +104,13 @@ export default function DuelConfigForm({
                     }}
                     disabled={disabled}
                 />
-                {song ? (
-                    <div>
-                        <p className='mb-1 text-sm font-medium text-gray-700 dark:text-zinc-300'>Groups</p>
-                        <button
-                            type='button'
-                            disabled={disabled}
-                            onClick={() => setFilterOpen(true)}
-                            className='flex h-[42px] w-full cursor-pointer items-center justify-between rounded-md border border-gray-300 bg-white px-3 text-left text-sm font-medium text-gray-900 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100'
-                        >
-                            <span className='truncate'>{formatSongGroups(value.song_groups)}</span>
-                        </button>
-                    </div>
-                ) : (
-                    <Dropdown
-                        label='Group'
-                        options={GROUPS}
-                        value={value.group}
-                        onChange={(group) => onChange({ ...value, group })}
-                        disabled={disabled}
-                    />
-                )}
+                <Dropdown
+                    label='Group'
+                    options={GROUPS}
+                    value={value.group}
+                    onChange={(group) => onChange({ ...value, group, song_groups: [] })}
+                    disabled={disabled}
+                />
                 {classic || song ? null : (
                     <Dropdown
                         label='Image style'
@@ -123,18 +120,64 @@ export default function DuelConfigForm({
                         disabled={disabled}
                     />
                 )}
-                {song ? null : (
-                    <Dropdown
-                        multiple
-                        label='Generation'
-                        options={INFINITE_GEN_OPTIONS}
-                        value={value.gens}
-                        summary={formatGenFilter(value.gens)}
-                        onChange={(gens) => onChange({ ...value, gens: [...gens].sort((a, b) => a - b) })}
-                        disabled={disabled}
-                    />
-                )}
+                <Dropdown
+                    multiple
+                    label='Generation'
+                    options={INFINITE_GEN_OPTIONS}
+                    value={value.gens}
+                    summary={formatGenFilter(value.gens)}
+                    onChange={(gens) =>
+                        onChange({
+                            ...value,
+                            gens: [...gens].sort((a, b) => a - b),
+                            song_groups: [],
+                        })
+                    }
+                    disabled={disabled}
+                />
             </div>
+            {song ? (
+                <div>
+                    <span className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
+                        Groups
+                    </span>
+                    <button
+                        type='button'
+                        onClick={() => setGroupsOpen(true)}
+                        disabled={disabled}
+                        className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
+                    >
+                        <span className='truncate'>{groupLabel}</span>
+                        <span className='text-sm text-gray-500 dark:text-zinc-400'>
+                            Change
+                        </span>
+                    </button>
+                    <GroupFilterModal
+                        game='song'
+                        open={groupsOpen}
+                        options={visibleSongGroups}
+                        selected={value.song_groups}
+                        emptyMessage={
+                            groupsFailed
+                                ? 'Could not load the groups.'
+                                : 'Loading groups…'
+                        }
+                        onClose={() => setGroupsOpen(false)}
+                        onConfirm={(groups) => {
+                            const allowed = new Set(
+                                visibleSongGroups.map((group) => group.name)
+                            )
+                            onChange({
+                                ...value,
+                                song_groups: groups.filter((name) =>
+                                    allowed.has(name)
+                                ),
+                            })
+                            setGroupsOpen(false)
+                        }}
+                    />
+                </div>
+            ) : null}
             <p className='text-xs text-gray-500 dark:text-zinc-400'>
                 {song
                     ? `Song rounds use five clip stages. A wrong guess or skip unlocks a longer clip. Solving earlier scores more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
@@ -142,19 +185,6 @@ export default function DuelConfigForm({
                       ? `Classic has no guess limit. Fewer guesses and a faster solve score more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
                       : `Visual rounds keep a guess limit. The first correct answer starts a ${PRESSURE_SECONDS} second timer. Duels has no hints or skips.`}
             </p>
-            {song ? (
-                <GroupFilterModal
-                    game='song'
-                    open={filterOpen}
-                    options={songGroups}
-                    selected={value.song_groups}
-                    onClose={() => setFilterOpen(false)}
-                    onConfirm={(groups) => {
-                        setFilterOpen(false)
-                        onChange({ ...value, song_groups: groups })
-                    }}
-                />
-            ) : null}
         </div>
     )
 }

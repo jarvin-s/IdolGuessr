@@ -141,13 +141,7 @@ export function duelConfigSummary(config: DuelConfig): string {
         return `${group} · Classic · ${gens}`
     }
     if (config.game_mode === 'song') {
-        const groups =
-            config.song_groups.length === 0
-                ? 'All groups'
-                : config.song_groups.length === 1
-                  ? config.song_groups[0]
-                  : `${config.song_groups.length} groups`
-        return `Song · ${groups}`
+        return `${group} · Song · ${gens}`
     }
     const image = config.image_mode === 'zoom' ? 'Zoomed' : 'Pixelated'
     return `${group} · ${image} · ${gens}`

@@ -24,12 +24,6 @@ const MODE_LABELS = {
     song: 'Song',
 } as const
 
-function formatSongGroups(selected: string[]): string {
-    if (selected.length === 0) return 'All groups'
-    if (selected.length === 1) return selected[0]
-    return `${selected.length} groups`
-}
-
 export function DuelLobbySummary({
     config,
     isHost,
@@ -67,29 +61,30 @@ export function DuelLobbySummary({
                     icon={<ModeIcon mode={config.game_mode} />}
                     onClick={edit}
                 />
-                {song ? (
+                <SettingPill
+                    label='Group'
+                    value={GROUP_LABELS[config.group]}
+                    icon={<MaskIcon src='/icons/people.svg' size={16} />}
+                    onClick={edit}
+                />
+                <SettingPill
+                    label='Generation'
+                    value={formatGenFilter(config.gens)}
+                    icon={<StarIcon />}
+                    onClick={edit}
+                />
+                {song && config.song_groups.length > 0 ? (
                     <SettingPill
                         label='Groups'
-                        value={formatSongGroups(config.song_groups)}
+                        value={
+                            config.song_groups.length === 1
+                                ? config.song_groups[0]
+                                : `${config.song_groups.length} groups`
+                        }
                         icon={<MaskIcon src='/icons/people.svg' size={16} />}
                         onClick={edit}
                     />
-                ) : (
-                    <>
-                        <SettingPill
-                            label='Group'
-                            value={GROUP_LABELS[config.group]}
-                            icon={<MaskIcon src='/icons/people.svg' size={16} />}
-                            onClick={edit}
-                        />
-                        <SettingPill
-                            label='Generation'
-                            value={formatGenFilter(config.gens)}
-                            icon={<StarIcon />}
-                            onClick={edit}
-                        />
-                    </>
-                )}
+                ) : null}
                 <SettingPill
                     label='Players'
                     value={`${playerCount} ${playerCount === 1 ? 'player' : 'players'}`}
