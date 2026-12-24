@@ -321,7 +321,7 @@ export default function IndexModal({
                                     Song
                                 </span>
                                 <span className='text-sm text-zinc-500 dark:text-zinc-400'>
-                                    Name the song from a tiny clip
+                                    Guess the song using snippets
                                 </span>
                             </motion.button>
                         )}

@@ -453,22 +453,24 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             : 'Missed it'
 
     return (
-        <main className='flex min-h-screen flex-col items-center px-4 pb-16'>
-            <GameHeader
-                timer=''
-                gameMode='song'
-                onGameModeChange={() => setModeOpen(true)}
-                showModeToggle={false}
-                onShowHelp={() => setShowRules(true)}
-                onShowFeedback={() => setShowFeedback(true)}
-                currentStreak={
-                    mode === 'infinite'
-                        ? sessionStreak
-                        : streak?.current_streak
-                }
-            />
+        <main className='min-h-screen pb-16'>
+            <div className='mx-auto w-full sm:max-w-md'>
+                <GameHeader
+                    timer=''
+                    gameMode='song'
+                    onGameModeChange={() => setModeOpen(true)}
+                    showModeToggle={false}
+                    onShowHelp={() => setShowRules(true)}
+                    onShowFeedback={() => setShowFeedback(true)}
+                    currentStreak={
+                        mode === 'infinite'
+                            ? sessionStreak
+                            : streak?.current_streak
+                    }
+                />
+            </div>
 
-            <div className='mt-6 flex w-full max-w-md flex-col items-center gap-5'>
+            <div className='mx-auto mt-6 flex w-full max-w-md flex-col items-center gap-5 px-4'>
                 <div className='text-center'>
                     <h1 className='text-2xl font-bold tracking-tight'>
                         Song{mode === 'daily' && dailyInfo ? ` #${dailyInfo.number}` : ''}

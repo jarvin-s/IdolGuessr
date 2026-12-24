@@ -146,6 +146,7 @@ export async function getSongCatalog(
         id: Number(row.id),
         title: String(row.title),
         artist_name: String(row.artist_name),
+        group_name: row.group_name ? String(row.group_name) : null,
         search_terms: String(row.search_terms ?? ''),
     }))
 

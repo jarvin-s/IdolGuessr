@@ -103,7 +103,7 @@ export default function SongSearchInput({
                 aria-controls='song-search-listbox'
                 aria-autocomplete='list'
                 role='combobox'
-                className='w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 text-base font-medium outline-none transition-colors focus:border-pink-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-pink-500'
+                className='w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 text-base font-medium transition-colors outline-none focus:border-pink-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-pink-500'
             />
 
             <AnimatePresence>
@@ -145,7 +145,7 @@ export default function SongSearchInput({
                                             {item.title}
                                             <span className='font-normal text-gray-500 dark:text-zinc-400'>
                                                 {' '}
-                                                — {item.artist_name}
+                                                - {item.artist_name}
                                             </span>
                                         </span>
                                     </button>

@@ -25,7 +25,7 @@ export const MUSIC_GAMES: Record<
     },
     song: {
         title: 'Song',
-        tagline: 'Name the song from a tiny clip',
+        tagline: 'Guess the song using snippets',
         dailyPath: '/song',
         infinitePath: '/song/infinite',
     },

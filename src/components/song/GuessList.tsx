@@ -23,7 +23,7 @@ export default function GuessList({ guesses }: GuessListProps) {
                             <span className='w-9 shrink-0 font-mono text-xs font-semibold'>
                                 {label}
                             </span>
-                            <span>—</span>
+                            <span>-</span>
                         </div>
                     )
                 }
@@ -58,7 +58,7 @@ export default function GuessList({ guesses }: GuessListProps) {
                                 {label}
                             </span>
                             <span className='truncate'>
-                                🟩 {entry.title} — {entry.artist}
+                                🟩 {entry.title} - {entry.artist}
                             </span>
                         </motion.div>
                     )
@@ -76,7 +76,7 @@ export default function GuessList({ guesses }: GuessListProps) {
                             {label}
                         </span>
                         <span className='truncate'>
-                            🟥 {entry.title} — {entry.artist}
+                            🟥 {entry.title} - {entry.artist}
                         </span>
                     </motion.div>
                 )
