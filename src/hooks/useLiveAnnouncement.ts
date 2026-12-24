@@ -23,6 +23,10 @@ export function useLiveAnnouncement(): Announcement | null {
         }
 
         load()
+
+        const { data: auth } = supabase.auth.onAuthStateChange(() => {
+            void load()
+        })
         
         sharedSubscribers++
         if (!sharedChannel) {
@@ -40,6 +44,7 @@ export function useLiveAnnouncement(): Announcement | null {
 
         return () => {
             cancelled = true
+            auth.subscription.unsubscribe()
             sharedSubscribers--
             if (sharedSubscribers === 0 && sharedChannel) {
                 void supabase.removeChannel(sharedChannel)

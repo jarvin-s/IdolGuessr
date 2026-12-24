@@ -625,19 +625,42 @@ export interface Announcement {
     is_active: boolean
     created_at: string
     updated_at: string
+    target_user_id: string | null
+}
+
+export interface AdminPlayerSearchHit {
+    id: string
+    nickname: string | null
+    avatar_url: string | null
 }
 
 const announcementColumns =
-    'id, message, display_seconds, is_active, created_at, updated_at'
+    'id, message, display_seconds, is_active, created_at, updated_at, target_user_id'
+
+function announcementVisibleTo(
+    announcement: Announcement,
+    userId: string | null
+): boolean {
+    return (
+        announcement.target_user_id == null ||
+        announcement.target_user_id === userId
+    )
+}
 
 export async function getActiveAnnouncement(): Promise<Announcement | null> {
-    const { data, error } = await supabase
-        .from('announcements')
-        .select(announcementColumns)
-        .eq('is_active', true)
-        .maybeSingle()
+    const [{ data, error }, sessionResult] = await Promise.all([
+        supabase
+            .from('announcements')
+            .select(announcementColumns)
+            .eq('is_active', true)
+            .maybeSingle(),
+        supabase.auth.getSession(),
+    ])
     if (error) throw error
-    return (data as Announcement | null) ?? null
+    const announcement = (data as Announcement | null) ?? null
+    if (!announcement) return null
+    const userId = sessionResult.data.session?.user.id ?? null
+    return announcementVisibleTo(announcement, userId) ? announcement : null
 }
 
 export async function adminListAnnouncements(): Promise<Announcement[]> {
@@ -650,9 +673,34 @@ export async function adminListAnnouncements(): Promise<Announcement[]> {
     return (data ?? []) as Announcement[]
 }
 
+export async function adminSearchPlayers(
+    query: string
+): Promise<AdminPlayerSearchHit[]> {
+    const { data, error } = await supabase.rpc('admin_search_players', {
+        p_query: query,
+        p_limit: 8,
+    })
+    if (error) throw error
+    const rows = parseJson(data)
+    if (!Array.isArray(rows)) return []
+    return rows.flatMap((item) => {
+        if (!item || typeof item !== 'object') return []
+        const row = item as Record<string, unknown>
+        if (typeof row.id !== 'string') return []
+        return [
+            {
+                id: row.id,
+                nickname: asText(row.nickname),
+                avatar_url: asText(row.avatar_url),
+            },
+        ]
+    })
+}
+
 export async function adminPublishAnnouncement(
     message: string,
-    displaySeconds: number | null
+    displaySeconds: number | null,
+    targetUserId: string | null = null
 ): Promise<void> {
     const trimmed = message.trim()
     if (!trimmed) throw new Error('Message is empty')
@@ -660,6 +708,7 @@ export async function adminPublishAnnouncement(
         message: trimmed,
         display_seconds: displaySeconds,
         is_active: true,
+        target_user_id: targetUserId,
     })
     if (error) throw error
 }
