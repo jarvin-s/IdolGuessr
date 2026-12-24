@@ -17,7 +17,7 @@ export const DUELS_EXPLAIN: ModeExplainItem[] = [
 export const PARTY_EXPLAIN: ModeExplainItem[] = [
     {
         question: 'What is Party?',
-        answer: 'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual or Classic, the idol filters, the timer, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
+        answer: 'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual, Classic, or Song, the filters, the timer, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
     },
 ]
 

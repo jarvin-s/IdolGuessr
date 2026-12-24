@@ -79,6 +79,7 @@ export default function RoundResultOverlay({
     const damagedSide = result.damaged_team == null ? null : result.damaged_team === myTeam ? 'left' : 'right'
     const multiplier = Number(result.multiplier) || 1
     const idol = result.idol
+    const song = result.song
 
     const leftScore = useMotionValue(0)
     const rightScore = useMotionValue(0)
@@ -226,7 +227,14 @@ export default function RoundResultOverlay({
                 animate={reduce ? { opacity: 1 } : { y: 0, opacity: 1 }}
                 className='w-full max-w-sm rounded-md bg-white p-3 text-center sm:p-4 dark:bg-zinc-900'
             >
-                {idol?.img_bucket ? (
+                {song?.artwork_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        src={song.artwork_url}
+                        alt=''
+                        className={`mx-auto aspect-square w-full rounded-lg object-cover ${look.image}`}
+                    />
+                ) : idol?.img_bucket ? (
                     <div className={`mx-auto w-full ${look.image}`}>
                         <DuelRoundImage
                             idol={idol}

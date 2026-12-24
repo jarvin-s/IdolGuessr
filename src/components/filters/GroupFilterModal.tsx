@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { GroupOption, MusicGame } from '@/lib/music'
 import PinkButton from '@/components/ui/PinkButton'
 
@@ -124,8 +125,8 @@ function GroupFilterDialog({
         onConfirm(allSelected ? [] : names.filter((name) => draft.has(name)))
     }
 
-    return (
-        <div className='fixed inset-0 z-[600] overflow-y-auto bg-black/40 p-4'>
+    const dialog = (
+        <div className='fixed inset-0 z-[700] overflow-y-auto bg-black/40 p-4'>
             <div className='flex min-h-full items-center justify-center'>
                 <div
                     className='modal-fade-in relative w-full max-w-sm rounded-md bg-white p-8 dark:bg-zinc-900'
@@ -286,6 +287,9 @@ function GroupFilterDialog({
             </div>
         </div>
     )
+
+    if (typeof document === 'undefined') return dialog
+    return createPortal(dialog, document.body)
 }
 
 function CheckIcon({ className }: { className?: string }) {

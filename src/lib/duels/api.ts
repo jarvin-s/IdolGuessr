@@ -174,6 +174,14 @@ export async function submitDuelClassicGuess(matchId: string, roundNo: number, g
     return { ...result, feedback }
 }
 
+export function submitDuelSongGuess(matchId: string, roundNo: number, guessId: number | null) {
+    return rpc<DuelGuessResult>('submit_duel_song_guess', {
+        p_match: matchId,
+        p_round: roundNo,
+        p_guess_id: guessId,
+    })
+}
+
 export function resolveDuelRound(matchId: string, roundNo: number) {
     return rpc<DuelState>('resolve_duel_round', { p_match: matchId, p_round: roundNo })
 }

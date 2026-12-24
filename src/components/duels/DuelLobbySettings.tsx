@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import DuelConfigForm from '@/components/duels/DuelConfigForm'
 import { LobbySectionLabel } from '@/components/duels/DuelLobbyInvite'
 import MaskIcon from '@/components/icons/MaskIcon'
+import SongIcon from '@/components/icons/SongIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
 import { IMAGE_MODE_LABELS } from '@/utils/difficulty'
 import { formatGenFilter } from '@/utils/genFilter'
@@ -20,7 +21,14 @@ const MODE_LABELS = {
     visual: 'Visual',
     classic: 'Classic',
     unshuffled: 'Unshuffled',
+    song: 'Song',
 } as const
+
+function formatSongGroups(selected: string[]): string {
+    if (selected.length === 0) return 'All groups'
+    if (selected.length === 1) return selected[0]
+    return `${selected.length} groups`
+}
 
 export function DuelLobbySummary({
     config,
@@ -34,9 +42,10 @@ export function DuelLobbySummary({
     onOpen: () => void
 }) {
     const edit = isHost ? onOpen : undefined
+    const song = config.game_mode === 'song'
     const modeLabel =
-        config.game_mode === 'classic'
-            ? MODE_LABELS.classic
+        config.game_mode === 'classic' || song
+            ? MODE_LABELS[config.game_mode]
             : `${MODE_LABELS[config.game_mode]} · ${IMAGE_MODE_LABELS[config.image_mode]}`
 
     return (
@@ -58,18 +67,29 @@ export function DuelLobbySummary({
                     icon={<ModeIcon mode={config.game_mode} />}
                     onClick={edit}
                 />
-                <SettingPill
-                    label='Group'
-                    value={GROUP_LABELS[config.group]}
-                    icon={<MaskIcon src='/icons/people.svg' size={16} />}
-                    onClick={edit}
-                />
-                <SettingPill
-                    label='Generation'
-                    value={formatGenFilter(config.gens)}
-                    icon={<StarIcon />}
-                    onClick={edit}
-                />
+                {song ? (
+                    <SettingPill
+                        label='Groups'
+                        value={formatSongGroups(config.song_groups)}
+                        icon={<MaskIcon src='/icons/people.svg' size={16} />}
+                        onClick={edit}
+                    />
+                ) : (
+                    <>
+                        <SettingPill
+                            label='Group'
+                            value={GROUP_LABELS[config.group]}
+                            icon={<MaskIcon src='/icons/people.svg' size={16} />}
+                            onClick={edit}
+                        />
+                        <SettingPill
+                            label='Generation'
+                            value={formatGenFilter(config.gens)}
+                            icon={<StarIcon />}
+                            onClick={edit}
+                        />
+                    </>
+                )}
                 <SettingPill
                     label='Players'
                     value={`${playerCount} ${playerCount === 1 ? 'player' : 'players'}`}
@@ -156,6 +176,7 @@ function SettingPill({
 
 function ModeIcon({ mode }: { mode: DuelConfig['game_mode'] }) {
     if (mode === 'unshuffled') return <UnshuffledIcon size={16} />
+    if (mode === 'song') return <SongIcon size={16} />
     if (mode === 'visual') return <MaskIcon src='/icons/image.svg' size={16} />
     return (
         <svg

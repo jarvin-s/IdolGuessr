@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import DuelClassicBoard from '@/components/duels/DuelClassicBoard'
+import DuelSongBoard from '@/components/duels/DuelSongBoard'
 import DuelFoundModal from '@/components/duels/DuelFoundModal'
 import DuelButton from '@/components/duels/DuelButton'
 import DuelGuessInput from '@/components/duels/DuelGuessInput'
@@ -169,6 +170,7 @@ export default function DuelMatchPage() {
 
     const round = state.current_round
     const classic = state.config.game_mode === 'classic'
+    const song = state.config.game_mode === 'song'
     const showOverlay =
         (match.phase === 'intermission' || match.phase === 'final_result') && !!state.last_result
     const showResult = match.phase === 'finished'
@@ -262,6 +264,44 @@ export default function DuelMatchPage() {
                                 roundNo={round.round_no}
                                 onGuess={async (candidate) => {
                                     await match.submitClassicGuess(candidate.id)
+                                }}
+                            />
+                        ) : (
+                            <div className='min-h-[70vh] w-full rounded-lg bg-zinc-100 dark:bg-zinc-800' />
+                        )}
+                        {showWaiting ? <WaitingForPlayers players={state.players} /> : null}
+                        {showCountdown ? (
+                            <MatchCountdown
+                                secondsToStart={match.secondsLeft}
+                                multiplier={round?.multiplier ?? 1}
+                            />
+                        ) : null}
+                        {showOverlay && state.last_result ? (
+                            <RoundResultOverlay
+                                result={state.last_result}
+                                players={state.players}
+                                myTeam={state.my_team}
+                                imageMode={state.config.image_mode}
+                                variant='slow'
+                                onDamageApplied={displayed.apply}
+                            />
+                        ) : null}
+                    </div>
+                ) : song ? (
+                    <div className={`relative w-full ${playing && round ? '' : 'min-h-[70vh]'}`}>
+                        {playing && round?.song ? (
+                            <DuelSongBoard
+                                song={round.song}
+                                feedback={round.my_feedback ?? []}
+                                disabled={match.phase !== 'playing'}
+                                solved={solved}
+                                done={round.my_done}
+                                roundNo={round.round_no}
+                                onGuess={async (track) => {
+                                    await match.submitSongGuess(track.id)
+                                }}
+                                onSkip={async () => {
+                                    await match.submitSongGuess(null)
                                 }}
                             />
                         ) : (

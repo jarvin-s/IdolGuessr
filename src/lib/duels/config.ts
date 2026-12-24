@@ -16,12 +16,14 @@ export const DUEL_MAX_PLAYERS = 20
 export const DUEL_ROUND_SECOND_OPTIONS = [20, 30, 45, 60] as const
 export const DUEL_GUESS_OPTIONS = [4, 6] as const
 export const CLASSIC_GUESS_OPTIONS = [4, 6, 8, 10] as const
+export const SONG_GUESS_OPTIONS = [5] as const
 
 export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     game_mode: 'visual',
     image_mode: 'pixelated',
     group: 'both',
     gens: [...INFINITE_GEN_VALUES],
+    song_groups: [],
     max_players: DUEL_MAX_PLAYERS,
     round_seconds: 0,
     max_guesses: 6,
@@ -32,7 +34,19 @@ function isGroup(value: unknown): value is DuelGroup {
 }
 
 function isGameMode(value: unknown): value is DuelGameMode {
-    return value === 'visual' || value === 'classic' || value === 'unshuffled'
+    return value === 'visual' || value === 'classic' || value === 'unshuffled' || value === 'song'
+}
+
+function normalizeSongGroups(value: unknown): string[] {
+    if (!Array.isArray(value)) return []
+    return [
+        ...new Set(
+            value
+                .filter((name): name is string => typeof name === 'string')
+                .map((name) => name.trim())
+                .filter((name) => name.length > 0 && name.length <= 120)
+        ),
+    ].sort((a, b) => a.localeCompare(b))
 }
 
 function isRoundSeconds(value: unknown): value is DuelRoundSeconds {
@@ -40,11 +54,15 @@ function isRoundSeconds(value: unknown): value is DuelRoundSeconds {
 }
 
 export function guessOptionsFor(mode: DuelGameMode): readonly DuelMaxGuesses[] {
-    return mode === 'classic' ? CLASSIC_GUESS_OPTIONS : DUEL_GUESS_OPTIONS
+    if (mode === 'classic') return CLASSIC_GUESS_OPTIONS
+    if (mode === 'song') return SONG_GUESS_OPTIONS
+    return DUEL_GUESS_OPTIONS
 }
 
 export function defaultMaxGuesses(mode: DuelGameMode): DuelMaxGuesses {
-    return mode === 'classic' ? 6 : 4
+    if (mode === 'classic') return 6
+    if (mode === 'song') return 5
+    return 4
 }
 
 function clampMaxGuesses(mode: DuelGameMode, value: unknown): DuelMaxGuesses {
@@ -76,6 +94,7 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
         image_mode: isImageMode(raw.image_mode) ? raw.image_mode : 'pixelated',
         group: isGroup(raw.group) ? raw.group : 'both',
         gens: gens.length > 0 ? gens : [...INFINITE_GEN_VALUES],
+        song_groups: normalizeSongGroups(raw.song_groups),
         max_players: isMaxPlayers(raw.max_players) ? raw.max_players : DUEL_MAX_PLAYERS,
         round_seconds: isRoundSeconds(raw.round_seconds) ? raw.round_seconds : 0,
         max_guesses: clampMaxGuesses(
@@ -120,6 +139,15 @@ export function duelConfigSummary(config: DuelConfig): string {
               : 'Girl groups'
     if (config.game_mode === 'classic') {
         return `${group} · Classic · ${gens}`
+    }
+    if (config.game_mode === 'song') {
+        const groups =
+            config.song_groups.length === 0
+                ? 'All groups'
+                : config.song_groups.length === 1
+                  ? config.song_groups[0]
+                  : `${config.song_groups.length} groups`
+        return `Song · ${groups}`
     }
     const image = config.image_mode === 'zoom' ? 'Zoomed' : 'Pixelated'
     return `${group} · ${image} · ${gens}`

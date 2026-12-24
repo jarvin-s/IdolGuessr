@@ -48,6 +48,8 @@ export default function DuelPartySettingsModal({
         disabled: option.value < playerCount,
     }))
     const classic = config.game_mode === 'classic'
+    const song = config.game_mode === 'song'
+    const hideGuesses = classic || song
     const guessOptions: DropdownOption<DuelMaxGuesses>[] = guessOptionsFor(config.game_mode).map(
         (guesses) => ({
             value: guesses,
@@ -99,14 +101,14 @@ export default function DuelPartySettingsModal({
                                     value={config.max_players}
                                     onChange={(max_players) => onChangeConfig({ ...config, max_players })}
                                 />
-                                <div className={classic ? '' : 'grid grid-cols-2 gap-3'}>
+                                <div className={hideGuesses ? '' : 'grid grid-cols-2 gap-3'}>
                                     <Dropdown
                                         label='Round length'
                                         options={ROUND_OPTIONS}
                                         value={config.round_seconds}
                                         onChange={(round_seconds) => onChangeConfig({ ...config, round_seconds })}
                                     />
-                                    {classic ? null : (
+                                    {hideGuesses ? null : (
                                         <Dropdown
                                             label='Guesses'
                                             options={guessOptions}
@@ -116,7 +118,9 @@ export default function DuelPartySettingsModal({
                                     )}
                                 </div>
                                 <p className='text-xs text-gray-500 dark:text-zinc-400'>
-                                    No timer waits until the first correct answer. That answer starts a {PRESSURE_SECONDS} second timer, and those {PRESSURE_SECONDS} seconds always apply.
+                                    {song
+                                        ? `Song uses five clip stages. No timer waits until the first correct answer. That answer starts a ${PRESSURE_SECONDS} second timer, and those ${PRESSURE_SECONDS} seconds always apply.`
+                                        : `No timer waits until the first correct answer. That answer starts a ${PRESSURE_SECONDS} second timer, and those ${PRESSURE_SECONDS} seconds always apply.`}
                                 </p>
                             </div>
                             {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}
