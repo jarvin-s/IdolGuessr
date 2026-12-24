@@ -33,6 +33,7 @@ export default function AdminDashboard() {
     const [announcementLive, setAnnouncementLive] = useState<boolean | null>(
         null
     )
+    const [announcementTargeted, setAnnouncementTargeted] = useState(false)
 
     const load = useCallback(async () => {
         try {
@@ -46,6 +47,8 @@ export default function AdminDashboard() {
                     ? announcements.some((item) => item.is_active)
                     : null
             )
+            const live = announcements?.find((item) => item.is_active) ?? null
+            setAnnouncementTargeted(Boolean(live?.target_user_id))
             setError(null)
         } catch (err) {
             console.error('Error loading support overview:', err)
@@ -149,9 +152,11 @@ export default function AdminDashboard() {
                     <h2 className='text-sm font-medium'>Announcements</h2>
                     <p className='mt-2 text-sm text-zinc-500'>
                         {announcementLive === null
-                            ? 'Publish a live message to everyone on the site.'
+                            ? 'Publish a live message to everyone, or to one player.'
                             : announcementLive
-                              ? 'A message is live on the site.'
+                              ? announcementTargeted
+                                ? 'A message is live for one player.'
+                                : 'A message is live on the site.'
                               : 'Nothing is live right now.'}
                     </p>
                     <Link
