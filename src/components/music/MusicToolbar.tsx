@@ -23,35 +23,22 @@ export function FilterIcon() {
 
 export interface MusicToolbarProps {
     mode: PlayMode
-    onOpenModePicker: () => void
     onOpenFilter?: () => void
     filterActive?: boolean
-    onRandomSong?: () => void
-    loading?: boolean
     leftAction?: ReactNode
     rightAction?: ReactNode
 }
 
 export default function MusicToolbar({
     mode,
-    onOpenModePicker,
     onOpenFilter,
     filterActive = false,
-    onRandomSong,
-    loading = false,
     leftAction,
     rightAction,
 }: MusicToolbarProps) {
     return (
         <div className='flex min-w-0 flex-wrap items-center justify-center gap-1.5 md:gap-2'>
             {leftAction}
-            <button
-                type='button'
-                onClick={onOpenModePicker}
-                className='inline-flex cursor-pointer items-center justify-center rounded-full bg-zinc-500 px-3 py-2 text-[13px] font-bold whitespace-nowrap text-white transition-colors hover:bg-zinc-600 md:text-sm dark:bg-zinc-800 dark:hover:bg-zinc-700'
-            >
-                {mode === 'daily' ? 'Daily' : 'Infinite'}
-            </button>
             {mode === 'infinite' && onOpenFilter && (
                 <button
                     type='button'
@@ -64,24 +51,6 @@ export default function MusicToolbar({
                     }`}
                 >
                     <FilterIcon />
-                </button>
-            )}
-            {mode === 'infinite' && onRandomSong && (
-                <button
-                    type='button'
-                    onClick={onRandomSong}
-                    disabled={loading}
-                    className='inline-flex cursor-pointer items-center justify-center gap-1 rounded-full bg-zinc-500 px-3 py-2 text-[13px] font-bold whitespace-nowrap text-white transition-colors hover:bg-zinc-600 disabled:opacity-60 md:text-sm dark:bg-zinc-800 dark:hover:bg-zinc-700'
-                >
-                    <span
-                        aria-hidden
-                        className='inline-block h-4 w-4 bg-current mask-contain mask-center mask-no-repeat'
-                        style={{
-                            maskImage: 'url(/icons/dice.svg)',
-                            WebkitMaskImage: 'url(/icons/dice.svg)',
-                        }}
-                    />
-                    {loading ? 'Loading…' : 'Get random song'}
                 </button>
             )}
             {rightAction}

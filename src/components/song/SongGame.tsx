@@ -1,13 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import copy from 'copy-to-clipboard'
 import posthog from 'posthog-js'
 import GameHeader from '@/components/game/GameHeader'
 import SongFilterModal from '@/components/filters/SongFilterModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
-import GameModeModal from '@/components/modals/GameModeModal'
 import PauseModal from '@/components/modals/PauseModal'
 import AppleMusicCredit from '@/components/music/AppleMusicCredit'
 import MusicResultModal from '@/components/music/MusicResultModal'
@@ -53,40 +51,14 @@ import {
     saveSongGroupType,
     type SongGroupType,
 } from '@/utils/musicStorage'
-import {
-    DEFAULT_INFINITE_GEN_FILTER,
-    formatGenFilter,
-} from '@/utils/genFilter'
+import { DEFAULT_INFINITE_GEN_FILTER } from '@/utils/genFilter'
 import { songShareText } from '@/utils/shareText'
 
 const RECENT_LIMIT = 50
 const REVEAL_PREVIEW_SEC = 15
 
-function formatGroupSelection(selected: string[]): string {
-    if (selected.length === 0) return 'All groups'
-    if (selected.length === 1) return selected[0]
-    return `${selected.length} groups`
-}
-
-function formatSongFilterLabel(
-    groups: string[],
-    group: SongGroupType,
-    gens: number[]
-): string {
-    if (groups.length > 0) return formatGroupSelection(groups)
-    const parts: string[] = []
-    if (group === 'girl-group') parts.push('Girl groups')
-    if (group === 'boy-group') parts.push('Boy groups')
-    if (gens.length > 0 && gens.length < DEFAULT_INFINITE_GEN_FILTER.length) {
-        parts.push(formatGenFilter(gens))
-    }
-    return parts.length > 0 ? parts.join(' · ') : 'All groups'
-}
-
 export default function SongGame({ mode }: { mode: PlayMode }) {
-    const router = useRouter()
-
-    const [started, setStarted] = useState(false)
+    const [started, setStarted] = useState(mode === 'infinite')
     const [loading, setLoading] = useState(true)
     const [roundLoading, setRoundLoading] = useState(false)
     const [submitting, setSubmitting] = useState(false)
@@ -121,7 +93,6 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
     const recentTrackIds = useRef<number[]>([])
 
     // Modals & UI flags
-    const [modeOpen, setModeOpen] = useState(false)
     const [filterOpen, setFilterOpen] = useState(false)
     const [showRules, setShowRules] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
@@ -351,16 +322,26 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             return
         }
         setHasPlayedFirstClip(true)
+        void unlock()
         playRange(clipStartSec, currentDuration, clipStartMs === 0)
-    }, [playing, stop, playRange, clipStartSec, currentDuration, clipStartMs])
+    }, [
+        playing,
+        stop,
+        unlock,
+        playRange,
+        clipStartSec,
+        currentDuration,
+        clipStartMs,
+    ])
 
     const handlePlayRevealPreview = useCallback(() => {
         if (playing) {
             stop()
             return
         }
+        void unlock()
         playRange(clipStartSec, REVEAL_PREVIEW_SEC, clipStartMs === 0)
-    }, [playing, stop, playRange, clipStartSec, clipStartMs])
+    }, [playing, stop, unlock, playRange, clipStartSec, clipStartMs])
 
     const recordCompletedTrack = useCallback(
         (res: {
@@ -544,7 +525,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 <GameHeader
                     timer=''
                     gameMode='song'
-                    onGameModeChange={() => setModeOpen(true)}
+                    onGameModeChange={() => {}}
                     showModeToggle={false}
                     onShowHelp={() => setShowRules(true)}
                     onShowFeedback={() => setShowFeedback(true)}
@@ -575,22 +556,13 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     )}
                 </div>
 
-                <MusicToolbar
-                    mode={mode}
-                    onOpenModePicker={() => setModeOpen(true)}
-                    onOpenFilter={
-                        mode === 'infinite'
-                            ? () => setFilterOpen(true)
-                            : undefined
-                    }
-                    filterActive={isSongFilterActive(songFilter)}
-                    onRandomSong={
-                        mode === 'infinite'
-                            ? () => void loadInfiniteRound()
-                            : undefined
-                    }
-                    loading={roundLoading}
-                />
+                {mode === 'infinite' && (
+                    <MusicToolbar
+                        mode={mode}
+                        onOpenFilter={() => setFilterOpen(true)}
+                        filterActive={isSongFilterActive(songFilter)}
+                    />
+                )}
 
                 {error && (
                     <div className='w-full rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-center text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300'>
@@ -744,40 +716,19 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 onResume={() => setPaused(false)}
             />
 
-            <GameModeModal
-                game='song'
-                open={modeOpen}
-                active={mode}
-                onClose={() => setModeOpen(false)}
-                onDaily={() => {
-                    setModeOpen(false)
-                    if (mode !== 'daily') router.push('/song')
-                }}
-                onUnlimited={() => {
-                    setModeOpen(false)
-                    if (mode !== 'infinite') router.push('/song/infinite')
-                }}
-            />
-
-            <MusicStartModal
-                game='song'
-                open={!started && !finished}
-                mode={mode}
-                loading={loading || roundLoading}
-                error={error}
-                groupLabel={formatSongFilterLabel(
-                    selectedGroups,
-                    groupType,
-                    gens
-                )}
-                onChooseGroups={
-                    mode === 'infinite' ? () => setFilterOpen(true) : undefined
-                }
-                onStart={() => {
-                    setStarted(true)
-                    void unlock()
-                }}
-            />
+            {mode === 'daily' && (
+                <MusicStartModal
+                    game='song'
+                    open={!started && !finished}
+                    mode={mode}
+                    loading={loading || roundLoading}
+                    error={error}
+                    onStart={() => {
+                        setStarted(true)
+                        void unlock()
+                    }}
+                />
+            )}
 
             {mode === 'infinite' && (
                 <SongFilterModal
