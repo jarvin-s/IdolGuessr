@@ -3,13 +3,13 @@ import { MODE_META, type MusicGame, type PlayMode } from '@/lib/music'
 import type { UnshuffledMode } from '@/lib/unshuffled'
 import type { ThemeChoice } from '@/components/theme/theme'
 
-export type NavGameMode = 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels' | 'song'
+export type NavGameMode = 'daily' | 'unlimited' | 'hangul' | 'classic' | 'duels' | 'encore'
 
 export type GameId =
     | 'classic'
     | 'visual'
     | 'unshuffled'
-    | 'song'
+    | 'encore'
     | 'hangul'
     | 'multiplayer'
 
@@ -35,7 +35,7 @@ export function nextTheme(current: ThemeChoice): ThemeChoice {
 export function gameFromPath(pathname: string): GameId | null {
     if (pathname.startsWith('/classic')) return 'classic'
     if (pathname.startsWith('/unshuffled')) return 'unshuffled'
-    if (pathname.startsWith('/song')) return 'song'
+    if (pathname.startsWith('/encore')) return 'encore'
     if (pathname.startsWith('/hangul')) return 'hangul'
     if (
         pathname.startsWith('/duels') ||

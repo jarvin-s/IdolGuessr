@@ -3,33 +3,33 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import PinkButton from '@/components/ui/PinkButton'
-import type { SongGroup } from '@/lib/song'
-import { filterSongGroups } from '@/lib/songFilter'
+import type { EncoreGroup } from '@/lib/encore'
+import { filterEncoreGroups } from '@/lib/encoreFilter'
 import {
     DEFAULT_INFINITE_GEN_FILTER,
     INFINITE_GEN_OPTIONS,
     INFINITE_GEN_VALUES,
 } from '@/utils/genFilter'
-import type { SongGroupType } from '@/utils/musicStorage'
+import type { EncoreGroupType } from '@/utils/musicStorage'
 
-const GROUP_OPTIONS: { value: SongGroupType; label: string }[] = [
+const GROUP_OPTIONS: { value: EncoreGroupType; label: string }[] = [
     { value: 'both', label: 'Both' },
     { value: 'boy-group', label: 'Boy groups' },
     { value: 'girl-group', label: 'Girl groups' },
 ]
 
-export interface SongFilterValue {
+export interface EncoreFilterValue {
     groups: string[]
-    group: SongGroupType
+    group: EncoreGroupType
     gens: number[]
 }
 
-interface SongFilterModalProps {
+interface EncoreFilterModalProps {
     open: boolean
-    options: SongGroup[]
-    value: SongFilterValue
+    options: EncoreGroup[]
+    value: EncoreFilterValue
     onClose: () => void
-    onConfirm: (value: SongFilterValue) => void
+    onConfirm: (value: EncoreFilterValue) => void
 }
 
 function formatGroupSelection(selected: string[]): string {
@@ -38,15 +38,15 @@ function formatGroupSelection(selected: string[]): string {
     return `${selected.length} groups`
 }
 
-export default function SongFilterModal({
+export default function EncoreFilterModal({
     open,
     options,
     value,
     onClose,
     onConfirm,
-}: SongFilterModalProps) {
+}: EncoreFilterModalProps) {
     const [groups, setGroups] = useState<string[]>(value.groups)
-    const [group, setGroup] = useState<SongGroupType>(value.group)
+    const [group, setGroup] = useState<EncoreGroupType>(value.group)
     const [gens, setGens] = useState<number[]>(
         value.gens.length > 0 ? value.gens : DEFAULT_INFINITE_GEN_FILTER
     )
@@ -86,7 +86,7 @@ export default function SongFilterModal({
     }, [groupOpen, genOpen])
 
     const visibleGroups = useMemo(
-        () => filterSongGroups(options, { group, gens }),
+        () => filterEncoreGroups(options, { group, gens }),
         [options, group, gens]
     )
     const visibleNames = useMemo(
@@ -122,7 +122,7 @@ export default function SongFilterModal({
                         className='modal-fade-in relative w-full max-w-sm rounded-md bg-white p-10 text-left shadow-xl dark:bg-zinc-900'
                         role='dialog'
                         aria-modal='true'
-                        aria-labelledby='song-filter-title'
+                        aria-labelledby='encore-filter-title'
                     >
                         <button
                             type='button'
@@ -145,7 +145,7 @@ export default function SongFilterModal({
                             </svg>
                         </button>
                         <h2
-                            id='song-filter-title'
+                            id='encore-filter-title'
                             className='text-center text-xl font-bold uppercase md:text-2xl'
                         >
                             Filters
@@ -290,7 +290,7 @@ export default function SongFilterModal({
                 </div>
             </div>
             <GroupFilterModal
-                game='song'
+                game='encore'
                 open={groupsOpen}
                 options={visibleGroups}
                 selected={selectedVisible}

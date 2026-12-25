@@ -10,6 +10,12 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(url, 308)
     }
 
+    if (pathname === '/song' || pathname.startsWith('/song/')) {
+        const url = request.nextUrl.clone()
+        url.pathname = pathname.replace(/^\/song/, '/encore')
+        return NextResponse.redirect(url, 308)
+    }
+
     if (pathname === '/join' || pathname === '/duels' || pathname === '/party') {
         const code = searchParams.get('code')?.trim().toUpperCase()
         if (code || pathname === '/join') {

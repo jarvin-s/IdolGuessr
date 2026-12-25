@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import copy from 'copy-to-clipboard'
 import posthog from 'posthog-js'
 import GameHeader from '@/components/game/GameHeader'
-import SongFilterModal from '@/components/filters/SongFilterModal'
+import EncoreFilterModal from '@/components/filters/EncoreFilterModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import AppleMusicCredit from '@/components/music/AppleMusicCredit'
 import MusicResultModal from '@/components/music/MusicResultModal'
@@ -12,62 +12,62 @@ import MusicRulesModal from '@/components/music/MusicRulesModal'
 import MusicStartModal from '@/components/music/MusicStartModal'
 import MusicToolbar from '@/components/music/MusicToolbar'
 import PlaybackControls from '@/components/music/PlaybackControls'
-import GuessList from '@/components/song/GuessList'
-import SongSearchInput from '@/components/song/SongSearchInput'
-import StageBar from '@/components/song/StageBar'
+import GuessList from '@/components/encore/GuessList'
+import EncoreSearchInput from '@/components/encore/EncoreSearchInput'
+import StageBar from '@/components/encore/StageBar'
 import GuessDistribution from '@/components/stats/GuessDistribution'
 import { useSnippetPlayer } from '@/hooks/useSnippetPlayer'
 import type { PlayMode } from '@/lib/music'
-import { getSongStreak, subscribePlayer } from '@/lib/player'
+import { getEncoreStreak, subscribePlayer } from '@/lib/player'
 import {
     deriveStageStatuses,
-    getSongCatalog,
-    getSongDaily,
-    getSongGroups,
+    getEncoreCatalog,
+    getEncoreDaily,
+    getEncoreGroups,
     pointsForStage,
-    reportSongPreviewFailure,
-    SONG_SKIP_LABELS,
-    SONG_STAGE_LABELS,
-    SONG_STAGES,
-    startSongRound,
-    submitSongGuess,
-    type SongAnswer,
-    type SongGroup,
-    type SongGuessEntry,
-    type SongStreakPayload,
-} from '@/lib/song'
-import type { SongCatalogItem } from '@/lib/songSearch'
+    reportEncorePreviewFailure,
+    ENCORE_SKIP_LABELS,
+    ENCORE_STAGE_LABELS,
+    ENCORE_STAGES,
+    startEncoreRound,
+    submitEncoreGuess,
+    type EncoreAnswer,
+    type EncoreGroup,
+    type EncoreGuessEntry,
+    type EncoreStreakPayload,
+} from '@/lib/encore'
+import type { EncoreCatalogItem } from '@/lib/encoreSearch'
 import {
-    filterSongCatalog,
-    isSongFilterActive,
-    resolveSongFilterGroups,
-} from '@/lib/songFilter'
+    filterEncoreCatalog,
+    isEncoreFilterActive,
+    resolveEncoreFilterGroups,
+} from '@/lib/encoreFilter'
 import {
     loadGroups,
-    loadSongGens,
-    loadSongGroupType,
+    loadEncoreGens,
+    loadEncoreGroupType,
     saveGroups,
-    saveSongGens,
-    saveSongGroupType,
-    type SongGroupType,
+    saveEncoreGens,
+    saveEncoreGroupType,
+    type EncoreGroupType,
 } from '@/utils/musicStorage'
 import { DEFAULT_INFINITE_GEN_FILTER } from '@/utils/genFilter'
-import { songShareText } from '@/utils/shareText'
+import { encoreShareText } from '@/utils/shareText'
 
 const RECENT_LIMIT = 50
 const REVEAL_PREVIEW_SEC = 15
 
-export default function SongGame({ mode }: { mode: PlayMode }) {
+export default function EncoreGame({ mode }: { mode: PlayMode }) {
     const [started, setStarted] = useState(mode === 'infinite')
     const [loading, setLoading] = useState(true)
     const [roundLoading, setRoundLoading] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState('')
 
-    const [catalog, setCatalog] = useState<SongCatalogItem[]>([])
-    const [songGroups, setSongGroups] = useState<SongGroup[]>([])
+    const [catalog, setCatalog] = useState<EncoreCatalogItem[]>([])
+    const [encoreGroups, setEncoreGroups] = useState<EncoreGroup[]>([])
     const [selectedGroups, setSelectedGroups] = useState<string[]>([])
-    const [groupType, setGroupType] = useState<SongGroupType>('both')
+    const [groupType, setGroupType] = useState<EncoreGroupType>('both')
     const [gens, setGens] = useState<number[]>(DEFAULT_INFINITE_GEN_FILTER)
 
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -83,9 +83,9 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
     const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing')
     const [stage, setStage] = useState(1)
-    const [guesses, setGuesses] = useState<SongGuessEntry[]>([])
-    const [answer, setAnswer] = useState<SongAnswer | null>(null)
-    const [streak, setStreak] = useState<SongStreakPayload | null>(null)
+    const [guesses, setGuesses] = useState<EncoreGuessEntry[]>([])
+    const [answer, setAnswer] = useState<EncoreAnswer | null>(null)
+    const [streak, setStreak] = useState<EncoreStreakPayload | null>(null)
 
     // Infinite session stats
     const [sessionPoints, setSessionPoints] = useState(0)
@@ -93,7 +93,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
     // Load the saved streak, and follow it when the player overview changes
     useEffect(() => {
-        const sync = () => setStreak(getSongStreak(mode))
+        const sync = () => setStreak(getEncoreStreak(mode))
         sync()
         return subscribePlayer(sync)
     }, [mode])
@@ -110,9 +110,9 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
     const handlePreviewLoadError = useCallback(() => {
         if (!previewUrl || failureReportedRef.current === previewUrl) return
         failureReportedRef.current = previewUrl
-        void reportSongPreviewFailure(
+        void reportEncorePreviewFailure(
             mode,
-            resolveSongFilterGroups(songGroups, {
+            resolveEncoreFilterGroups(encoreGroups, {
                 groups: selectedGroups,
                 group: groupType,
                 gens,
@@ -132,7 +132,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             .catch(() => {
                 setError('Could not load the song preview. Please try again.')
             })
-    }, [mode, previewUrl, selectedGroups, songGroups, groupType, gens])
+    }, [mode, previewUrl, selectedGroups, encoreGroups, groupType, gens])
 
     const {
         playRange,
@@ -155,7 +155,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         }
     }, [mode, hasPlayedFirstClip, nextPreviewUrl, preload])
 
-    const songFilter = useMemo(
+    const encoreFilter = useMemo(
         () => ({
             groups: selectedGroups,
             group: groupType,
@@ -164,8 +164,8 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         [selectedGroups, groupType, gens]
     )
     const activeGroups = useMemo(
-        () => resolveSongFilterGroups(songGroups, songFilter),
-        [songGroups, songFilter]
+        () => resolveEncoreFilterGroups(encoreGroups, encoreFilter),
+        [encoreGroups, encoreFilter]
     )
 
     const loadInfiniteRound = useCallback(
@@ -175,7 +175,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             setError('')
             stop()
             try {
-                const round = await startSongRound(
+                const round = await startEncoreRound(
                     roundGroups,
                     recentTrackIds.current
                 )
@@ -190,14 +190,14 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 setHasPlayedFirstClip(false)
                 failureReportedRef.current = null
                 if (catalog.length === 0) {
-                    const items = await getSongCatalog(round.catalog_version)
+                    const items = await getEncoreCatalog(round.catalog_version)
                     setCatalog(items)
                 }
             } catch (err) {
                 setError(
                     err instanceof Error
                         ? err.message
-                        : 'Could not start a new Song round.'
+                        : 'Could not start a new Encore round.'
                 )
             } finally {
                 setRoundLoading(false)
@@ -215,7 +215,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         void (async () => {
             try {
                 if (mode === 'daily') {
-                    const daily = await getSongDaily()
+                    const daily = await getEncoreDaily()
                     if (cancelled) return
                     setDailyInfo({
                         dailyId: daily.daily_id,
@@ -235,28 +235,28 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     ) {
                         setStarted(true)
                     }
-                    const items = await getSongCatalog(daily.catalog_version)
+                    const items = await getEncoreCatalog(daily.catalog_version)
                     if (!cancelled) setCatalog(items)
                 } else {
-                    const groups = await getSongGroups()
+                    const groups = await getEncoreGroups()
                     if (cancelled) return
-                    const savedGroups = loadGroups('song')
+                    const savedGroups = loadGroups('encore')
                     const known = new Set(groups.map((group) => group.name))
                     const validGroups =
                         groups.length > 0
                             ? savedGroups.filter((name) => known.has(name))
                             : savedGroups
                     if (validGroups.length !== savedGroups.length) {
-                        saveGroups('song', validGroups)
+                        saveGroups('encore', validGroups)
                     }
-                    const savedGroupType = loadSongGroupType()
-                    const savedGens = loadSongGens()
-                    setSongGroups(groups)
+                    const savedGroupType = loadEncoreGroupType()
+                    const savedGens = loadEncoreGens()
+                    setEncoreGroups(groups)
                     setSelectedGroups(validGroups)
                     setGroupType(savedGroupType)
                     setGens(savedGens)
-                    const round = await startSongRound(
-                        resolveSongFilterGroups(groups, {
+                    const round = await startEncoreRound(
+                        resolveEncoreFilterGroups(groups, {
                             groups: validGroups,
                             group: savedGroupType,
                             gens: savedGens,
@@ -271,7 +271,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     setStage(1)
                     setGuesses([])
                     setAnswer(null)
-                    const items = await getSongCatalog(round.catalog_version)
+                    const items = await getEncoreCatalog(round.catalog_version)
                     if (!cancelled) setCatalog(items)
                 }
             } catch (err) {
@@ -279,7 +279,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     setError(
                         err instanceof Error
                             ? err.message
-                            : 'Could not load Song mode.'
+                            : 'Could not load Encore.'
                     )
                 }
             } finally {
@@ -302,11 +302,11 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
     const guessCatalog = useMemo(() => {
         if (mode !== 'infinite') return catalog
-        return filterSongCatalog(catalog, songFilter)
-    }, [catalog, mode, songFilter])
+        return filterEncoreCatalog(catalog, encoreFilter)
+    }, [catalog, mode, encoreFilter])
 
     const stageStatuses = useMemo(() => deriveStageStatuses(guesses), [guesses])
-    const currentDuration = SONG_STAGES[Math.min(Math.max(stage, 1), 5) - 1]
+    const currentDuration = ENCORE_STAGES[Math.min(Math.max(stage, 1), 5) - 1]
     const clipStartSec = clipStartMs / 1000
 
     const handleTogglePlay = useCallback(() => {
@@ -340,7 +340,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         (res: {
             status: 'playing' | 'won' | 'lost'
             stage: number
-            guesses: SongGuessEntry[]
+            guesses: EncoreGuessEntry[]
         }) => {
             if (res.status === 'won' || res.status === 'lost') {
                 const lastCorrect = res.guesses.find(
@@ -359,7 +359,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     setSessionPoints((p) => p + pts)
                 }
                 try {
-                    posthog.capture('song_game_round_completed', {
+                    posthog.capture('encore_game_round_completed', {
                         mode,
                         won: res.status === 'won',
                         stage: res.stage,
@@ -374,12 +374,12 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
     )
 
     const handleGuess = useCallback(
-        async (item: SongCatalogItem) => {
+        async (item: EncoreCatalogItem) => {
             if (status !== 'playing' || submitting) return
             setSubmitting(true)
             stop()
             try {
-                const res = await submitSongGuess(mode, item.id)
+                const res = await submitEncoreGuess(mode, item.id)
                 setStatus(res.status)
                 setStage(res.stage)
                 setGuesses(res.guesses)
@@ -422,7 +422,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         // Optimistic UI update before server replies
         const prevStage = stage
         const prevGuesses = guesses
-        const optimisticGuesses: SongGuessEntry[] = [
+        const optimisticGuesses: EncoreGuessEntry[] = [
             ...guesses,
             { type: 'skip', stage: prevStage },
         ]
@@ -432,7 +432,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         }
 
         try {
-            posthog.capture('song_game_round_skipped', {
+            posthog.capture('encore_game_round_skipped', {
                 mode,
                 stage: prevStage,
             })
@@ -442,7 +442,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
         setSubmitting(true)
         try {
-            const res = await submitSongGuess(mode, null)
+            const res = await submitEncoreGuess(mode, null)
             setStatus(res.status)
             setStage(res.stage)
             setGuesses(res.guesses)
@@ -475,21 +475,21 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
     ])
 
     const handleApplyFilters = useCallback(
-        (next: { groups: string[]; group: SongGroupType; gens: number[] }) => {
+        (next: { groups: string[]; group: EncoreGroupType; gens: number[] }) => {
             setFilterOpen(false)
             setSelectedGroups(next.groups)
             setGroupType(next.group)
             setGens(next.gens)
-            saveGroups('song', next.groups)
-            saveSongGroupType(next.group)
-            saveSongGens(next.gens)
-            void loadInfiniteRound(resolveSongFilterGroups(songGroups, next))
+            saveGroups('encore', next.groups)
+            saveEncoreGroupType(next.group)
+            saveEncoreGens(next.gens)
+            void loadInfiniteRound(resolveEncoreFilterGroups(encoreGroups, next))
         },
-        [loadInfiniteRound, songGroups]
+        [loadInfiniteRound, encoreGroups]
     )
 
     const handleShare = useCallback(() => {
-        const text = songShareText(
+        const text = encoreShareText(
             stageStatuses,
             status === 'won' ? stage : null,
             dailyInfo?.number ?? null
@@ -502,7 +502,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
     const finished = status === 'won' || status === 'lost'
     const resultSummary =
         status === 'won'
-            ? `Got it at ${SONG_STAGE_LABELS[Math.min(Math.max(stage, 1), 5) - 1]}`
+            ? `Got it at ${ENCORE_STAGE_LABELS[Math.min(Math.max(stage, 1), 5) - 1]}`
             : 'Missed it'
 
     return (
@@ -510,7 +510,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             <div className='mx-auto w-full sm:max-w-md'>
                 <GameHeader
                     timer=''
-                    gameMode='song'
+                    gameMode='encore'
                     onGameModeChange={() => {}}
                     showModeToggle={false}
                     onShowHelp={() => setShowRules(true)}
@@ -522,7 +522,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             <div className='mx-auto mt-6 flex w-full max-w-md flex-col items-center gap-5 px-4'>
                 <div className='text-center'>
                     <h1 className='text-2xl font-bold tracking-tight'>
-                        Song
+                        Encore
                         {mode === 'daily' && dailyInfo
                             ? ` #${dailyInfo.number}`
                             : ''}
@@ -541,7 +541,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     <MusicToolbar
                         mode={mode}
                         onOpenFilter={() => setFilterOpen(true)}
-                        filterActive={isSongFilterActive(songFilter)}
+                        filterActive={isEncoreFilterActive(encoreFilter)}
                     />
                 )}
 
@@ -567,7 +567,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     playAriaLabel={
                         finished
                             ? 'Play song preview'
-                            : `Play ${SONG_STAGE_LABELS[stage - 1]} clip`
+                            : `Play ${ENCORE_STAGE_LABELS[stage - 1]} clip`
                     }
                     stopAriaLabel='Stop clip'
                     volume={volume}
@@ -579,7 +579,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
                 {!finished ? (
                     <div className='flex w-full flex-col gap-2.5'>
-                        <SongSearchInput
+                        <EncoreSearchInput
                             catalog={guessCatalog}
                             excludedIds={excludedIds}
                             disabled={!started || loading || roundLoading}
@@ -598,7 +598,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                             className='w-full cursor-pointer rounded-full border-2 border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800'
                         >
                             {
-                                SONG_SKIP_LABELS[
+                                ENCORE_SKIP_LABELS[
                                     Math.min(Math.max(stage, 1), 5) - 1
                                 ]
                             }
@@ -624,7 +624,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
             {finished && answer && (
                 <MusicResultModal
-                    game='song'
+                    game='encore'
                     open={!resultDismissed}
                     mode={mode}
                     title={answer.title}
@@ -661,7 +661,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                                     <div className='pt-2'>
                                         <GuessDistribution
                                             counts={streak.guess_distribution}
-                                            labels={SONG_STAGE_LABELS}
+                                            labels={ENCORE_STAGE_LABELS}
                                             wins={streak.total_wins}
                                             highlightIndex={
                                                 status === 'won' ? stage : null
@@ -696,7 +696,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
             {mode === 'daily' && (
                 <MusicStartModal
-                    game='song'
+                    game='encore'
                     open={!started && !finished}
                     mode={mode}
                     loading={loading || roundLoading}
@@ -709,9 +709,9 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             )}
 
             {mode === 'infinite' && (
-                <SongFilterModal
+                <EncoreFilterModal
                     open={filterOpen}
-                    options={songGroups}
+                    options={encoreGroups}
                     value={{
                         groups: selectedGroups,
                         group: groupType,
@@ -728,7 +728,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 onBack={() => setShowFeedback(false)}
             />
             <MusicRulesModal
-                game='song'
+                game='encore'
                 open={showRules}
                 mode={mode}
                 onClose={() => setShowRules(false)}

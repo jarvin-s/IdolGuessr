@@ -16,14 +16,14 @@ export const DUEL_MAX_PLAYERS = 20
 export const DUEL_ROUND_SECOND_OPTIONS = [20, 30, 45, 60] as const
 export const DUEL_GUESS_OPTIONS = [4, 6] as const
 export const CLASSIC_GUESS_OPTIONS = [4, 6, 8, 10] as const
-export const SONG_GUESS_OPTIONS = [5] as const
+export const ENCORE_GUESS_OPTIONS = [5] as const
 
 export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     game_mode: 'visual',
     image_mode: 'pixelated',
     group: 'both',
     gens: [...INFINITE_GEN_VALUES],
-    song_groups: [],
+    encore_groups: [],
     max_players: DUEL_MAX_PLAYERS,
     round_seconds: 0,
     max_guesses: 6,
@@ -34,10 +34,10 @@ function isGroup(value: unknown): value is DuelGroup {
 }
 
 function isGameMode(value: unknown): value is DuelGameMode {
-    return value === 'visual' || value === 'classic' || value === 'unshuffled' || value === 'song'
+    return value === 'visual' || value === 'classic' || value === 'unshuffled' || value === 'encore'
 }
 
-function normalizeSongGroups(value: unknown): string[] {
+function normalizeEncoreGroups(value: unknown): string[] {
     if (!Array.isArray(value)) return []
     return [
         ...new Set(
@@ -55,13 +55,13 @@ function isRoundSeconds(value: unknown): value is DuelRoundSeconds {
 
 export function guessOptionsFor(mode: DuelGameMode): readonly DuelMaxGuesses[] {
     if (mode === 'classic') return CLASSIC_GUESS_OPTIONS
-    if (mode === 'song') return SONG_GUESS_OPTIONS
+    if (mode === 'encore') return ENCORE_GUESS_OPTIONS
     return DUEL_GUESS_OPTIONS
 }
 
 export function defaultMaxGuesses(mode: DuelGameMode): DuelMaxGuesses {
     if (mode === 'classic') return 6
-    if (mode === 'song') return 5
+    if (mode === 'encore') return 5
     return 4
 }
 
@@ -82,7 +82,13 @@ function isMaxPlayers(value: unknown): value is number {
 }
 
 export function normalizeDuelConfig(value: unknown): DuelConfig {
-    const raw = (value ?? {}) as Partial<DuelConfig>
+    const raw = (value ?? {}) as Omit<Partial<DuelConfig>, 'game_mode'> & {
+        song_groups?: unknown
+        game_mode?: unknown
+    }
+    const gameMode =
+        raw.game_mode === 'song' ? 'encore' : raw.game_mode
+    const encoreGroups = raw.encore_groups ?? raw.song_groups
     const allowed = INFINITE_GEN_VALUES as readonly number[]
     const gens = Array.isArray(raw.gens)
         ? [...new Set(raw.gens.filter((gen): gen is number => typeof gen === 'number' && allowed.includes(gen)))].sort(
@@ -90,15 +96,15 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
           )
         : []
     return {
-        game_mode: isGameMode(raw.game_mode) ? raw.game_mode : 'visual',
+        game_mode: isGameMode(gameMode) ? gameMode : 'visual',
         image_mode: isImageMode(raw.image_mode) ? raw.image_mode : 'pixelated',
         group: isGroup(raw.group) ? raw.group : 'both',
         gens: gens.length > 0 ? gens : [...INFINITE_GEN_VALUES],
-        song_groups: normalizeSongGroups(raw.song_groups),
+        encore_groups: normalizeEncoreGroups(encoreGroups),
         max_players: isMaxPlayers(raw.max_players) ? raw.max_players : DUEL_MAX_PLAYERS,
         round_seconds: isRoundSeconds(raw.round_seconds) ? raw.round_seconds : 0,
         max_guesses: clampMaxGuesses(
-            isGameMode(raw.game_mode) ? raw.game_mode : 'visual',
+            isGameMode(gameMode) ? gameMode : 'visual',
             raw.max_guesses
         ),
     }
@@ -140,8 +146,8 @@ export function duelConfigSummary(config: DuelConfig): string {
     if (config.game_mode === 'classic') {
         return `${group} · Classic · ${gens}`
     }
-    if (config.game_mode === 'song') {
-        return `${group} · Song · ${gens}`
+    if (config.game_mode === 'encore') {
+        return `${group} · Encore · ${gens}`
     }
     const image = config.image_mode === 'zoom' ? 'Zoomed' : 'Pixelated'
     return `${group} · ${image} · ${gens}`

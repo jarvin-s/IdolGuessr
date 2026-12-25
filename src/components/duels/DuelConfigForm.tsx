@@ -5,8 +5,8 @@ import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import { defaultMaxGuesses, guessOptionsFor } from '@/lib/duels/config'
-import { getSongGroups, type SongGroup } from '@/lib/song'
-import { filterSongGroups } from '@/lib/songFilter'
+import { getEncoreGroups, type EncoreGroup } from '@/lib/encore'
+import { filterEncoreGroups } from '@/lib/encoreFilter'
 import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
 import { formatGenFilter, INFINITE_GEN_OPTIONS } from '@/utils/genFilter'
 import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
@@ -20,7 +20,7 @@ const GROUPS: DropdownOption<DuelGroup>[] = [
 const MODES: DropdownOption<DuelGameMode>[] = [
     { value: 'visual', label: 'Visual' },
     { value: 'classic', label: 'Classic' },
-    { value: 'song', label: 'Song' },
+    { value: 'encore', label: 'Encore' },
 ]
 
 const IMAGE_MODES: DropdownOption<ImageMode>[] = (['pixelated', 'zoom'] as ImageMode[]).map((mode) => ({
@@ -40,23 +40,23 @@ export default function DuelConfigForm({
     lockVisual?: boolean
 }) {
     const classic = !lockVisual && value.game_mode === 'classic'
-    const song = !lockVisual && value.game_mode === 'song'
+    const song = !lockVisual && value.game_mode === 'encore'
     const modes = lockVisual
         ? MODES.map((mode) =>
               mode.value === 'visual' ? mode : { ...mode, disabled: true, badge: 'Party' }
           )
         : MODES
-    const [songGroups, setSongGroups] = useState<SongGroup[]>([])
+    const [encoreGroups, setEncoreGroups] = useState<EncoreGroup[]>([])
     const [groupsOpen, setGroupsOpen] = useState(false)
     const [groupsFailed, setGroupsFailed] = useState(false)
 
     useEffect(() => {
         if (!song) return
         let cancelled = false
-        getSongGroups()
+        getEncoreGroups()
             .then((rows) => {
                 if (!cancelled) {
-                    setSongGroups(rows)
+                    setEncoreGroups(rows)
                     setGroupsFailed(false)
                 }
             })
@@ -68,20 +68,20 @@ export default function DuelConfigForm({
         }
     }, [song])
 
-    const visibleSongGroups = useMemo(
+    const visibleEncoreGroups = useMemo(
         () =>
-            filterSongGroups(songGroups, {
+            filterEncoreGroups(encoreGroups, {
                 group: value.group,
                 gens: value.gens,
             }),
-        [songGroups, value.group, value.gens]
+        [encoreGroups, value.group, value.gens]
     )
     const groupLabel =
-        value.song_groups.length === 0
+        value.encore_groups.length === 0
             ? 'All groups'
-            : value.song_groups.length === 1
-              ? value.song_groups[0]
-              : `${value.song_groups.length} groups`
+            : value.encore_groups.length === 1
+              ? value.encore_groups[0]
+              : `${value.encore_groups.length} groups`
 
     return (
         <div className='space-y-4 text-left'>
@@ -94,7 +94,7 @@ export default function DuelConfigForm({
                         onChange({
                             ...value,
                             game_mode,
-                            song_groups: game_mode === 'song' ? [] : value.song_groups,
+                            encore_groups: game_mode === 'encore' ? [] : value.encore_groups,
                             max_guesses: (guessOptionsFor(game_mode) as readonly number[]).includes(
                                 value.max_guesses
                             )
@@ -108,7 +108,7 @@ export default function DuelConfigForm({
                     label='Group'
                     options={GROUPS}
                     value={value.group}
-                    onChange={(group) => onChange({ ...value, group, song_groups: [] })}
+                    onChange={(group) => onChange({ ...value, group, encore_groups: [] })}
                     disabled={disabled}
                 />
                 {classic || song ? null : (
@@ -130,7 +130,7 @@ export default function DuelConfigForm({
                         onChange({
                             ...value,
                             gens: [...gens].sort((a, b) => a - b),
-                            song_groups: [],
+                            encore_groups: [],
                         })
                     }
                     disabled={disabled}
@@ -153,10 +153,10 @@ export default function DuelConfigForm({
                         </span>
                     </button>
                     <GroupFilterModal
-                        game='song'
+                        game='encore'
                         open={groupsOpen}
-                        options={visibleSongGroups}
-                        selected={value.song_groups}
+                        options={visibleEncoreGroups}
+                        selected={value.encore_groups}
                         emptyMessage={
                             groupsFailed
                                 ? 'Could not load the groups.'
@@ -165,11 +165,11 @@ export default function DuelConfigForm({
                         onClose={() => setGroupsOpen(false)}
                         onConfirm={(groups) => {
                             const allowed = new Set(
-                                visibleSongGroups.map((group) => group.name)
+                                visibleEncoreGroups.map((group) => group.name)
                             )
                             onChange({
                                 ...value,
-                                song_groups: groups.filter((name) =>
+                                encore_groups: groups.filter((name) =>
                                     allowed.has(name)
                                 ),
                             })
@@ -180,7 +180,7 @@ export default function DuelConfigForm({
             ) : null}
             <p className='text-xs text-gray-500 dark:text-zinc-400'>
                 {song
-                    ? `Song rounds use five clip stages. A wrong guess or skip unlocks a longer clip. Solving earlier scores more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
+                    ? `Encore rounds use five clip stages. A wrong guess or skip unlocks a longer clip. Solving earlier scores more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
                     : classic
                       ? `Classic has no guess limit. Fewer guesses and a faster solve score more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
                       : `Visual rounds keep a guess limit. The first correct answer starts a ${PRESSURE_SECONDS} second timer. Duels has no hints or skips.`}

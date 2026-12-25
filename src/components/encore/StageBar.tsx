@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, useAnimationFrame, useMotionValue, useTransform } from 'motion/react'
-import { SONG_STAGES, SONG_STAGE_LABELS, type SongStageStatus } from '@/lib/song'
+import { ENCORE_STAGES, ENCORE_STAGE_LABELS, type EncoreStageStatus } from '@/lib/encore'
 import type { PlaybackPosition } from '@/lib/audio/clipEngine'
 
 // Log-scale cumulative widths (0.1s is a sliver, 15s fills the bar).
@@ -14,11 +14,11 @@ function logFraction(seconds: number): number {
     return (Math.log(clamped) - LOG_MIN) / (LOG_MAX - LOG_MIN)
 }
 
-const STAGE_EDGES = SONG_STAGES.map((sec) => logFraction(sec))
+const STAGE_EDGES = ENCORE_STAGES.map((sec) => logFraction(sec))
 
 export interface StageBarProps {
     stage: number
-    statuses: readonly SongStageStatus[]
+    statuses: readonly EncoreStageStatus[]
     playing: boolean
     getPosition: () => PlaybackPosition | null
 }
@@ -69,7 +69,7 @@ export default function StageBar({
                 {/* Stage dividers */}
                 {STAGE_EDGES.slice(0, 4).map((edge, idx) => (
                     <div
-                        key={SONG_STAGE_LABELS[idx]}
+                        key={ENCORE_STAGE_LABELS[idx]}
                         className='pointer-events-none absolute inset-y-0 w-0.5 bg-white/80 dark:bg-zinc-950/80'
                         style={{ left: `${edge * 100}%` }}
                     />
@@ -77,7 +77,7 @@ export default function StageBar({
             </div>
 
             <div className='mt-2 flex items-center justify-between gap-1 text-xs font-semibold'>
-                {SONG_STAGE_LABELS.map((label, idx) => {
+                {ENCORE_STAGE_LABELS.map((label, idx) => {
                     const num = idx + 1
                     const status = statuses[idx] ?? 'unused'
                     const isCurrent = num === stage && status === 'unused'

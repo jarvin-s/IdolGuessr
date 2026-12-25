@@ -5,9 +5,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import ClassicIcon from '@/components/icons/ClassicIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
-import SongIcon from '@/components/icons/SongIcon'
+import EncoreIcon from '@/components/icons/EncoreIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
-import { isSongModeEnabled } from '@/lib/music'
+import { isEncoreModeEnabled } from '@/lib/music'
 import MultiplayerModeModal from '@/components/modals/MultiplayerModeModal'
 import VisualModeModal from '@/components/modals/VisualModeModal'
 import GameModeModal from '@/components/modals/GameModeModal'
@@ -23,8 +23,8 @@ interface IndexModalProps {
     onParty?: () => void
     onUnshuffled?: () => void
     onUnshuffledDaily?: () => void
-    onSong?: () => void
-    onSongDaily?: () => void
+    onEncore?: () => void
+    onEncoreDaily?: () => void
     onClassic?: () => void
     onClassicDaily?: () => void
 }
@@ -154,8 +154,8 @@ export default function IndexModal({
     onParty,
     onUnshuffled,
     onUnshuffledDaily,
-    onSong,
-    onSongDaily,
+    onEncore,
+    onEncoreDaily,
     onClassic,
     onClassicDaily,
 }: IndexModalProps) {
@@ -163,7 +163,7 @@ export default function IndexModal({
     const [isClosing, setIsClosing] = useState(false)
     const [visualOpen, setVisualOpen] = useState(false)
     const [unshuffledOpen, setUnshuffledOpen] = useState(false)
-    const [songOpen, setSongOpen] = useState(false)
+    const [encoreOpen, setEncoreOpen] = useState(false)
     const [classicOpen, setClassicOpen] = useState(false)
     const [multiplayerOpen, setMultiplayerOpen] = useState(false)
     const [dailyCounts, setDailyCounts] = useState<DailyCounts | null>(null)
@@ -172,7 +172,7 @@ export default function IndexModal({
         if (!isOpen) {
             setVisualOpen(false)
             setUnshuffledOpen(false)
-            setSongOpen(false)
+            setEncoreOpen(false)
             setClassicOpen(false)
             setMultiplayerOpen(false)
         }
@@ -191,7 +191,7 @@ export default function IndexModal({
     if (!isOpen) return null
 
     const openClassic = () => setClassicOpen(true)
-    const songEnabled = isSongModeEnabled()
+    const encoreEnabled = isEncoreModeEnabled()
 
     return (
         <div
@@ -307,18 +307,18 @@ export default function IndexModal({
                             </span>
                         </motion.button>
 
-                        {songEnabled && (
+                        {encoreEnabled && (
                             <motion.button
                                 type='button'
                                 variants={reduced ? staticMotion : enterMotion}
-                                onClick={() => setSongOpen(true)}
+                                onClick={() => setEncoreOpen(true)}
                                 className={`relative flex min-h-[132px] flex-col p-4 ${cardClass}`}
                             >
                                 <IconBubble>
-                                    <SongIcon size={22} />
+                                    <EncoreIcon size={22} />
                                 </IconBubble>
                                 <span className='mt-3 text-lg leading-tight font-bold'>
-                                    Song
+                                    Encore
                                 </span>
                                 <span className='text-sm text-zinc-500 dark:text-zinc-400'>
                                     Guess the song using snippets
@@ -330,7 +330,7 @@ export default function IndexModal({
                             type='button'
                             variants={reduced ? staticMotion : enterMotion}
                             onClick={onHangul}
-                            className={`${songEnabled ? '' : 'col-span-2 '}flex items-center gap-3 px-4 py-3.5 ${cardClass}`}
+                            className={`${encoreEnabled ? '' : 'col-span-2 '}flex items-center gap-3 px-4 py-3.5 ${cardClass}`}
                         >
                             <IconBubble>
                                 <span className='text-[17px] leading-none font-bold'>
@@ -396,11 +396,11 @@ export default function IndexModal({
                 onUnlimited={() => onUnshuffled?.()}
             />
             <GameModeModal
-                game='song'
-                open={songOpen}
-                onClose={() => setSongOpen(false)}
-                onDaily={() => onSongDaily?.()}
-                onUnlimited={() => onSong?.()}
+                game='encore'
+                open={encoreOpen}
+                onClose={() => setEncoreOpen(false)}
+                onDaily={() => onEncoreDaily?.()}
+                onUnlimited={() => onEncore?.()}
             />
             <GameModeModal
                 game='classic'

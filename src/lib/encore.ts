@@ -1,11 +1,11 @@
 import { supabase } from '@/lib/supabase'
-import { noteSongStreak } from '@/lib/player'
+import { noteEncoreStreak } from '@/lib/player'
 import type { PlayMode } from '@/lib/music'
-import type { SongCatalogItem } from '@/lib/songSearch'
+import type { EncoreCatalogItem } from '@/lib/encoreSearch'
 
-export const SONG_STAGES = [0.1, 0.5, 2, 8, 15] as const
-export const SONG_STAGE_LABELS = ['0.1s', '0.5s', '2s', '8s', '15s'] as const
-export const SONG_SKIP_LABELS = [
+export const ENCORE_STAGES = [0.1, 0.5, 2, 8, 15] as const
+export const ENCORE_STAGE_LABELS = ['0.1s', '0.5s', '2s', '8s', '15s'] as const
+export const ENCORE_SKIP_LABELS = [
     'Skip (+0.4s)',
     'Skip (+1.5s)',
     'Skip (+6s)',
@@ -13,22 +13,22 @@ export const SONG_SKIP_LABELS = [
     'Give up',
 ] as const
 
-export type SongStageStatus = 'wrong' | 'skip' | 'correct' | 'unused'
+export type EncoreStageStatus = 'wrong' | 'skip' | 'correct' | 'unused'
 
-export { isSongModeEnabled } from '@/lib/music'
+export { isEncoreModeEnabled } from '@/lib/music'
 
 export function pointsForStage(stage: number): number {
     return Math.max(0, 6 - stage)
 }
 
-export interface SongGroup {
+export interface EncoreGroup {
     name: string
     count: number
     gen: number | null
     category: string | null
 }
 
-export interface SongGuessEntry {
+export interface EncoreGuessEntry {
     type: 'wrong' | 'skip' | 'correct'
     stage: number
     track_id?: number
@@ -36,7 +36,7 @@ export interface SongGuessEntry {
     artist?: string
 }
 
-export interface SongAnswer {
+export interface EncoreAnswer {
     title: string
     artist: string
     artwork_url: string | null
@@ -44,34 +44,34 @@ export interface SongAnswer {
     giphy_id: string | null
 }
 
-export interface SongRoundState {
+export interface EncoreRoundState {
     daily_id?: number
     play_date?: string
     status: 'playing' | 'won' | 'lost'
     stage: number
-    guesses: SongGuessEntry[]
+    guesses: EncoreGuessEntry[]
 }
 
-export interface SongDailyRound {
+export interface EncoreDailyRound {
     daily_id: number
     number: number
     preview_url: string
     clip_start_ms: number
     end_at: string
     server_now: string
-    state: SongRoundState
-    answer: SongAnswer | null
+    state: EncoreRoundState
+    answer: EncoreAnswer | null
     catalog_version: number
 }
 
-export interface SongInfiniteRound {
+export interface EncoreInfiniteRound {
     preview_url: string
     clip_start_ms: number
     next: { preview_url: string; clip_start_ms: number } | null
     catalog_version: number
 }
 
-export interface SongStreakPayload {
+export interface EncoreStreakPayload {
     current_streak: number
     max_streak: number
     total_games: number
@@ -81,17 +81,17 @@ export interface SongStreakPayload {
     last_played_on: string | null
 }
 
-export interface SongGuessResponse {
+export interface EncoreGuessResponse {
     status: 'playing' | 'won' | 'lost'
     stage: number
-    guesses: SongGuessEntry[]
-    streak?: SongStreakPayload | null
-    answer?: SongAnswer | null
+    guesses: EncoreGuessEntry[]
+    streak?: EncoreStreakPayload | null
+    answer?: EncoreAnswer | null
 }
 
-const CATALOG_CACHE_KEY = 'song-catalog-v2'
-let memoryCatalog: { version: number; items: SongCatalogItem[] } | null = null
-let memoryGroups: SongGroup[] | null = null
+const CATALOG_CACHE_KEY = 'encore-catalog-v2'
+let memoryCatalog: { version: number; items: EncoreCatalogItem[] } | null = null
+let memoryGroups: EncoreGroup[] | null = null
 
 async function ensureAuthenticated(): Promise<void> {
     const {
@@ -109,9 +109,9 @@ export async function getMusicCatalogVersion(): Promise<number> {
     return Number(data ?? 1)
 }
 
-export async function getSongCatalog(
+export async function getEncoreCatalog(
     knownVersion?: number
-): Promise<SongCatalogItem[]> {
+): Promise<EncoreCatalogItem[]> {
     await ensureAuthenticated()
     const version = knownVersion ?? (await getMusicCatalogVersion())
 
@@ -125,7 +125,7 @@ export async function getSongCatalog(
             if (raw) {
                 const parsed = JSON.parse(raw) as {
                     version?: number
-                    items?: SongCatalogItem[]
+                    items?: EncoreCatalogItem[]
                 }
                 if (
                     parsed.version === version &&
@@ -141,9 +141,9 @@ export async function getSongCatalog(
         }
     }
 
-    const { data, error } = await supabase.rpc('get_song_catalog')
+    const { data, error } = await supabase.rpc('get_encore_catalog')
     if (error) throw error
-    const items = ((data ?? []) as SongCatalogItem[]).map((row) => ({
+    const items = ((data ?? []) as EncoreCatalogItem[]).map((row) => ({
         id: Number(row.id),
         title: String(row.title),
         artist_name: String(row.artist_name),
@@ -167,10 +167,10 @@ export async function getSongCatalog(
     return items
 }
 
-export async function getSongGroups(): Promise<SongGroup[]> {
+export async function getEncoreGroups(): Promise<EncoreGroup[]> {
     if (memoryGroups) return memoryGroups
     await ensureAuthenticated()
-    const { data, error } = await supabase.rpc('get_song_groups')
+    const { data, error } = await supabase.rpc('get_encore_groups')
     if (error) throw error
     const rows = (data ?? []) as {
         name: string
@@ -187,58 +187,58 @@ export async function getSongGroups(): Promise<SongGroup[]> {
     return memoryGroups
 }
 
-export async function getSongDaily(): Promise<SongDailyRound> {
+export async function getEncoreDaily(): Promise<EncoreDailyRound> {
     await ensureAuthenticated()
-    const { data, error } = await supabase.rpc('get_song_daily')
+    const { data, error } = await supabase.rpc('get_encore_daily')
     if (error) throw error
-    return data as SongDailyRound
+    return data as EncoreDailyRound
 }
 
-export async function startSongRound(
+export async function startEncoreRound(
     groups: string[] = [],
     exclude: number[] = []
-): Promise<SongInfiniteRound> {
+): Promise<EncoreInfiniteRound> {
     await ensureAuthenticated()
-    const { data, error } = await supabase.rpc('start_song_round', {
+    const { data, error } = await supabase.rpc('start_encore_round', {
         p_groups: groups.length > 0 ? groups : null,
         p_exclude: exclude,
     })
     if (error) throw error
-    return data as SongInfiniteRound
+    return data as EncoreInfiniteRound
 }
 
-export async function submitSongGuess(
+export async function submitEncoreGuess(
     difficulty: PlayMode,
     guessId: number | null
-): Promise<SongGuessResponse> {
+): Promise<EncoreGuessResponse> {
     await ensureAuthenticated()
-    const { data, error } = await supabase.rpc('submit_song_guess', {
+    const { data, error } = await supabase.rpc('submit_encore_guess', {
         p_difficulty: difficulty,
         p_guess_id: guessId,
     })
     if (error) throw error
-    const result = data as SongGuessResponse
-    if (result.streak) noteSongStreak(difficulty, result.streak)
+    const result = data as EncoreGuessResponse
+    if (result.streak) noteEncoreStreak(difficulty, result.streak)
     return result
 }
 
-export async function reportSongPreviewFailure(
+export async function reportEncorePreviewFailure(
     difficulty: PlayMode,
     groups: string[] = []
-): Promise<SongInfiniteRound | { retry: boolean }> {
+): Promise<EncoreInfiniteRound | { retry: boolean }> {
     await ensureAuthenticated()
-    const { data, error } = await supabase.rpc('report_song_preview_failure', {
+    const { data, error } = await supabase.rpc('report_encore_preview_failure', {
         p_difficulty: difficulty,
         p_groups: groups.length > 0 ? groups : null,
     })
     if (error) throw error
-    return data as SongInfiniteRound | { retry: boolean }
+    return data as EncoreInfiniteRound | { retry: boolean }
 }
 
 export function deriveStageStatuses(
-    guesses: SongGuessEntry[]
-): SongStageStatus[] {
-    const statuses: SongStageStatus[] = [
+    guesses: EncoreGuessEntry[]
+): EncoreStageStatus[] {
+    const statuses: EncoreStageStatus[] = [
         'unused',
         'unused',
         'unused',

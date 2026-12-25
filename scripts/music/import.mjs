@@ -226,7 +226,7 @@ async function main() {
             clip_start_ms: track.clip_start_ms,
             release_year: releaseYear,
             in_unshuffled: inUnshuffled,
-            in_song: true,
+            in_encore: true,
             playable: true,
             preview_checked_at: now,
         })

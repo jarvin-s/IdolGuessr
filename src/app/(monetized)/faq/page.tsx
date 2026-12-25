@@ -41,20 +41,20 @@ const sections: FaqSection[] = [
         title: 'The game',
         items: [
             {
-                question: 'How does Song mode work?',
+                question: 'How does Encore work?',
                 plainAnswer:
-                    'Song mode plays a snippet of a K-pop song across five stages: 0.1s, 0.5s, 2s, 8s, and 15s. Pick the song from the search list or skip to unlock the next longer clip. Play the Daily song once per day or Infinite mode with group filters.',
+                    'Encore plays a snippet of a K-pop song across five stages: 0.1s, 0.5s, 2s, 8s, and 15s. Pick the song from the search list or skip to unlock the next longer clip. Play the Daily Encore once per day or Infinite mode with group filters.',
                 answer: (
                     <p>
-                        Song mode plays a snippet of a K-pop song across five
+                        Encore plays a snippet of a K-pop song across five
                         stages: <strong>0.1s, 0.5s, 2s, 8s, and 15s</strong>.
                         Pick the song from the search list or skip to unlock the
                         next longer clip. Play the{' '}
-                        <Link href='/song' className='underline'>
-                            Daily song
+                        <Link href='/encore' className='underline'>
+                            Daily Encore
                         </Link>{' '}
                         once per day or{' '}
-                        <Link href='/song/infinite' className='underline'>
+                        <Link href='/encore/infinite' className='underline'>
                             Infinite mode
                         </Link>{' '}
                         with group filters.
@@ -328,7 +328,7 @@ const sections: FaqSection[] = [
             {
                 question: 'What is Party?',
                 plainAnswer:
-                    'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual, Classic, or Song, the filters, the timer, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
+                    'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual, Classic, or Encore, the filters, the timer, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
                 answer: (
                     <p>
                         Party is a private lobby.{' '}
@@ -336,7 +336,7 @@ const sections: FaqSection[] = [
                             Host a game
                         </Link>{' '}
                         or join with a 6 character code. The host picks Visual,
-                        Classic, or Song, the filters, the timer, and how many
+                        Classic, or Encore, the filters, the timer, and how many
                         people can join. Each team needs at least one player
                         before the host can start. Share the party link or code
                         with your friends.

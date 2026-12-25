@@ -18,8 +18,8 @@ export default function HomeMenu() {
             onParty={() => go('/party')}
             onUnshuffled={() => go('/unshuffled/infinite')}
             onUnshuffledDaily={() => go('/unshuffled')}
-            onSong={() => go('/song/infinite')}
-            onSongDaily={() => go('/song')}
+            onEncore={() => go('/encore/infinite')}
+            onEncoreDaily={() => go('/encore')}
             onClassic={() => go('/classic/infinite')}
             onClassicDaily={() => go('/classic')}
         />

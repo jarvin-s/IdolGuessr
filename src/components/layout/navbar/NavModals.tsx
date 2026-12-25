@@ -39,7 +39,7 @@ export default function NavModals({
         picker === 'classic' ||
         picker === 'visual' ||
         picker === 'unshuffled' ||
-        picker === 'song' ||
+        picker === 'encore' ||
         picker === 'multiplayer'
     const settingsVisible = settingsOpen || feedbackOpen
     if (!pickerOpen && !settingsVisible) return null
@@ -64,12 +64,12 @@ export default function NavModals({
                         onUnlimited={() => onGo('/unshuffled/infinite')}
                     />
                     <GameModeModal
-                        game='song'
-                        open={picker === 'song'}
-                        active={playModeFor('song', pathname)}
+                        game='encore'
+                        open={picker === 'encore'}
+                        active={playModeFor('encore', pathname)}
                         onClose={() => setPicker(null)}
-                        onDaily={() => onGo('/song')}
-                        onUnlimited={() => onGo('/song/infinite')}
+                        onDaily={() => onGo('/encore')}
+                        onUnlimited={() => onGo('/encore/infinite')}
                     />
                     <GameModeModal
                         game='classic'
@@ -92,7 +92,7 @@ export default function NavModals({
                     <SettingsModal
                         isOpen={settingsOpen}
                         onClose={onCloseSettings}
-                        gameMode={gameMode === 'song' ? 'unlimited' : gameMode}
+                        gameMode={gameMode === 'encore' ? 'unlimited' : gameMode}
                     />
                     {showFeedbackModal ? (
                         <FeedbackModal

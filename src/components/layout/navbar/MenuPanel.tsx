@@ -5,9 +5,9 @@ import type { ReactNode, RefObject } from 'react'
 import ClassicIcon from '@/components/icons/ClassicIcon'
 import HangulIcon from '@/components/icons/HangulIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
-import SongIcon from '@/components/icons/SongIcon'
+import EncoreIcon from '@/components/icons/EncoreIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
-import { isSongModeEnabled } from '@/lib/music'
+import { isEncoreModeEnabled } from '@/lib/music'
 import MenuFooter from './MenuFooter'
 import MenuLink from './MenuLink'
 import MenuSection from './MenuSection'
@@ -47,13 +47,13 @@ const modes: ModeConfig[] = [
         subtitle: 'Scrambled song puzzle',
         icon: <UnshuffledIcon />,
     },
-    ...(isSongModeEnabled()
+    ...(isEncoreModeEnabled()
         ? [
               {
-                  id: 'song' as const,
-                  title: 'Song',
+                  id: 'encore' as const,
+                  title: 'Encore',
                   subtitle: 'Guess the song using snippets',
-                  icon: <SongIcon />,
+                  icon: <EncoreIcon />,
               },
           ]
         : []),

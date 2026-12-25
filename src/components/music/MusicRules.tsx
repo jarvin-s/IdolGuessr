@@ -11,7 +11,7 @@ export default function MusicRules({
     mode: PlayMode
     past?: boolean
 }) {
-    if (game === 'song') {
+    if (game === 'encore') {
         return (
             <ul className='mt-4 space-y-2 text-left text-sm text-gray-600 dark:text-zinc-300'>
                 <li>

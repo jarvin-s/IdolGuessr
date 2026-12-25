@@ -1,4 +1,4 @@
-export type MusicGame = 'unshuffled' | 'song'
+export type MusicGame = 'unshuffled' | 'encore'
 export type PlayMode = 'daily' | 'infinite'
 
 export interface GroupOption {
@@ -23,11 +23,11 @@ export const MUSIC_GAMES: Record<
         dailyPath: '/unshuffled',
         infinitePath: '/unshuffled/infinite',
     },
-    song: {
-        title: 'Song',
+    encore: {
+        title: 'Encore',
         tagline: 'Guess the song using snippets',
-        dailyPath: '/song',
-        infinitePath: '/song/infinite',
+        dailyPath: '/encore',
+        infinitePath: '/encore/infinite',
     },
 }
 
@@ -49,11 +49,11 @@ export const MODE_META: Record<
     ...MUSIC_GAMES,
 }
 
-export function isSongModeEnabled(): boolean {
-    if (process.env.NEXT_PUBLIC_SONG_MODE_ENABLED === 'false') return false
+export function isEncoreModeEnabled(): boolean {
+    if (process.env.NEXT_PUBLIC_ENCORE_MODE_ENABLED === 'false') return false
     if (
         typeof window === 'undefined' &&
-        process.env.SONG_MODE_ENABLED === 'false'
+        process.env.ENCORE_MODE_ENABLED === 'false'
     ) {
         return false
     }

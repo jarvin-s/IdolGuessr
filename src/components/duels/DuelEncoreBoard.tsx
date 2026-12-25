@@ -1,34 +1,34 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import GuessList from '@/components/song/GuessList'
-import SongSearchInput from '@/components/song/SongSearchInput'
-import StageBar from '@/components/song/StageBar'
+import GuessList from '@/components/encore/GuessList'
+import EncoreSearchInput from '@/components/encore/EncoreSearchInput'
+import StageBar from '@/components/encore/StageBar'
 import PlaybackControls from '@/components/music/PlaybackControls'
 import { useSnippetPlayer } from '@/hooks/useSnippetPlayer'
 import {
     deriveStageStatuses,
-    getSongCatalog,
-    SONG_SKIP_LABELS,
-    SONG_STAGE_LABELS,
-    SONG_STAGES,
-    type SongGuessEntry,
-} from '@/lib/song'
-import { filterSongCatalog } from '@/lib/songFilter'
-import type { SongCatalogItem } from '@/lib/songSearch'
-import type { DuelConfig, DuelPublicSong } from '@/lib/duels/types'
+    getEncoreCatalog,
+    ENCORE_SKIP_LABELS,
+    ENCORE_STAGE_LABELS,
+    ENCORE_STAGES,
+    type EncoreGuessEntry,
+} from '@/lib/encore'
+import { filterEncoreCatalog } from '@/lib/encoreFilter'
+import type { EncoreCatalogItem } from '@/lib/encoreSearch'
+import type { DuelConfig, DuelPublicEncore } from '@/lib/duels/types'
 
-function asSongGuesses(value: unknown): SongGuessEntry[] {
+function asEncoreGuesses(value: unknown): EncoreGuessEntry[] {
     if (!Array.isArray(value)) return []
-    return value.filter((entry): entry is SongGuessEntry => {
+    return value.filter((entry): entry is EncoreGuessEntry => {
         if (!entry || typeof entry !== 'object') return false
-        const row = entry as Partial<SongGuessEntry>
+        const row = entry as Partial<EncoreGuessEntry>
         return row.type === 'wrong' || row.type === 'skip' || row.type === 'correct'
     })
 }
 
-export default function DuelSongBoard({
-    song,
+export default function DuelEncoreBoard({
+    encore,
     config,
     feedback,
     disabled,
@@ -38,33 +38,33 @@ export default function DuelSongBoard({
     onGuess,
     onSkip,
 }: {
-    song: DuelPublicSong
+    encore: DuelPublicEncore
     config: DuelConfig
     feedback: unknown
     disabled: boolean
     solved: boolean
     done: boolean
     roundNo: number
-    onGuess: (track: SongCatalogItem) => Promise<void>
+    onGuess: (track: EncoreCatalogItem) => Promise<void>
     onSkip: () => Promise<void>
 }) {
-    const guesses = useMemo(() => asSongGuesses(feedback), [feedback])
-    const [catalog, setCatalog] = useState<SongCatalogItem[]>([])
+    const guesses = useMemo(() => asEncoreGuesses(feedback), [feedback])
+    const [catalog, setCatalog] = useState<EncoreCatalogItem[]>([])
     const guessCatalog = useMemo(
         () =>
-            filterSongCatalog(catalog, {
-                groups: config.song_groups,
+            filterEncoreCatalog(catalog, {
+                groups: config.encore_groups,
                 group: config.group,
                 gens: config.gens,
             }),
-        [catalog, config.song_groups, config.group, config.gens]
+        [catalog, config.encore_groups, config.group, config.gens]
     )
     const [pending, setPending] = useState(false)
-    const previewUrl = song.preview_url
-    const clipStartMs = song.clip_start_ms ?? 0
+    const previewUrl = encore.preview_url
+    const clipStartMs = encore.clip_start_ms ?? 0
     const clipStartSec = clipStartMs / 1000
     const stage = Math.min(5, guesses.length + (solved || done ? 0 : 1) || 1)
-    const currentDuration = SONG_STAGES[Math.min(Math.max(stage, 1), 5) - 1]
+    const currentDuration = ENCORE_STAGES[Math.min(Math.max(stage, 1), 5) - 1]
     const stageStatuses = useMemo(() => deriveStageStatuses(guesses), [guesses])
     const excludedIds = useMemo(() => {
         const ids = new Set<number>()
@@ -86,7 +86,7 @@ export default function DuelSongBoard({
 
     useEffect(() => {
         let cancelled = false
-        void getSongCatalog()
+        void getEncoreCatalog()
             .then((items) => {
                 if (!cancelled) setCatalog(items)
             })
@@ -105,7 +105,7 @@ export default function DuelSongBoard({
         playRange(clipStartSec, solved || done ? 15 : currentDuration, clipStartMs === 0)
     }
 
-    const submitGuess = async (item: SongCatalogItem) => {
+    const submitGuess = async (item: EncoreCatalogItem) => {
         if (locked) return
         setPending(true)
         stop()
@@ -139,7 +139,7 @@ export default function DuelSongBoard({
                 playing={playing}
                 onTogglePlay={togglePlay}
                 playAriaLabel={
-                    solved || done ? 'Play song preview' : `Play ${SONG_STAGE_LABELS[Math.min(Math.max(stage, 1), 5) - 1]} clip`
+                    solved || done ? 'Play song preview' : `Play ${ENCORE_STAGE_LABELS[Math.min(Math.max(stage, 1), 5) - 1]} clip`
                 }
                 stopAriaLabel='Stop clip'
                 volume={volume}
@@ -154,7 +154,7 @@ export default function DuelSongBoard({
                 </p>
             ) : (
                 <div className='flex w-full flex-col gap-2.5'>
-                    <SongSearchInput
+                    <EncoreSearchInput
                         catalog={guessCatalog}
                         excludedIds={excludedIds}
                         disabled={locked || guessCatalog.length === 0}
@@ -167,7 +167,7 @@ export default function DuelSongBoard({
                         disabled={locked}
                         className='w-full cursor-pointer rounded-full border-2 border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800'
                     >
-                        {SONG_SKIP_LABELS[Math.min(Math.max(stage, 1), 5) - 1]}
+                        {ENCORE_SKIP_LABELS[Math.min(Math.max(stage, 1), 5) - 1]}
                     </button>
                 </div>
             )}

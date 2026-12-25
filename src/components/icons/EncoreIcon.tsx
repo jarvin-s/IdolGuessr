@@ -1,4 +1,4 @@
-export default function SongIcon({
+export default function EncoreIcon({
     size = 24,
 }: {
     size?: number | string

@@ -60,11 +60,11 @@ export async function GET(request: Request) {
 
     const supabase = createAdminSupabase()
 
-    // 1. Ensure the next 3 days of Song dailies exist (today + next 2 days).
+    // 1. Ensure the next 3 days of Encore dailies exist (today + next 2 days).
     const upcomingDates = [0, 1, 2].map(amsterdamDateOffset)
     const dailyTrackIds = new Set<number>()
     for (const date of upcomingDates) {
-        const { data } = await supabase.rpc('ensure_song_daily', {
+        const { data } = await supabase.rpc('ensure_encore_daily', {
             p_play_date: date,
         })
         const trackId = (data as { track_id?: number } | null)?.track_id
