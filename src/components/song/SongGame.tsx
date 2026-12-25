@@ -6,7 +6,6 @@ import posthog from 'posthog-js'
 import GameHeader from '@/components/game/GameHeader'
 import SongFilterModal from '@/components/filters/SongFilterModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
-import PauseModal from '@/components/modals/PauseModal'
 import AppleMusicCredit from '@/components/music/AppleMusicCredit'
 import MusicResultModal from '@/components/music/MusicResultModal'
 import MusicRulesModal from '@/components/music/MusicRulesModal'
@@ -19,6 +18,7 @@ import StageBar from '@/components/song/StageBar'
 import GuessDistribution from '@/components/stats/GuessDistribution'
 import { useSnippetPlayer } from '@/hooks/useSnippetPlayer'
 import type { PlayMode } from '@/lib/music'
+import { getSongStreak, subscribePlayer } from '@/lib/player'
 import {
     deriveStageStatuses,
     getSongCatalog,
@@ -89,14 +89,19 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
 
     // Infinite session stats
     const [sessionPoints, setSessionPoints] = useState(0)
-    const [sessionStreak, setSessionStreak] = useState(0)
     const recentTrackIds = useRef<number[]>([])
+
+    // Load the saved streak, and follow it when the player overview changes
+    useEffect(() => {
+        const sync = () => setStreak(getSongStreak(mode))
+        sync()
+        return subscribePlayer(sync)
+    }, [mode])
 
     // Modals & UI flags
     const [filterOpen, setFilterOpen] = useState(false)
     const [showRules, setShowRules] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
-    const [paused, setPaused] = useState(false)
     const [resultDismissed, setResultDismissed] = useState(false)
     const [copied, setCopied] = useState(false)
     const [hasPlayedFirstClip, setHasPlayedFirstClip] = useState(false)
@@ -142,18 +147,6 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
         stopWhenHidden: true,
         onLoadError: handlePreviewLoadError,
     })
-
-    // Pause when tab hides during an active round
-    useEffect(() => {
-        const onVisibility = () => {
-            if (document.hidden && started && status === 'playing') {
-                setPaused(true)
-            }
-        }
-        document.addEventListener('visibilitychange', onVisibility)
-        return () =>
-            document.removeEventListener('visibilitychange', onVisibility)
-    }, [started, status])
 
     // Preload next infinite song after the first clip of the current round has played
     useEffect(() => {
@@ -362,13 +355,8 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     ].slice(0, RECENT_LIMIT)
                 }
                 const pts = res.status === 'won' ? pointsForStage(res.stage) : 0
-                if (mode === 'infinite') {
-                    if (res.status === 'won') {
-                        setSessionPoints((p) => p + pts)
-                        setSessionStreak((s) => s + 1)
-                    } else {
-                        setSessionStreak(0)
-                    }
+                if (mode === 'infinite' && res.status === 'won') {
+                    setSessionPoints((p) => p + pts)
                 }
                 try {
                     posthog.capture('song_game_round_completed', {
@@ -399,7 +387,11 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                 if (res.answer) setAnswer(res.answer)
                 recordCompletedTrack(res)
                 if (res.status === 'won' || res.status === 'lost') {
-                    playRange(clipStartSec, REVEAL_PREVIEW_SEC, clipStartMs === 0)
+                    playRange(
+                        clipStartSec,
+                        REVEAL_PREVIEW_SEC,
+                        clipStartMs === 0
+                    )
                 }
             } catch (err) {
                 setError(
@@ -483,11 +475,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
     ])
 
     const handleApplyFilters = useCallback(
-        (next: {
-            groups: string[]
-            group: SongGroupType
-            gens: number[]
-        }) => {
+        (next: { groups: string[]; group: SongGroupType; gens: number[] }) => {
             setFilterOpen(false)
             setSelectedGroups(next.groups)
             setGroupType(next.group)
@@ -495,9 +483,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
             saveGroups('song', next.groups)
             saveSongGroupType(next.group)
             saveSongGens(next.gens)
-            void loadInfiniteRound(
-                resolveSongFilterGroups(songGroups, next)
-            )
+            void loadInfiniteRound(resolveSongFilterGroups(songGroups, next))
         },
         [loadInfiniteRound, songGroups]
     )
@@ -529,28 +515,23 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     showModeToggle={false}
                     onShowHelp={() => setShowRules(true)}
                     onShowFeedback={() => setShowFeedback(true)}
-                    currentStreak={
-                        mode === 'infinite'
-                            ? sessionStreak
-                            : streak?.current_streak
-                    }
+                    currentStreak={streak?.current_streak ?? 0}
                 />
             </div>
 
             <div className='mx-auto mt-6 flex w-full max-w-md flex-col items-center gap-5 px-4'>
                 <div className='text-center'>
                     <h1 className='text-2xl font-bold tracking-tight'>
-                        Song{mode === 'daily' && dailyInfo ? ` #${dailyInfo.number}` : ''}
+                        Song
+                        {mode === 'daily' && dailyInfo
+                            ? ` #${dailyInfo.number}`
+                            : ''}
                     </h1>
                     {mode === 'infinite' && (
                         <p className='mt-1 text-sm text-gray-500 dark:text-zinc-400'>
                             Points:{' '}
-                            <span className='font-bold text-gray-900 dark:text-zinc-100'>
-                                {sessionPoints}
-                            </span>{' '}
-                            · Streak:{' '}
                             <span className='font-bold text-pink-600 dark:text-pink-400'>
-                                {sessionStreak}
+                                {sessionPoints}
                             </span>
                         </p>
                     )}
@@ -616,7 +597,11 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                             }
                             className='w-full cursor-pointer rounded-full border-2 border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800'
                         >
-                            {SONG_SKIP_LABELS[Math.min(Math.max(stage, 1), 5) - 1]}
+                            {
+                                SONG_SKIP_LABELS[
+                                    Math.min(Math.max(stage, 1), 5) - 1
+                                ]
+                            }
                         </button>
                     </div>
                 ) : (
@@ -657,9 +642,7 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                                 onClick={handlePlayRevealPreview}
                                 className='w-full cursor-pointer rounded-full bg-gray-100 py-2.5 text-sm font-semibold text-gray-900 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
                             >
-                                {playing
-                                    ? 'Stop preview'
-                                    : 'Play 15s preview'}
+                                {playing ? 'Stop preview' : 'Play 15s preview'}
                             </button>
 
                             {mode === 'daily' && (
@@ -710,11 +693,6 @@ export default function SongGame({ mode }: { mode: PlayMode }) {
                     onClose={() => setResultDismissed(true)}
                 />
             )}
-
-            <PauseModal
-                open={paused && !finished}
-                onResume={() => setPaused(false)}
-            />
 
             {mode === 'daily' && (
                 <MusicStartModal

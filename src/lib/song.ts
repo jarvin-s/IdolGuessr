@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { noteSongStreak } from '@/lib/player'
 import type { PlayMode } from '@/lib/music'
 import type { SongCatalogItem } from '@/lib/songSearch'
 
@@ -216,7 +217,9 @@ export async function submitSongGuess(
         p_guess_id: guessId,
     })
     if (error) throw error
-    return data as SongGuessResponse
+    const result = data as SongGuessResponse
+    if (result.streak) noteSongStreak(difficulty, result.streak)
+    return result
 }
 
 export async function reportSongPreviewFailure(

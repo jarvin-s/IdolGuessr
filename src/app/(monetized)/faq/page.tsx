@@ -43,10 +43,10 @@ const sections: FaqSection[] = [
             {
                 question: 'How does Song mode work?',
                 plainAnswer:
-                    'Song mode plays a tiny clip of a K-pop song across five stages: 0.1s, 0.5s, 2s, 8s, and 15s. Pick the song from the search list or skip to unlock the next longer clip. Play the Daily song once per day or Infinite mode with group filters.',
+                    'Song mode plays a snippet of a K-pop song across five stages: 0.1s, 0.5s, 2s, 8s, and 15s. Pick the song from the search list or skip to unlock the next longer clip. Play the Daily song once per day or Infinite mode with group filters.',
                 answer: (
                     <p>
-                        Song mode plays a tiny clip of a K-pop song across five
+                        Song mode plays a snippet of a K-pop song across five
                         stages: <strong>0.1s, 0.5s, 2s, 8s, and 15s</strong>.
                         Pick the song from the search list or skip to unlock the
                         next longer clip. Play the{' '}

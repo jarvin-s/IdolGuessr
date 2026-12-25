@@ -52,7 +52,7 @@ const modes: ModeConfig[] = [
               {
                   id: 'song' as const,
                   title: 'Song',
-                  subtitle: 'Name that tiny clip',
+                  subtitle: 'Guess the song using snippets',
                   icon: <SongIcon />,
               },
           ]

@@ -480,6 +480,28 @@ export function noteClassicStreak(difficulty: 'daily' | 'infinite', streak: Stre
     emit()
 }
 
+export function getSongStreak(difficulty: 'daily' | 'infinite'): StreakRow | null {
+    return findStreak('song', difficulty)
+}
+
+export function noteSongStreak(
+    difficulty: 'daily' | 'infinite',
+    streak: Omit<
+        StreakRow,
+        'mode' | 'difficulty' | 'image_mode' | 'imported_max_streak' | 'leaderboard_eligible'
+    >,
+) {
+    applyStreak({
+        ...streak,
+        mode: 'song',
+        difficulty,
+        image_mode: '',
+        imported_max_streak: getSongStreak(difficulty)?.imported_max_streak ?? 0,
+        leaderboard_eligible: true,
+    })
+    emit()
+}
+
 function applyStreak(streak: StreakRow | null) {
     if (!overview || !streak) return
     const index = overview.streaks.findIndex(

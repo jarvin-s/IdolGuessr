@@ -16,8 +16,8 @@ export default function MusicRules({
             <ul className='mt-4 space-y-2 text-left text-sm text-gray-600 dark:text-zinc-300'>
                 <li>
                     {mode === 'daily' && !past
-                        ? "Listen to a tiny clip of today's K-pop song and name it."
-                        : 'Listen to a tiny clip of a K-pop song and name it.'}
+                        ? "Listen to a snippet of today's K-pop song and name it."
+                        : 'Listen to a snippet of a K-pop song and name it.'}
                 </li>
                 <li>
                     You get 5 clips: 0.1s, 0.5s, 2s, 8s, and 15s.
