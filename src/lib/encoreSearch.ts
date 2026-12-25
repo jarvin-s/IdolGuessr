@@ -1,4 +1,4 @@
-export interface SongCatalogItem {
+export interface EncoreCatalogItem {
     id: number
     title: string
     artist_name: string
@@ -8,7 +8,7 @@ export interface SongCatalogItem {
     group_category?: string | null
 }
 
-export function normalizeSongText(value: string): string {
+export function normalizeEncoreText(value: string): string {
     return value
         .normalize('NFKD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -18,7 +18,7 @@ export function normalizeSongText(value: string): string {
 }
 
 interface IndexedSong {
-    item: SongCatalogItem
+    item: EncoreCatalogItem
     title: string
     artist: string
     group: string
@@ -26,11 +26,11 @@ interface IndexedSong {
     combined: string
 }
 
-const indexCache = new WeakMap<SongCatalogItem[], IndexedSong[]>()
+const indexCache = new WeakMap<EncoreCatalogItem[], IndexedSong[]>()
 
-function groupKey(item: SongCatalogItem): string {
-    const group = normalizeSongText(item.group_name ?? '')
-    return group || normalizeSongText(item.artist_name)
+function groupKey(item: EncoreCatalogItem): string {
+    const group = normalizeEncoreText(item.group_name ?? '')
+    return group || normalizeEncoreText(item.artist_name)
 }
 
 function groupMatches(group: string, needle: string): boolean {
@@ -41,14 +41,14 @@ function groupMatches(group: string, needle: string): boolean {
     )
 }
 
-function getIndex(catalog: SongCatalogItem[]): IndexedSong[] {
+function getIndex(catalog: EncoreCatalogItem[]): IndexedSong[] {
     const cached = indexCache.get(catalog)
     if (cached) return cached
     const built = catalog.map((item) => {
-        const title = normalizeSongText(item.title)
-        const artist = normalizeSongText(item.artist_name)
+        const title = normalizeEncoreText(item.title)
+        const artist = normalizeEncoreText(item.artist_name)
         const group = groupKey(item)
-        const terms = normalizeSongText(item.search_terms ?? '')
+        const terms = normalizeEncoreText(item.search_terms ?? '')
         return {
             item,
             title,
@@ -62,13 +62,13 @@ function getIndex(catalog: SongCatalogItem[]): IndexedSong[] {
     return built
 }
 
-export function searchSongCatalog(
-    catalog: SongCatalogItem[],
+export function searchEncoreCatalog(
+    catalog: EncoreCatalogItem[],
     query: string,
     excludedIds?: ReadonlySet<number>,
     limit = 8
-): SongCatalogItem[] {
-    const needle = normalizeSongText(query)
+): EncoreCatalogItem[] {
+    const needle = normalizeEncoreText(query)
     if (!needle) return []
 
     const indexed = getIndex(catalog)
@@ -85,9 +85,9 @@ export function searchSongCatalog(
             matchedGroups.size > 1 &&
             matchedGroups.size <= 3)
 
-    const tier1: SongCatalogItem[] = [] // title starts with needle
-    const tier2: SongCatalogItem[] = [] // title contains needle
-    const tier3: SongCatalogItem[] = [] // artist, group, or search_terms matches
+    const tier1: EncoreCatalogItem[] = [] // title starts with needle
+    const tier2: EncoreCatalogItem[] = [] // title contains needle
+    const tier3: EncoreCatalogItem[] = [] // artist, group, or search_terms matches
 
     for (const entry of indexed) {
         if (excludedIds?.has(entry.item.id)) continue
@@ -105,18 +105,18 @@ export function searchSongCatalog(
         }
     }
 
-    const ranked: SongCatalogItem[] = []
+    const ranked: EncoreCatalogItem[] = []
     for (const bucket of [tier1, tier2, tier3]) {
         for (const item of bucket) ranked.push(item)
     }
 
     if (!showWholeGroup) return ranked.slice(0, limit)
 
-    const members: SongCatalogItem[] = []
-    const others: SongCatalogItem[] = []
+    const members: EncoreCatalogItem[] = []
+    const others: EncoreCatalogItem[] = []
     for (const item of ranked) {
-        const key = groupKey(item) || normalizeSongText(item.artist_name)
-        if (matchedGroups.has(key) || matchedGroups.has(normalizeSongText(item.artist_name))) {
+        const key = groupKey(item) || normalizeEncoreText(item.artist_name)
+        if (matchedGroups.has(key) || matchedGroups.has(normalizeEncoreText(item.artist_name))) {
             members.push(item)
         } else {
             others.push(item)

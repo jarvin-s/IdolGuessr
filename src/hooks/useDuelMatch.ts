@@ -12,7 +12,7 @@ import {
     resolveDuelRound,
     submitDuelClassicGuess,
     submitDuelGuess,
-    submitDuelSongGuess,
+    submitDuelEncoreGuess,
 } from '@/lib/duels/api'
 import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS, PRESSURE_SECONDS } from '@/lib/duels/constants'
 import {
@@ -570,8 +570,8 @@ export function useDuelMatch(matchId: string) {
         ? 0
         : liveMatch.config.game_mode === 'classic'
           ? -1
-          : liveMatch.config.game_mode === 'song'
-            ? openingRound.song?.preview_url
+          : liveMatch.config.game_mode === 'encore'
+            ? openingRound.encore?.preview_url
                 ? -2
                 : 0
             : (openingRound.idol?.id ?? 0)
@@ -591,13 +591,13 @@ export function useDuelMatch(matchId: string) {
         const idol = duel?.current_round?.idol
         const imageMode = duel?.config.image_mode
         const classicRound = duel?.config.game_mode === 'classic'
-        const songRound = duel?.config.game_mode === 'song'
-        const songPreview = duel?.current_round?.song?.preview_url
-        if (!classicRound && !songRound && (!idol || !imageMode)) {
+        const encoreRound = duel?.config.game_mode === 'encore'
+        const encorePreview = duel?.current_round?.encore?.preview_url
+        if (!classicRound && !encoreRound && (!idol || !imageMode)) {
             readyFor.current = ''
             return
         }
-        if (songRound && !songPreview) {
+        if (encoreRound && !encorePreview) {
             readyFor.current = ''
             return
         }
@@ -606,11 +606,11 @@ export function useDuelMatch(matchId: string) {
             await Promise.race([
                 Promise.all([
                     whenDuelSocketReady(`duel:${matchId}`).catch(() => undefined),
-                    classicRound || songRound || !idol || !imageMode
+                    classicRound || encoreRound || !idol || !imageMode
                         ? Promise.resolve()
                         : preloadFrame(firstFrameUrl(idol, imageMode)),
-                    songRound && songPreview
-                        ? fetch(songPreview, { mode: 'cors' }).catch(() => undefined)
+                    encoreRound && encorePreview
+                        ? fetch(encorePreview, { mode: 'cors' }).catch(() => undefined)
                         : Promise.resolve(),
                 ]),
                 sleep(READY_WAIT_MS),
@@ -775,13 +775,13 @@ export function useDuelMatch(matchId: string) {
         [announceGuess, matchId, selfId]
     )
 
-    const submitSongGuess = useCallback(
+    const submitEncoreGuess = useCallback(
         async (guessId: number | null) => {
             const round = modelRef.current.duel?.current_round
             if (!round || !selfId) return
             const attempt = round.my_guesses.length + 1
             try {
-                const result = await submitDuelSongGuess(matchId, round.round_no, guessId)
+                const result = await submitDuelEncoreGuess(matchId, round.round_no, guessId)
                 if (result.resolved_state) {
                     result.resolved_state = await withCreatorFlags(result.resolved_state)
                     if (result.resolved_state.server_now) syncRef.current(result.resolved_state.server_now)
@@ -887,7 +887,7 @@ export function useDuelMatch(matchId: string) {
         reconnect,
         submitGuess,
         submitClassicGuess,
-        submitSongGuess,
+        submitEncoreGuess,
         forfeit,
         error: model.error,
         ranked: selfId ? (model.ranked?.[selfId] ?? null) : null,

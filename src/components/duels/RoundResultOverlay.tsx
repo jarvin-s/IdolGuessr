@@ -79,7 +79,7 @@ export default function RoundResultOverlay({
     const damagedSide = result.damaged_team == null ? null : result.damaged_team === myTeam ? 'left' : 'right'
     const multiplier = Number(result.multiplier) || 1
     const idol = result.idol
-    const song = result.song
+    const song = result.encore
 
     const leftScore = useMotionValue(0)
     const rightScore = useMotionValue(0)

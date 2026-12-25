@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next'
-import { isSongModeEnabled } from '@/lib/music'
+import { isEncoreModeEnabled } from '@/lib/music'
 
 export default function sitemap(): MetadataRoute.Sitemap {
     const baseUrl = 'https://idolguessr.fun'
@@ -29,10 +29,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
             url: `${baseUrl}/classic/infinite`,
             lastModified: new Date(),
         },
-        ...(isSongModeEnabled()
+        ...(isEncoreModeEnabled()
             ? [
                   {
-                      url: `${baseUrl}/song`,
+                      url: `${baseUrl}/encore`,
                       lastModified: new Date(),
                   },
               ]

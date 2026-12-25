@@ -2,23 +2,23 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { searchSongCatalog, type SongCatalogItem } from '@/lib/songSearch'
+import { searchEncoreCatalog, type EncoreCatalogItem } from '@/lib/encoreSearch'
 
-export interface SongSearchInputProps {
-    catalog: SongCatalogItem[]
+export interface EncoreSearchInputProps {
+    catalog: EncoreCatalogItem[]
     excludedIds: ReadonlySet<number>
     disabled?: boolean
     submitting?: boolean
-    onSubmit: (song: SongCatalogItem) => void
+    onSubmit: (song: EncoreCatalogItem) => void
 }
 
-export default function SongSearchInput({
+export default function EncoreSearchInput({
     catalog,
     excludedIds,
     disabled = false,
     submitting = false,
     onSubmit,
-}: SongSearchInputProps) {
+}: EncoreSearchInputProps) {
     const [query, setQuery] = useState('')
     const [open, setOpen] = useState(false)
     const [activeIndex, setActiveIndex] = useState(0)
@@ -26,7 +26,7 @@ export default function SongSearchInput({
     const inputRef = useRef<HTMLInputElement>(null)
 
     const matches = useMemo(
-        () => searchSongCatalog(catalog, query, excludedIds, 8),
+        () => searchEncoreCatalog(catalog, query, excludedIds, 8),
         [catalog, query, excludedIds]
     )
 
@@ -47,7 +47,7 @@ export default function SongSearchInput({
         return () => document.removeEventListener('mousedown', handleOutside)
     }, [])
 
-    function pick(item: SongCatalogItem) {
+    function pick(item: EncoreCatalogItem) {
         if (disabled || submitting) return
         setQuery('')
         setOpen(false)
@@ -100,7 +100,7 @@ export default function SongSearchInput({
                 autoComplete='off'
                 aria-label='Search for a K-pop song'
                 aria-expanded={showDropdown}
-                aria-controls='song-search-listbox'
+                aria-controls='encore-search-listbox'
                 aria-autocomplete='list'
                 role='combobox'
                 className='w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 text-base font-medium transition-colors outline-none focus:border-pink-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-pink-500'
@@ -113,7 +113,7 @@ export default function SongSearchInput({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
                         transition={{ duration: 0.14 }}
-                        id='song-search-listbox'
+                        id='encore-search-listbox'
                         role='listbox'
                         className='absolute right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-zinc-900'
                     >

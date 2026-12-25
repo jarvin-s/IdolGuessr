@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import DuelClassicBoard from '@/components/duels/DuelClassicBoard'
-import DuelSongBoard from '@/components/duels/DuelSongBoard'
+import DuelEncoreBoard from '@/components/duels/DuelEncoreBoard'
 import DuelFoundModal from '@/components/duels/DuelFoundModal'
 import DuelButton from '@/components/duels/DuelButton'
 import DuelGuessInput from '@/components/duels/DuelGuessInput'
@@ -170,7 +170,7 @@ export default function DuelMatchPage() {
 
     const round = state.current_round
     const classic = state.config.game_mode === 'classic'
-    const song = state.config.game_mode === 'song'
+    const song = state.config.game_mode === 'encore'
     const showOverlay =
         (match.phase === 'intermission' || match.phase === 'final_result') && !!state.last_result
     const showResult = match.phase === 'finished'
@@ -289,9 +289,9 @@ export default function DuelMatchPage() {
                     </div>
                 ) : song ? (
                     <div className={`relative w-full ${playing && round ? '' : 'min-h-[70vh]'}`}>
-                        {playing && round?.song ? (
-                            <DuelSongBoard
-                                song={round.song}
+                        {playing && round?.encore ? (
+                            <DuelEncoreBoard
+                                encore={round.encore}
                                 config={state.config}
                                 feedback={round.my_feedback ?? []}
                                 disabled={match.phase !== 'playing'}
@@ -299,10 +299,10 @@ export default function DuelMatchPage() {
                                 done={round.my_done}
                                 roundNo={round.round_no}
                                 onGuess={async (track) => {
-                                    await match.submitSongGuess(track.id)
+                                    await match.submitEncoreGuess(track.id)
                                 }}
                                 onSkip={async () => {
-                                    await match.submitSongGuess(null)
+                                    await match.submitEncoreGuess(null)
                                 }}
                             />
                         ) : (

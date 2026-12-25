@@ -48,7 +48,7 @@ export default function DuelPartySettingsModal({
         disabled: option.value < playerCount,
     }))
     const classic = config.game_mode === 'classic'
-    const song = config.game_mode === 'song'
+    const song = config.game_mode === 'encore'
     const hideGuesses = classic || song
     const guessOptions: DropdownOption<DuelMaxGuesses>[] = guessOptionsFor(config.game_mode).map(
         (guesses) => ({
@@ -119,7 +119,7 @@ export default function DuelPartySettingsModal({
                                 </div>
                                 <p className='text-xs text-gray-500 dark:text-zinc-400'>
                                     {song
-                                        ? `Song uses five clip stages. No timer waits until the first correct answer. That answer starts a ${PRESSURE_SECONDS} second timer, and those ${PRESSURE_SECONDS} seconds always apply.`
+                                        ? `Encore uses five clip stages. No timer waits until the first correct answer. That answer starts a ${PRESSURE_SECONDS} second timer, and those ${PRESSURE_SECONDS} seconds always apply.`
                                         : `No timer waits until the first correct answer. That answer starts a ${PRESSURE_SECONDS} second timer, and those ${PRESSURE_SECONDS} seconds always apply.`}
                                 </p>
                             </div>

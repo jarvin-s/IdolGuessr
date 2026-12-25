@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     },
 }
 
-export default function SongInfiniteLayout({
+export default function EncoreInfiniteLayout({
     children,
 }: {
     children: React.ReactNode

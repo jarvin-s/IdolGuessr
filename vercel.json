@@ -9,7 +9,7 @@
     },
     "crons": [
         {
-            "path": "/api/cron/songs",
+            "path": "/api/cron/encore",
             "schedule": "0 3 * * *"
         }
     ]

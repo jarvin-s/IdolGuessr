@@ -480,11 +480,11 @@ export function noteClassicStreak(difficulty: 'daily' | 'infinite', streak: Stre
     emit()
 }
 
-export function getSongStreak(difficulty: 'daily' | 'infinite'): StreakRow | null {
-    return findStreak('song', difficulty)
+export function getEncoreStreak(difficulty: 'daily' | 'infinite'): StreakRow | null {
+    return findStreak('encore', difficulty)
 }
 
-export function noteSongStreak(
+export function noteEncoreStreak(
     difficulty: 'daily' | 'infinite',
     streak: Omit<
         StreakRow,
@@ -493,10 +493,10 @@ export function noteSongStreak(
 ) {
     applyStreak({
         ...streak,
-        mode: 'song',
+        mode: 'encore',
         difficulty,
         image_mode: '',
-        imported_max_streak: getSongStreak(difficulty)?.imported_max_streak ?? 0,
+        imported_max_streak: getEncoreStreak(difficulty)?.imported_max_streak ?? 0,
         leaderboard_eligible: true,
     })
     emit()

@@ -1,9 +1,9 @@
-const SONG_STAGE_LABELS = ['0.1s', '0.5s', '2s', '8s', '15s'] as const
+const ENCORE_STAGE_LABELS = ['0.1s', '0.5s', '2s', '8s', '15s'] as const
 
-export type SongShareStatus = 'wrong' | 'skip' | 'correct' | 'unused'
+export type EncoreShareStatus = 'wrong' | 'skip' | 'correct' | 'unused'
 
 interface ShareResultProps {
-    mode: 'Visual' | 'Classic' | 'Song'
+    mode: 'Visual' | 'Classic' | 'Encore'
     number?: number | null
     result: string
     guessCount: number
@@ -27,8 +27,8 @@ export function formatShareResult({
     const link =
         mode === 'Classic'
             ? 'idolguessr.fun/classic'
-            : mode === 'Song'
-              ? 'idolguessr.fun/song'
+            : mode === 'Encore'
+              ? 'idolguessr.fun/encore'
               : 'idolguessr.fun'
     const lastLine = summaryLine ?? guessCountLine(guessCount)
     return `IdolGuessr ${dateStr}\n\n${heading}\n${result}\n${lastLine}\n\n${link}`
@@ -59,8 +59,8 @@ export function generateShareText({
     return formatShareResult({ mode: 'Visual', number, result: blocks, guessCount })
 }
 
-export function songShareText(
-    statuses: readonly SongShareStatus[],
+export function encoreShareText(
+    statuses: readonly EncoreShareStatus[],
     solvedStage: number | null,
     number?: number | null
 ): string {
@@ -74,11 +74,11 @@ export function songShareText(
 
     const label =
         solvedStage != null && solvedStage >= 1 && solvedStage <= 5
-            ? `Got it in ${SONG_STAGE_LABELS[solvedStage - 1]}`
+            ? `Got it in ${ENCORE_STAGE_LABELS[solvedStage - 1]}`
             : 'Missed it'
 
     return formatShareResult({
-        mode: 'Song',
+        mode: 'Encore',
         number,
         result: blocks,
         guessCount: solvedStage ?? 5,

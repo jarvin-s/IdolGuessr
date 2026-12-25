@@ -19,7 +19,7 @@ const FILTER_COPY: Record<
         description: 'Only play songs from groups you know.',
         countNoun: ['song', 'songs'],
     },
-    song: {
+    encore: {
         description: 'Only play songs from groups you know.',
         countNoun: ['song', 'songs'],
     },
@@ -51,7 +51,7 @@ function GroupFilterDialog({
     const { description, countNoun } = FILTER_COPY[game]
     const names = useMemo(() => options.map((option) => option.name), [options])
     const quickPicks = useMemo(() => {
-        if (game !== 'song') return []
+        if (game !== 'encore') return []
         const picks: { label: string; names: string[] }[] = []
         for (const gen of [2, 3, 4, 5]) {
             const matched = options

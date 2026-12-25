@@ -58,7 +58,7 @@ export function averageGuesses(
 ): string {
     if (
         !row ||
-        (row.mode !== 'classic' && row.mode !== 'song') ||
+        (row.mode !== 'classic' && row.mode !== 'encore') ||
         row.total_wins <= 0
     )
         return DASH
@@ -88,7 +88,7 @@ export function rowTitle(
     row: Pick<ProfileStreak, 'mode' | 'difficulty' | 'image_mode'>
 ): string {
     const parts: string[] = []
-    if (row.mode === 'classic' || row.mode === 'song') {
+    if (row.mode === 'classic' || row.mode === 'encore') {
         if (row.difficulty === 'daily') parts.push('Daily')
         if (row.difficulty === 'infinite') parts.push('Infinite')
     } else if (row.difficulty && row.difficulty in DIFFICULTY_LABELS) {

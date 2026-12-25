@@ -1,19 +1,19 @@
-import type { SongCatalogItem } from './songSearch.ts'
+import type { EncoreCatalogItem } from './encoreSearch.ts'
 
-type SongGroupType = 'boy-group' | 'girl-group' | 'both'
+type EncoreGroupType = 'boy-group' | 'girl-group' | 'both'
 
 const ALL_GENS = [2, 3, 4, 5]
 
-export interface SongFilterGroup {
+export interface EncoreFilterGroup {
     name: string
     count?: number
     gen?: number | null
     category?: string | null
 }
 
-export interface SongFilter {
+export interface EncoreFilter {
     groups?: string[]
-    group?: SongGroupType
+    group?: EncoreGroupType
     gens?: number[] | null
 }
 
@@ -23,7 +23,7 @@ function isActiveGenFilter(gens?: number[] | null): boolean {
     return ALL_GENS.some((gen) => !selected.has(gen))
 }
 
-export function songCatalogGroupName(item: {
+export function encoreCatalogGroupName(item: {
     group_name?: string | null
     artist_name: string
 }): string {
@@ -31,13 +31,13 @@ export function songCatalogGroupName(item: {
     return group || item.artist_name
 }
 
-export function songGroupMatchesFilter(
+export function encoreGroupMatchesFilter(
     group: {
         name: string
         gen?: number | null
         category?: string | null
     },
-    filter: SongFilter
+    filter: EncoreFilter
 ): boolean {
     const names = filter.groups ?? []
     if (names.length > 0 && !names.includes(group.name)) return false
@@ -54,21 +54,21 @@ export function songGroupMatchesFilter(
     return true
 }
 
-export function filterSongGroups<T extends SongFilterGroup>(
+export function filterEncoreGroups<T extends EncoreFilterGroup>(
     groups: T[],
-    filter: SongFilter
+    filter: EncoreFilter
 ): T[] {
-    return groups.filter((group) => songGroupMatchesFilter(group, filter))
+    return groups.filter((group) => encoreGroupMatchesFilter(group, filter))
 }
 
-export function filterSongCatalog(
-    catalog: SongCatalogItem[],
-    filter: SongFilter
-): SongCatalogItem[] {
+export function filterEncoreCatalog(
+    catalog: EncoreCatalogItem[],
+    filter: EncoreFilter
+): EncoreCatalogItem[] {
     return catalog.filter((item) =>
-        songGroupMatchesFilter(
+        encoreGroupMatchesFilter(
             {
-                name: songCatalogGroupName(item),
+                name: encoreCatalogGroupName(item),
                 gen: item.gen ?? null,
                 category: item.group_category ?? null,
             },
@@ -77,7 +77,7 @@ export function filterSongCatalog(
     )
 }
 
-export function isSongFilterActive(filter: SongFilter): boolean {
+export function isEncoreFilterActive(filter: EncoreFilter): boolean {
     return (
         (filter.groups?.length ?? 0) > 0 ||
         (filter.group != null && filter.group !== 'both') ||
@@ -85,11 +85,11 @@ export function isSongFilterActive(filter: SongFilter): boolean {
     )
 }
 
-export function resolveSongFilterGroups(
-    groups: SongFilterGroup[],
-    filter: SongFilter
+export function resolveEncoreFilterGroups(
+    groups: EncoreFilterGroup[],
+    filter: EncoreFilter
 ): string[] {
-    const matching = filterSongGroups(groups, {
+    const matching = filterEncoreGroups(groups, {
         group: filter.group,
         gens: filter.gens,
     })
@@ -98,7 +98,7 @@ export function resolveSongFilterGroups(
         const allowed = new Set(matching.map((group) => group.name))
         return selected.filter((name) => allowed.has(name))
     }
-    if (!isSongFilterActive({ group: filter.group, gens: filter.gens })) {
+    if (!isEncoreFilterActive({ group: filter.group, gens: filter.gens })) {
         return []
     }
     return matching.map((group) => group.name)

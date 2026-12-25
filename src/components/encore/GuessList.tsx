@@ -1,10 +1,10 @@
 'use client'
 
 import { motion } from 'motion/react'
-import { SONG_STAGE_LABELS, type SongGuessEntry } from '@/lib/song'
+import { ENCORE_STAGE_LABELS, type EncoreGuessEntry } from '@/lib/encore'
 
 export interface GuessListProps {
-    guesses: readonly SongGuessEntry[]
+    guesses: readonly EncoreGuessEntry[]
 }
 
 export default function GuessList({ guesses }: GuessListProps) {
@@ -12,7 +12,7 @@ export default function GuessList({ guesses }: GuessListProps) {
         <div className='w-full space-y-2'>
             {Array.from({ length: 5 }, (_, idx) => {
                 const entry = guesses[idx]
-                const label = SONG_STAGE_LABELS[idx]
+                const label = ENCORE_STAGE_LABELS[idx]
 
                 if (!entry) {
                     return (

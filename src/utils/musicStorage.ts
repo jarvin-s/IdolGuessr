@@ -2,19 +2,27 @@ import type { MusicGame } from '@/lib/music'
 
 const GROUP_KEYS: Record<MusicGame, string> = {
     unshuffled: 'unshuffled-groups',
-    song: 'song-groups',
+    encore: 'encore-groups',
 }
 
-const SONG_GROUP_TYPE_KEY = 'song-group-type'
-const SONG_GENS_KEY = 'song-gens'
-const SONG_GROUP_TYPES = ['both', 'boy-group', 'girl-group'] as const
-const SONG_GEN_VALUES = [2, 3, 4, 5]
+const LEGACY_GROUP_KEYS: Partial<Record<MusicGame, string>> = {
+    encore: 'song-groups',
+}
 
-export type SongGroupType = (typeof SONG_GROUP_TYPES)[number]
+const ENCORE_GROUP_TYPE_KEY = 'encore-group-type'
+const ENCORE_GENS_KEY = 'encore-gens'
+const ENCORE_GROUP_TYPES = ['both', 'boy-group', 'girl-group'] as const
+const ENCORE_GEN_VALUES = [2, 3, 4, 5]
+
+export type EncoreGroupType = (typeof ENCORE_GROUP_TYPES)[number]
 
 const DAILY_KEYS: Record<MusicGame, string> = {
     unshuffled: 'unshuffled-daily-completion',
-    song: 'song-daily',
+    encore: 'encore-daily',
+}
+
+const LEGACY_DAILY_KEYS: Partial<Record<MusicGame, string>> = {
+    encore: 'song-daily',
 }
 
 export interface UnshuffledDailyCompletion {
@@ -23,10 +31,23 @@ export interface UnshuffledDailyCompletion {
     checks: number
 }
 
+function readStored(key: string, legacyKey?: string): string | null {
+    const current = localStorage.getItem(key)
+    if (current != null) return current
+    if (!legacyKey) return null
+    const legacy = localStorage.getItem(legacyKey)
+    if (legacy == null) return null
+    localStorage.setItem(key, legacy)
+    localStorage.removeItem(legacyKey)
+    return legacy
+}
+
 export function loadGroups(game: MusicGame): string[] {
     if (typeof window === 'undefined') return []
     try {
-        const parsed = JSON.parse(localStorage.getItem(GROUP_KEYS[game]) ?? '[]')
+        const parsed = JSON.parse(
+            readStored(GROUP_KEYS[game], LEGACY_GROUP_KEYS[game]) ?? '[]'
+        )
         return Array.isArray(parsed)
             ? parsed.filter((name): name is string => typeof name === 'string')
             : []
@@ -39,57 +60,61 @@ export function saveGroups(game: MusicGame, groups: string[]): void {
     if (typeof window === 'undefined') return
     if (groups.length === 0) {
         localStorage.removeItem(GROUP_KEYS[game])
+        const legacy = LEGACY_GROUP_KEYS[game]
+        if (legacy) localStorage.removeItem(legacy)
         return
     }
     localStorage.setItem(GROUP_KEYS[game], JSON.stringify(groups))
 }
 
-export function loadSongGroupType(): SongGroupType {
+export function loadEncoreGroupType(): EncoreGroupType {
     if (typeof window === 'undefined') return 'both'
-    const saved = localStorage.getItem(SONG_GROUP_TYPE_KEY)
-    return SONG_GROUP_TYPES.includes(saved as SongGroupType)
-        ? (saved as SongGroupType)
+    const saved = readStored(ENCORE_GROUP_TYPE_KEY, 'song-group-type')
+    return ENCORE_GROUP_TYPES.includes(saved as EncoreGroupType)
+        ? (saved as EncoreGroupType)
         : 'both'
 }
 
-export function saveSongGroupType(group: SongGroupType): void {
+export function saveEncoreGroupType(group: EncoreGroupType): void {
     if (typeof window === 'undefined') return
     if (group === 'both') {
-        localStorage.removeItem(SONG_GROUP_TYPE_KEY)
+        localStorage.removeItem(ENCORE_GROUP_TYPE_KEY)
         return
     }
-    localStorage.setItem(SONG_GROUP_TYPE_KEY, group)
+    localStorage.setItem(ENCORE_GROUP_TYPE_KEY, group)
 }
 
-export function loadSongGens(): number[] {
-    if (typeof window === 'undefined') return [...SONG_GEN_VALUES]
+export function loadEncoreGens(): number[] {
+    if (typeof window === 'undefined') return [...ENCORE_GEN_VALUES]
     try {
-        const parsed = JSON.parse(localStorage.getItem(SONG_GENS_KEY) ?? '[]')
-        if (!Array.isArray(parsed)) return [...SONG_GEN_VALUES]
+        const parsed = JSON.parse(
+            readStored(ENCORE_GENS_KEY, 'song-gens') ?? '[]'
+        )
+        if (!Array.isArray(parsed)) return [...ENCORE_GEN_VALUES]
         const gens = [
             ...new Set(
                 parsed.filter(
                     (gen): gen is number =>
-                        typeof gen === 'number' && SONG_GEN_VALUES.includes(gen)
+                        typeof gen === 'number' && ENCORE_GEN_VALUES.includes(gen)
                 )
             ),
         ].sort((left, right) => left - right)
-        return gens.length > 0 ? gens : [...SONG_GEN_VALUES]
+        return gens.length > 0 ? gens : [...ENCORE_GEN_VALUES]
     } catch {
-        return [...SONG_GEN_VALUES]
+        return [...ENCORE_GEN_VALUES]
     }
 }
 
-export function saveSongGens(gens: number[]): void {
+export function saveEncoreGens(gens: number[]): void {
     if (typeof window === 'undefined') return
     const next = [
-        ...new Set(gens.filter((gen) => SONG_GEN_VALUES.includes(gen))),
+        ...new Set(gens.filter((gen) => ENCORE_GEN_VALUES.includes(gen))),
     ].sort((left, right) => left - right)
-    if (next.length === 0 || next.length === SONG_GEN_VALUES.length) {
-        localStorage.removeItem(SONG_GENS_KEY)
+    if (next.length === 0 || next.length === ENCORE_GEN_VALUES.length) {
+        localStorage.removeItem(ENCORE_GENS_KEY)
         return
     }
-    localStorage.setItem(SONG_GENS_KEY, JSON.stringify(next))
+    localStorage.setItem(ENCORE_GENS_KEY, JSON.stringify(next))
 }
 
 export function loadDailyCompletion<T extends { dailyId: number }>(
@@ -99,7 +124,7 @@ export function loadDailyCompletion<T extends { dailyId: number }>(
     if (typeof window === 'undefined') return null
     try {
         const parsed = JSON.parse(
-            localStorage.getItem(DAILY_KEYS[game]) ?? 'null'
+            readStored(DAILY_KEYS[game], LEGACY_DAILY_KEYS[game]) ?? 'null'
         ) as Partial<T> | null
         if (!parsed || parsed.dailyId !== dailyId) return null
         return parsed as T

@@ -1,8 +1,8 @@
 import type { ClassicFeedback } from '@/lib/classic'
-import type { SongGuessEntry } from '@/lib/song'
+import type { EncoreGuessEntry } from '@/lib/encore'
 import type { ImageMode } from '@/utils/difficulty'
 
-export type DuelGameMode = 'visual' | 'classic' | 'unshuffled' | 'song'
+export type DuelGameMode = 'visual' | 'classic' | 'unshuffled' | 'encore'
 export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
 
 export type DuelRoundSeconds = 0 | 20 | 30 | 45 | 60
@@ -13,14 +13,14 @@ export interface DuelConfig {
     image_mode: ImageMode
     group: DuelGroup
     gens: number[]
-    song_groups: string[]
+    encore_groups: string[]
     max_players: number
     round_seconds: DuelRoundSeconds
     max_guesses: DuelMaxGuesses
     ranked?: boolean
 }
 
-export interface DuelPublicSong {
+export interface DuelPublicEncore {
     preview_url: string
     clip_start_ms: number
     title?: string
@@ -92,9 +92,9 @@ export interface DuelRoundPublic {
     deadline: string
     multiplier: number
     idol: DuelPublicIdol | null
-    song?: DuelPublicSong | null
+    encore?: DuelPublicEncore | null
     my_guesses: string[]
-    my_feedback?: Array<ClassicFeedback | SongGuessEntry>
+    my_feedback?: Array<ClassicFeedback | EncoreGuessEntry>
     my_done: boolean
     max_guesses: number | null
     players_done: string[]
@@ -111,7 +111,7 @@ export interface DuelRoundResult {
     team_hp: [number, number]
     multiplier: number
     idol: DuelPublicIdol | null
-    song?: DuelPublicSong | null
+    encore?: DuelPublicEncore | null
 }
 
 export interface DuelPlayerStats {
@@ -140,7 +140,7 @@ export interface DuelGuessResult {
     guesses_left: number | null
     score: number
     deadline: string
-    feedback?: ClassicFeedback | SongGuessEntry
+    feedback?: ClassicFeedback | EncoreGuessEntry
     resolved_state: DuelState | null
 }
 
