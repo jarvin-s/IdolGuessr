@@ -222,7 +222,7 @@ export default function IndexModal({
                     >
                         <motion.div
                             variants={reduced ? staticMotion : enterMotion}
-                            className='relative col-span-2 flex h-full min-h-[228px] flex-col overflow-hidden rounded-[28px] border-2 border-pink-500 bg-white p-5 text-left shadow-[0_0_40px_-16px_rgba(236,72,153,0.85)] md:col-span-1 md:row-span-2 dark:border-[#ff4fa3] dark:bg-[#120910]'
+                            className={`relative col-span-2 flex h-full min-h-[228px] flex-col overflow-hidden p-5 md:col-span-1 md:row-span-2 ${cardClass}`}
                         >
                             <button
                                 type='button'
@@ -231,14 +231,9 @@ export default function IndexModal({
                                 className='absolute inset-0 z-0 cursor-pointer rounded-[26px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500'
                             />
                             <div className='pointer-events-none relative z-10 flex h-full flex-1 flex-col'>
-                                <div className='flex items-center gap-3'>
-                                    <IconBubble tone='pink'>
-                                        <ClassicIcon size={22} />
-                                    </IconBubble>
-                                    <span className='rounded-full bg-pink-500 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white'>
-                                        MOST PLAYED
-                                    </span>
-                                </div>
+                                <IconBubble>
+                                    <ClassicIcon size={22} />
+                                </IconBubble>
                                 <h2 className='mt-4 text-[1.7rem] leading-none font-bold'>
                                     Classic
                                 </h2>
@@ -312,11 +307,16 @@ export default function IndexModal({
                                 type='button'
                                 variants={reduced ? staticMotion : enterMotion}
                                 onClick={() => setEncoreOpen(true)}
-                                className={`relative flex min-h-[132px] flex-col p-4 ${cardClass}`}
+                                className='relative flex min-h-[132px] cursor-pointer flex-col rounded-[24px] border-2 border-pink-500 bg-white p-4 text-left shadow-[0_0_40px_-16px_rgba(236,72,153,0.85)] transition-colors hover:bg-pink-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-500 dark:border-[#ff4fa3] dark:bg-[#120910] dark:hover:bg-[#1a0d16]'
                             >
-                                <IconBubble>
-                                    <EncoreIcon size={22} />
-                                </IconBubble>
+                                <div className='flex items-center gap-3'>
+                                    <IconBubble tone='pink'>
+                                        <EncoreIcon size={22} />
+                                    </IconBubble>
+                                    <span className='rounded-full bg-pink-500 px-2 py-0.5 text-[10px] font-bold tracking-wider text-white'>
+                                        NEW
+                                    </span>
+                                </div>
                                 <span className='mt-3 text-lg leading-tight font-bold'>
                                     Encore
                                 </span>
@@ -330,20 +330,18 @@ export default function IndexModal({
                             type='button'
                             variants={reduced ? staticMotion : enterMotion}
                             onClick={onHangul}
-                            className={`${encoreEnabled ? '' : 'col-span-2 '}flex items-center gap-3 px-4 py-3.5 ${cardClass}`}
+                            className={`relative flex min-h-[132px] flex-col p-4 ${cardClass}`}
                         >
                             <IconBubble>
                                 <span className='text-[17px] leading-none font-bold'>
                                     한
                                 </span>
                             </IconBubble>
-                            <span className='min-w-0 flex-1'>
-                                <span className='block text-lg leading-tight font-bold'>
-                                    Hangul
-                                </span>
-                                <span className='block text-sm text-zinc-500 dark:text-zinc-400'>
-                                    Type the English name from Korean
-                                </span>
+                            <span className='mt-3 text-lg leading-tight font-bold'>
+                                Hangul
+                            </span>
+                            <span className='text-sm text-zinc-500 dark:text-zinc-400'>
+                                Practise your Korean reading skills
                             </span>
                         </motion.button>
 

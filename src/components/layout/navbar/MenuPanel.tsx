@@ -31,7 +31,6 @@ const modes: ModeConfig[] = [
         id: 'classic',
         title: 'Classic',
         subtitle: 'Guess from clues',
-        badge: 'Most played',
         featured: true,
         icon: <ClassicIcon />,
     },
@@ -53,6 +52,7 @@ const modes: ModeConfig[] = [
                   id: 'encore' as const,
                   title: 'Encore',
                   subtitle: 'Guess the song using snippets',
+                  badge: 'NEW',
                   icon: <EncoreIcon />,
               },
           ]
