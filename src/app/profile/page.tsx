@@ -376,7 +376,7 @@ export default function ProfilePage() {
     const rankedGames = ranked?.games_played ?? 0
 
     return (
-        <main className='mx-auto min-h-screen max-w-lg px-4 py-10'>
+        <main className='mx-auto min-h-screen max-w-[960px] px-3.5 py-10 sm:px-7'>
             <Link
                 href='/'
                 className='inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-200 px-3 transition-colors hover:bg-gray-300 dark:bg-zinc-800 dark:hover:bg-zinc-700'

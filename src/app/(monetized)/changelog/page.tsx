@@ -20,6 +20,8 @@ const entries: { date: string; changes: string[] }[] = [
             'Added Encore guessing mode (Daily and Infinite) with 5 clip stages (0.1s, 0.5s, 2s, 8s, 15s)',
             'Added Encore Daily and Infinite to the leaderboard',
             'Added past Classic dailies',
+            'Added a Party setting for the timer after a correct guess',
+            'Raised the Party player cap to 40',
         ],
     },
     {

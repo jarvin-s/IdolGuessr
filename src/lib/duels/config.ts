@@ -1,10 +1,12 @@
 import { INFINITE_GEN_VALUES } from '@/utils/genFilter'
 import { isImageMode, type ImageMode } from '@/utils/difficulty'
+import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import type {
     DuelConfig,
     DuelGameMode,
     DuelGroup,
     DuelMaxGuesses,
+    DuelPressureSeconds,
     DuelRoundSeconds,
 } from '@/lib/duels/types'
 
@@ -12,8 +14,9 @@ export const DUEL_CONFIG_KEY = 'idol-guessr-duel-config'
 const DUEL_CONFIG_VERSION = 2
 
 export const DUEL_MIN_PLAYERS = 2
-export const DUEL_MAX_PLAYERS = 20
+export const DUEL_MAX_PLAYERS = 40
 export const DUEL_ROUND_SECOND_OPTIONS = [20, 30, 45, 60] as const
+export const DUEL_PRESSURE_SECOND_OPTIONS = [15, 30, 45, 60] as const
 export const DUEL_GUESS_OPTIONS = [4, 6] as const
 export const CLASSIC_GUESS_OPTIONS = [4, 6, 8, 10] as const
 export const ENCORE_GUESS_OPTIONS = [5] as const
@@ -26,6 +29,7 @@ export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     encore_groups: [],
     max_players: DUEL_MAX_PLAYERS,
     round_seconds: 0,
+    pressure_seconds: PRESSURE_SECONDS,
     max_guesses: 6,
 }
 
@@ -51,6 +55,14 @@ function normalizeEncoreGroups(value: unknown): string[] {
 
 function isRoundSeconds(value: unknown): value is DuelRoundSeconds {
     return value === 0 || (DUEL_ROUND_SECOND_OPTIONS as readonly number[]).includes(value as number)
+}
+
+function isPressureSeconds(value: unknown): value is DuelPressureSeconds {
+    return (DUEL_PRESSURE_SECOND_OPTIONS as readonly number[]).includes(value as number)
+}
+
+export function pressureSecondsFor(config: Pick<DuelConfig, 'pressure_seconds'> | null | undefined): DuelPressureSeconds {
+    return isPressureSeconds(config?.pressure_seconds) ? config.pressure_seconds : PRESSURE_SECONDS
 }
 
 export function guessOptionsFor(mode: DuelGameMode): readonly DuelMaxGuesses[] {
@@ -103,6 +115,9 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
         encore_groups: normalizeEncoreGroups(encoreGroups),
         max_players: isMaxPlayers(raw.max_players) ? raw.max_players : DUEL_MAX_PLAYERS,
         round_seconds: isRoundSeconds(raw.round_seconds) ? raw.round_seconds : 0,
+        pressure_seconds: isPressureSeconds(raw.pressure_seconds)
+            ? raw.pressure_seconds
+            : PRESSURE_SECONDS,
         max_guesses: clampMaxGuesses(
             isGameMode(gameMode) ? gameMode : 'visual',
             raw.max_guesses

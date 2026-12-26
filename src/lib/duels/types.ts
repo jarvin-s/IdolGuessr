@@ -6,6 +6,7 @@ export type DuelGameMode = 'visual' | 'classic' | 'unshuffled' | 'encore'
 export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
 
 export type DuelRoundSeconds = 0 | 20 | 30 | 45 | 60
+export type DuelPressureSeconds = 15 | 30 | 45 | 60
 export type DuelMaxGuesses = 4 | 5 | 6 | 8 | 10
 
 export interface DuelConfig {
@@ -16,6 +17,7 @@ export interface DuelConfig {
     encore_groups: string[]
     max_players: number
     round_seconds: DuelRoundSeconds
+    pressure_seconds: DuelPressureSeconds
     max_guesses: DuelMaxGuesses
     ranked?: boolean
 }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import { PRESSURE_SECONDS } from '@/lib/duels/constants'
-import { defaultMaxGuesses, guessOptionsFor } from '@/lib/duels/config'
+import { defaultMaxGuesses, guessOptionsFor, pressureSecondsFor } from '@/lib/duels/config'
 import { getEncoreGroups, type EncoreGroup } from '@/lib/encore'
 import { filterEncoreGroups } from '@/lib/encoreFilter'
 import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
@@ -41,6 +41,7 @@ export default function DuelConfigForm({
 }) {
     const classic = !lockVisual && value.game_mode === 'classic'
     const song = !lockVisual && value.game_mode === 'encore'
+    const pressureSeconds = lockVisual ? PRESSURE_SECONDS : pressureSecondsFor(value)
     const modes = lockVisual
         ? MODES.map((mode) =>
               mode.value === 'visual' ? mode : { ...mode, disabled: true, badge: 'Party' }
@@ -76,6 +77,16 @@ export default function DuelConfigForm({
             }),
         [encoreGroups, value.group, value.gens]
     )
+
+    useEffect(() => {
+        if (!song || groupsFailed || encoreGroups.length === 0) return
+        if (value.encore_groups.length === 0) return
+        const allowed = new Set(visibleEncoreGroups.map((group) => group.name))
+        const next = value.encore_groups.filter((name) => allowed.has(name))
+        if (next.length === value.encore_groups.length) return
+        onChange({ ...value, encore_groups: next })
+    }, [song, groupsFailed, encoreGroups.length, visibleEncoreGroups, value, onChange])
+
     const groupLabel =
         value.encore_groups.length === 0
             ? 'All groups'
@@ -94,7 +105,7 @@ export default function DuelConfigForm({
                         onChange({
                             ...value,
                             game_mode,
-                            encore_groups: game_mode === 'encore' ? [] : value.encore_groups,
+                            encore_groups: value.encore_groups,
                             max_guesses: (guessOptionsFor(game_mode) as readonly number[]).includes(
                                 value.max_guesses
                             )
@@ -180,10 +191,10 @@ export default function DuelConfigForm({
             ) : null}
             <p className='text-xs text-gray-500 dark:text-zinc-400'>
                 {song
-                    ? `Encore rounds use five clip stages. A wrong guess or skip unlocks a longer clip. Solving earlier scores more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
+                    ? `Encore rounds use five clip stages. A wrong guess or skip unlocks a longer clip. The clip you solve on sets the score, and leftover time only breaks ties on the same clip. The first correct answer starts a ${pressureSeconds} second timer.`
                     : classic
-                      ? `Classic has no guess limit. Fewer guesses and a faster solve score more. The first correct answer starts a ${PRESSURE_SECONDS} second timer.`
-                      : `Visual rounds keep a guess limit. The first correct answer starts a ${PRESSURE_SECONDS} second timer. Duels has no hints or skips.`}
+                      ? `Classic has no guess limit. Fewer guesses and a faster solve score more. The first correct answer starts a ${pressureSeconds} second timer.`
+                      : `Visual rounds keep a guess limit. The first correct answer starts a ${pressureSeconds} second timer. Duels has no hints or skips.`}
             </p>
         </div>
     )

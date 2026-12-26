@@ -394,7 +394,7 @@ const sections: FaqSection[] = [
             {
                 question: 'What is Party?',
                 plainAnswer:
-                    'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual, Classic, or Encore, the filters, the timer, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
+                    'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual, Classic, or Encore, the filters, the round timer, the timer after a correct guess, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
                 answer: (
                     <p>
                         Party is a private lobby.{' '}
@@ -402,7 +402,8 @@ const sections: FaqSection[] = [
                             Host a game
                         </Link>{' '}
                         or join with a 6 character code. The host picks Visual,
-                        Classic, or Encore, the filters, the timer, and how many
+                        Classic, or Encore, the filters, the round timer, the
+                        timer after a correct guess, and how many
                         people can join. Each team needs at least one player
                         before the host can start. Share the party link or code
                         with your friends.

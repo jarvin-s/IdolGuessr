@@ -14,7 +14,8 @@ import {
     submitDuelGuess,
     submitDuelEncoreGuess,
 } from '@/lib/duels/api'
-import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS, PRESSURE_SECONDS } from '@/lib/duels/constants'
+import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS } from '@/lib/duels/constants'
+import { pressureSecondsFor } from '@/lib/duels/config'
 import {
     createGuessOutbox,
     flushGuessOutbox,
@@ -88,8 +89,14 @@ function pushFeed(feed: GuessFeedItem[], item: GuessFeedItem) {
     return [...feed, item].slice(-20)
 }
 
-function pressureDeadline(now: number, currentIso: string, incomingIso: string | null, starting: boolean) {
-    const cap = now + PRESSURE_SECONDS * 1000
+function pressureDeadline(
+    now: number,
+    currentIso: string,
+    incomingIso: string | null,
+    starting: boolean,
+    pressureSeconds: number
+) {
+    const cap = now + pressureSeconds * 1000
     const current = Date.parse(currentIso)
     const incoming = incomingIso ? Date.parse(incomingIso) : NaN
     if (!starting) return Number.isFinite(incoming) && incomingIso ? incomingIso : currentIso
@@ -125,7 +132,13 @@ function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelG
             my_guesses: guesses,
             my_feedback: myFeedback,
             my_done: result.done,
-            deadline: pressureDeadline(now, round.deadline, result.deadline, result.correct && round.correct_players.length === 0),
+            deadline: pressureDeadline(
+                now,
+                round.deadline,
+                result.deadline,
+                result.correct && round.correct_players.length === 0,
+                pressureSecondsFor(duel.config)
+            ),
             correct_players: correctPlayers,
             players_done: playersDone,
         },
@@ -217,7 +230,8 @@ function reduce(model: Model, action: Action): Model {
                 action.now,
                 matching.deadline,
                 event.deadline,
-                event.correct && !matching.correct_players.includes(event.user_id)
+                event.correct && !matching.correct_players.includes(event.user_id),
+                pressureSecondsFor(duel.config)
             )
             nextRound = {
                 ...matching,
@@ -704,8 +718,9 @@ export function useDuelMatch(matchId: string) {
         const countdownAt = starts - COUNTDOWN_SECONDS * 1000
         const secondsUntilStart = Math.max(0, (starts - tick) / 1000)
         const roundSeconds = duel.config.round_seconds ?? 0
+        const pressureSeconds = pressureSecondsFor(duel.config)
         const fullDeadline = starts + roundSeconds * 1000
-        const rush = deadline - tick <= (PRESSURE_SECONDS + 10) * 1000
+        const rush = deadline - tick <= (pressureSeconds + 10) * 1000
         const pressured = roundSeconds === 0 ? rush && tick >= starts : deadline < fullDeadline - 250
         const untimed = roundSeconds === 0 && !pressured
         if (tick < countdownAt) {
