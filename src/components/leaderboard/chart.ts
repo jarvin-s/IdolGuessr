@@ -14,7 +14,6 @@ export type ChartCopy = {
     unit: string
     metricHead: string
     detailHead: string
-    chartLabel: string
     empty: string
 }
 

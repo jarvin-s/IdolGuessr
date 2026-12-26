@@ -2,14 +2,12 @@
 
 import { motion } from 'motion/react'
 import PlayerAvatar from '@/components/leaderboard/PlayerAvatar'
-import RankEmblem from '@/components/leaderboard/RankEmblem'
 import TierPill from '@/components/leaderboard/TierPill'
 import YouBadge from '@/components/leaderboard/YouBadge'
 import { maleoTrials, proximaNovaBold } from '@/components/leaderboard/fonts'
 import { padRank, type ChartRow } from '@/components/leaderboard/chart'
 
 const PODIUM = [2, 1, 3] as const
-const BARS = [12, 20, 15, 28, 17, 23, 13] as const
 
 function accentClass(rank: number) {
     if (rank === 1) return 'text-pink-600 dark:text-pink-500'
@@ -64,7 +62,7 @@ export default function StagePodium({
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.28, delay: idx * 0.05 }}
-                            className={`relative flex flex-col items-center overflow-hidden rounded-[14px] bg-zinc-50 dark:bg-[#121215] ${
+                            className={`relative flex flex-col items-center overflow-hidden rounded-[14px] bg-zinc-50 pb-3 dark:bg-[#121215] ${
                                 first
                                     ? 'border-[1.5px] border-pink-600 px-3 pt-4 dark:border-pink-500'
                                     : 'border border-zinc-200 px-2.5 pt-3 dark:border-zinc-800'
@@ -76,7 +74,6 @@ export default function StagePodium({
                             <div
                                 className={`mt-1.5 flex items-center gap-2 ${accentClass(rank)}`}
                             >
-                                <RankEmblem rank={rank} />
                                 <span
                                     className={`${maleoTrials.className} leading-none tracking-[0.04em] ${
                                         first ? 'text-[34px]' : 'text-[26px]'
@@ -128,31 +125,6 @@ export default function StagePodium({
                                     {detailSuffix ? ` ${detailSuffix}` : ''}
                                 </p>
                             ) : null}
-                            <div
-                                className={`mt-3 flex w-full items-end justify-center gap-1 border-t border-zinc-200 bg-zinc-100 pb-2 dark:border-zinc-800 dark:bg-[#18181b] ${
-                                    first
-                                        ? 'h-[54px]'
-                                        : rank === 2
-                                          ? 'h-9'
-                                          : 'h-[26px]'
-                                }`}
-                            >
-                                {BARS.map((height, i) => (
-                                    <span
-                                        key={i}
-                                        className={`block w-[5px] ${
-                                            i === 3
-                                                ? barClass(rank)
-                                                : 'bg-zinc-400 opacity-55 dark:bg-zinc-500'
-                                        }`}
-                                        style={{
-                                            height: first
-                                                ? height
-                                                : Math.max(8, height - 6),
-                                        }}
-                                    />
-                                ))}
-                            </div>
                         </motion.article>
                     )
                 })}

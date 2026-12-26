@@ -145,21 +145,9 @@ function rankedChartRows(rows: RankedLeaderboardRow[]): ChartRow[] {
 function copyFor(options: {
     tab: Tab
     duelBoard: (typeof DUEL_BOARDS)[number]['id']
-    classicList: (typeof CLASSIC_LISTS)[number]['id']
-    encoreList: (typeof ENCORE_LISTS)[number]['id']
-    difficulty: InfiniteDifficulty
-    imageMode: ImageMode
     showEncorePoints: boolean
 }): ChartCopy {
-    const {
-        tab,
-        duelBoard,
-        classicList,
-        encoreList,
-        difficulty,
-        imageMode,
-        showEncorePoints,
-    } = options
+    const { tab, duelBoard, showEncorePoints } = options
     if (tab === 'classic') {
         return {
             subtitle:
@@ -167,10 +155,6 @@ function copyFor(options: {
             unit: 'STREAK',
             metricHead: 'Streak',
             detailHead: 'Avg guesses',
-            chartLabel:
-                classicList === 'daily'
-                    ? 'CLASSIC · DAILY'
-                    : 'CLASSIC · INFINITE',
             empty: 'No ranked streaks yet.',
         }
     }
@@ -182,8 +166,6 @@ function copyFor(options: {
             unit: 'STREAK',
             metricHead: 'Streak',
             detailHead: showEncorePoints ? 'Points' : '',
-            chartLabel:
-                encoreList === 'daily' ? 'ENCORE · DAILY' : 'ENCORE · INFINITE',
             empty: 'No ranked streaks yet.',
         }
     }
@@ -193,7 +175,6 @@ function copyFor(options: {
             unit: 'RATING',
             metricHead: 'Rating',
             detailHead: 'Record',
-            chartLabel: 'DUELS · RANKED',
             empty: 'No ranked players yet.',
         }
     }
@@ -204,7 +185,6 @@ function copyFor(options: {
             unit: 'WIN RATE',
             metricHead: 'Win rate',
             detailHead: 'W–L',
-            chartLabel: 'DUELS · UNRANKED',
             empty: 'No unranked duels yet.',
         }
     }
@@ -215,7 +195,6 @@ function copyFor(options: {
             unit: 'WIN RATE',
             metricHead: 'Win rate',
             detailHead: 'Games · wins',
-            chartLabel: 'PARTY',
             empty: 'No party games yet.',
         }
     }
@@ -226,20 +205,15 @@ function copyFor(options: {
             unit: 'STREAK',
             metricHead: 'Streak',
             detailHead: '',
-            chartLabel: `INFINITE · ${difficulty.toUpperCase()} · ${
-                imageMode === 'zoom' ? 'ZOOMED' : 'PIXELATED'
-            }`,
             empty: 'No ranked streaks yet.',
         }
     }
-    const label = tab === 'daily' ? 'DAILY' : 'HANGUL'
     return {
         subtitle:
             'Highest streak. Guests and accounts without a nickname are left off.',
         unit: 'STREAK',
         metricHead: 'Streak',
         detailHead: '',
-        chartLabel: label,
         empty: 'No ranked streaks yet.',
     }
 }
@@ -400,10 +374,6 @@ export default function LeaderboardPage() {
     const copy = copyFor({
         tab,
         duelBoard,
-        classicList,
-        encoreList,
-        difficulty,
-        imageMode,
         showEncorePoints,
     })
 
@@ -594,25 +564,11 @@ export default function LeaderboardPage() {
                 </span>
             </Link>
 
-            <div className='mt-4 flex flex-wrap items-end justify-between gap-3'>
-                <div>
-                    <p
-                        className={`${maleoTrials.className} text-[13px] tracking-[0.16em] text-pink-600 dark:text-pink-500`}
-                    >
-                        STAGE CHART
-                    </p>
-                    <h1
-                        className={`${maleoTrials.className} mt-1 text-[40px] leading-[0.9] tracking-[0.04em] uppercase sm:text-[52px]`}
-                    >
-                        Leaderboard
-                    </h1>
-                </div>
-                <div
-                    className={`${maleoTrials.className} rounded-md border border-zinc-200 px-2 py-1.5 text-[13px] tracking-[0.12em] text-zinc-500 dark:border-zinc-800 dark:text-zinc-400`}
-                >
-                    {copy.chartLabel}
-                </div>
-            </div>
+            <h1
+                className={`${maleoTrials.className} mt-4 text-[40px] leading-[0.9] tracking-[0.04em] uppercase sm:text-[52px]`}
+            >
+                Leaderboard
+            </h1>
             <div className='mt-2.5 flex flex-wrap items-center gap-2 text-sm leading-[1.45] text-zinc-500 dark:text-zinc-400'>
                 <p>{copy.subtitle}</p>
                 {tab === 'duels' && duelBoard === 'ranked' ? <BetaTag /> : null}
