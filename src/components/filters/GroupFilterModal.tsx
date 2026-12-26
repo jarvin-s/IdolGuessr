@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import type { GroupOption, MusicGame } from '@/lib/music'
 import PinkButton from '@/components/ui/PinkButton'
 
-type GroupFilterGame = 'visual' | MusicGame
+type GroupFilterGame = 'visual' | 'classic' | MusicGame
 
 const FILTER_COPY: Record<
     GroupFilterGame,
@@ -14,6 +14,10 @@ const FILTER_COPY: Record<
     visual: {
         description: 'Only play images from groups you know.',
         countNoun: ['image', 'images'],
+    },
+    classic: {
+        description: 'Only play idols from groups you know.',
+        countNoun: ['idol', 'idols'],
     },
     unshuffled: {
         description: 'Only play songs from groups you know.',

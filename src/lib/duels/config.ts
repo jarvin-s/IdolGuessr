@@ -26,6 +26,7 @@ export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     image_mode: 'pixelated',
     group: 'both',
     gens: [...INFINITE_GEN_VALUES],
+    groups: [],
     encore_groups: [],
     max_players: DUEL_MAX_PLAYERS,
     round_seconds: 0,
@@ -41,7 +42,7 @@ function isGameMode(value: unknown): value is DuelGameMode {
     return value === 'visual' || value === 'classic' || value === 'unshuffled' || value === 'encore'
 }
 
-function normalizeEncoreGroups(value: unknown): string[] {
+function normalizeGroupNames(value: unknown): string[] {
     if (!Array.isArray(value)) return []
     return [
         ...new Set(
@@ -112,7 +113,8 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
         image_mode: isImageMode(raw.image_mode) ? raw.image_mode : 'pixelated',
         group: isGroup(raw.group) ? raw.group : 'both',
         gens: gens.length > 0 ? gens : [...INFINITE_GEN_VALUES],
-        encore_groups: normalizeEncoreGroups(encoreGroups),
+        groups: normalizeGroupNames(raw.groups),
+        encore_groups: normalizeGroupNames(encoreGroups),
         max_players: isMaxPlayers(raw.max_players) ? raw.max_players : DUEL_MAX_PLAYERS,
         round_seconds: isRoundSeconds(raw.round_seconds) ? raw.round_seconds : 0,
         pressure_seconds: isPressureSeconds(raw.pressure_seconds)
@@ -153,19 +155,23 @@ export function duelConfigSummary(config: DuelConfig): string {
     if (config.ranked) return 'Ranked'
     const gens = config.gens.map((gen) => `Gen ${gen}`).join(', ')
     const group =
-        config.group === 'both'
-            ? 'Both groups'
-            : config.group === 'boy-group'
-              ? 'Boy groups'
-              : 'Girl groups'
+        config.groups.length > 0
+            ? config.groups.length === 1
+                ? config.groups[0]
+                : `${config.groups.length} groups`
+            : config.group === 'both'
+              ? 'Both groups'
+              : config.group === 'boy-group'
+                ? 'Boy groups'
+                : 'Girl groups'
     if (config.game_mode === 'classic') {
-        return `${group} · Classic · ${gens}`
+        return config.groups.length > 0 ? `${group} · Classic` : `${group} · Classic · ${gens}`
     }
     if (config.game_mode === 'encore') {
         return `${group} · Encore · ${gens}`
     }
     const image = config.image_mode === 'zoom' ? 'Zoomed' : 'Pixelated'
-    return `${group} · ${image} · ${gens}`
+    return config.groups.length > 0 ? `${group} · ${image}` : `${group} · ${image} · ${gens}`
 }
 
 export type { ImageMode }

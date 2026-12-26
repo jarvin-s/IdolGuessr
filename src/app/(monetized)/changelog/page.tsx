@@ -22,6 +22,7 @@ const entries: { date: string; changes: string[] }[] = [
             'Added past Classic dailies',
             'Added a Party setting for the timer after a correct guess',
             'Raised the Party player cap to 40',
+            'Added Visual Infinite group filters to Party Visual and Classic',
         ],
     },
     {

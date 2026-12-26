@@ -14,6 +14,7 @@ export interface DuelConfig {
     image_mode: ImageMode
     group: DuelGroup
     gens: number[]
+    groups: string[]
     encore_groups: string[]
     max_players: number
     round_seconds: DuelRoundSeconds

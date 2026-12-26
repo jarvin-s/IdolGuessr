@@ -37,6 +37,7 @@ export function DuelLobbySummary({
 }) {
     const edit = isHost ? onOpen : undefined
     const song = config.game_mode === 'encore'
+    const selectedGroups = song ? config.encore_groups : config.groups
     const modeLabel =
         config.game_mode === 'classic' || song
             ? MODE_LABELS[config.game_mode]
@@ -73,13 +74,13 @@ export function DuelLobbySummary({
                     icon={<StarIcon />}
                     onClick={edit}
                 />
-                {song && config.encore_groups.length > 0 ? (
+                {selectedGroups.length > 0 ? (
                     <SettingPill
                         label='Groups'
                         value={
-                            config.encore_groups.length === 1
-                                ? config.encore_groups[0]
-                                : `${config.encore_groups.length} groups`
+                            selectedGroups.length === 1
+                                ? selectedGroups[0]
+                                : `${selectedGroups.length} groups`
                         }
                         icon={<MaskIcon src='/icons/people.svg' size={16} />}
                         onClick={edit}

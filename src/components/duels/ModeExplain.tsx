@@ -14,13 +14,6 @@ export const DUELS_EXPLAIN: ModeExplainItem[] = [
     },
 ]
 
-export const PARTY_EXPLAIN: ModeExplainItem[] = [
-    {
-        question: 'What is Party?',
-        answer: 'Party is a private lobby. Host a game or join with a 6 character code. The host picks Visual, Classic, or Encore, the filters, the round timer, the timer after a correct guess, and how many people can join. Each team needs at least one player before the host can start. Share the party link or code with your friends.',
-    },
-]
-
 export default function ModeExplain({ items }: { items: ModeExplainItem[] }) {
     return (
         <div className='w-full space-y-2 text-left'>

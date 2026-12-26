@@ -5,8 +5,10 @@ import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import { defaultMaxGuesses, guessOptionsFor, pressureSecondsFor } from '@/lib/duels/config'
+import { getClassicPool } from '@/lib/classic'
 import { getEncoreGroups, type EncoreGroup } from '@/lib/encore'
 import { filterEncoreGroups } from '@/lib/encoreFilter'
+import { getVisualGroups, type VisualGroup } from '@/lib/visualGroups'
 import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
 import { formatGenFilter, INFINITE_GEN_OPTIONS } from '@/utils/genFilter'
 import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
@@ -28,6 +30,41 @@ const IMAGE_MODES: DropdownOption<ImageMode>[] = (['pixelated', 'zoom'] as Image
     label: IMAGE_MODE_LABELS[mode],
 }))
 
+function formatGroupSelection(groups: string[]) {
+    if (groups.length === 0) return 'All groups'
+    if (groups.length === 1) return groups[0]
+    return `${groups.length} groups`
+}
+
+function matchesCategory(
+    category: string,
+    group: DuelGroup
+) {
+    if (group === 'both') return true
+    return category === group || category === 'mixed-group'
+}
+
+function classicGroupsFromPool(
+    idols: Array<{ groupName: string; groupCategory: string }>
+): VisualGroup[] {
+    const counts = new Map<string, VisualGroup>()
+    for (const idol of idols) {
+        const name = idol.groupName.trim()
+        if (!name) continue
+        const current = counts.get(name)
+        if (current) {
+            current.idolCount += 1
+            continue
+        }
+        counts.set(name, {
+            name,
+            idolCount: 1,
+            category: idol.groupCategory,
+        })
+    }
+    return [...counts.values()].sort((left, right) => left.name.localeCompare(right.name))
+}
+
 export default function DuelConfigForm({
     value,
     onChange,
@@ -41,6 +78,7 @@ export default function DuelConfigForm({
 }) {
     const classic = !lockVisual && value.game_mode === 'classic'
     const song = !lockVisual && value.game_mode === 'encore'
+    const visual = !classic && !song
     const pressureSeconds = lockVisual ? PRESSURE_SECONDS : pressureSecondsFor(value)
     const modes = lockVisual
         ? MODES.map((mode) =>
@@ -48,8 +86,12 @@ export default function DuelConfigForm({
           )
         : MODES
     const [encoreGroups, setEncoreGroups] = useState<EncoreGroup[]>([])
+    const [idolGroups, setIdolGroups] = useState<VisualGroup[]>([])
     const [groupsOpen, setGroupsOpen] = useState(false)
     const [groupsFailed, setGroupsFailed] = useState(false)
+    const [idolGroupsFailed, setIdolGroupsFailed] = useState(false)
+    const [idolGroupsLoaded, setIdolGroupsLoaded] = useState(false)
+    const specificGroups = !song && value.groups.length > 0
 
     useEffect(() => {
         if (!song) return
@@ -69,6 +111,30 @@ export default function DuelConfigForm({
         }
     }, [song])
 
+    useEffect(() => {
+        if (song) return
+        let cancelled = false
+        setIdolGroupsLoaded(false)
+        const load = classic
+            ? getClassicPool().then(classicGroupsFromPool)
+            : getVisualGroups()
+        load
+            .then((rows) => {
+                if (cancelled) return
+                setIdolGroups(rows)
+                setIdolGroupsFailed(false)
+                setIdolGroupsLoaded(true)
+            })
+            .catch(() => {
+                if (cancelled) return
+                setIdolGroupsFailed(true)
+                setIdolGroupsLoaded(true)
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [song, classic])
+
     const visibleEncoreGroups = useMemo(
         () =>
             filterEncoreGroups(encoreGroups, {
@@ -76,6 +142,11 @@ export default function DuelConfigForm({
                 gens: value.gens,
             }),
         [encoreGroups, value.group, value.gens]
+    )
+
+    const visibleIdolGroups = useMemo(
+        () => idolGroups.filter((group) => matchesCategory(group.category, value.group)),
+        [idolGroups, value.group]
     )
 
     useEffect(() => {
@@ -87,12 +158,25 @@ export default function DuelConfigForm({
         onChange({ ...value, encore_groups: next })
     }, [song, groupsFailed, encoreGroups.length, visibleEncoreGroups, value, onChange])
 
-    const groupLabel =
-        value.encore_groups.length === 0
-            ? 'All groups'
-            : value.encore_groups.length === 1
-              ? value.encore_groups[0]
-              : `${value.encore_groups.length} groups`
+    useEffect(() => {
+        if (song || idolGroupsFailed || !idolGroupsLoaded || idolGroups.length === 0) return
+        if (value.groups.length === 0) return
+        const allowed = new Set(visibleIdolGroups.map((group) => group.name))
+        const next = value.groups.filter((name) => allowed.has(name))
+        if (next.length === value.groups.length) return
+        onChange({ ...value, groups: next })
+    }, [
+        song,
+        idolGroupsFailed,
+        idolGroupsLoaded,
+        idolGroups.length,
+        visibleIdolGroups,
+        value,
+        onChange,
+    ])
+
+    const encoreGroupLabel = formatGroupSelection(value.encore_groups)
+    const idolGroupLabel = formatGroupSelection(value.groups)
 
     return (
         <div className='space-y-4 text-left'>
@@ -106,6 +190,7 @@ export default function DuelConfigForm({
                             ...value,
                             game_mode,
                             encore_groups: value.encore_groups,
+                            groups: value.groups,
                             max_guesses: (guessOptionsFor(game_mode) as readonly number[]).includes(
                                 value.max_guesses
                             )
@@ -119,8 +204,15 @@ export default function DuelConfigForm({
                     label='Group'
                     options={GROUPS}
                     value={value.group}
-                    onChange={(group) => onChange({ ...value, group, encore_groups: [] })}
-                    disabled={disabled}
+                    onChange={(group) =>
+                        onChange({
+                            ...value,
+                            group,
+                            encore_groups: [],
+                            groups: [],
+                        })
+                    }
+                    disabled={disabled || specificGroups}
                 />
                 {classic || song ? null : (
                     <Dropdown
@@ -144,7 +236,7 @@ export default function DuelConfigForm({
                             encore_groups: [],
                         })
                     }
-                    disabled={disabled}
+                    disabled={disabled || specificGroups}
                 />
             </div>
             {song ? (
@@ -158,7 +250,7 @@ export default function DuelConfigForm({
                         disabled={disabled}
                         className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
                     >
-                        <span className='truncate'>{groupLabel}</span>
+                        <span className='truncate'>{encoreGroupLabel}</span>
                         <span className='text-sm text-gray-500 dark:text-zinc-400'>
                             Change
                         </span>
@@ -188,13 +280,62 @@ export default function DuelConfigForm({
                         }}
                     />
                 </div>
-            ) : null}
+            ) : (
+                <div>
+                    <span className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
+                        Groups
+                    </span>
+                    <button
+                        type='button'
+                        onClick={() => setGroupsOpen(true)}
+                        disabled={disabled}
+                        className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
+                    >
+                        <span className='truncate'>{idolGroupLabel}</span>
+                        <span className='text-sm text-gray-500 dark:text-zinc-400'>
+                            Change
+                        </span>
+                    </button>
+                    {specificGroups ? (
+                        <p className='mt-2 text-xs text-pink-600'>
+                            Select All groups to enable group type and generation.
+                        </p>
+                    ) : null}
+                    <GroupFilterModal
+                        game={classic ? 'classic' : 'visual'}
+                        open={groupsOpen}
+                        options={visibleIdolGroups.map((group) => ({
+                            name: group.name,
+                            count: group.idolCount,
+                        }))}
+                        selected={value.groups}
+                        emptyMessage={
+                            idolGroupsFailed
+                                ? 'Could not load the groups.'
+                                : 'Loading groups…'
+                        }
+                        onClose={() => setGroupsOpen(false)}
+                        onConfirm={(groups) => {
+                            const allowed = new Set(
+                                visibleIdolGroups.map((group) => group.name)
+                            )
+                            onChange({
+                                ...value,
+                                groups: groups.filter((name) => allowed.has(name)),
+                            })
+                            setGroupsOpen(false)
+                        }}
+                    />
+                </div>
+            )}
             <p className='text-xs text-gray-500 dark:text-zinc-400'>
                 {song
                     ? `Encore rounds use five clip stages. A wrong guess or skip unlocks a longer clip. The clip you solve on sets the score, and leftover time only breaks ties on the same clip. The first correct answer starts a ${pressureSeconds} second timer.`
                     : classic
                       ? `Classic has no guess limit. Fewer guesses and a faster solve score more. The first correct answer starts a ${pressureSeconds} second timer.`
-                      : `Visual rounds keep a guess limit. The first correct answer starts a ${pressureSeconds} second timer. Duels has no hints or skips.`}
+                      : visual
+                        ? `Visual rounds keep a guess limit. The first correct answer starts a ${pressureSeconds} second timer. Duels has no hints or skips.`
+                        : `Visual rounds keep a guess limit. The first correct answer starts a ${pressureSeconds} second timer. Duels has no hints or skips.`}
             </p>
         </div>
     )

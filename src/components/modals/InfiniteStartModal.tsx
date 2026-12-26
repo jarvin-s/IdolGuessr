@@ -288,7 +288,7 @@ export default function InfiniteStartModal({
                 {specificGroups && (
                     <p
                         id='infinite-group-lock-note'
-                        className='-mt-2 mb-4 text-xs text-gray-500 dark:text-zinc-400'
+                        className='-mt-2 mb-4 text-xs text-pink-600'
                     >
                         Select All groups to enable group type and generation.
                     </p>
