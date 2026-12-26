@@ -6,7 +6,6 @@ import { motion } from 'motion/react'
 import GameHeader from '@/components/game/GameHeader'
 import { useAuth } from '@/components/auth/AuthProvider'
 import DuelJoinModal from '@/components/duels/DuelJoinModal'
-import MaskIcon from '@/components/icons/MaskIcon'
 import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
 import { createDuelLobby, joinDuelLobby } from '@/lib/duels/api'
 import { loadDuelConfig } from '@/lib/duels/config'
@@ -97,7 +96,7 @@ export default function PartyPage() {
                 <h1
                     className={`${maleoTrials.className} text-[40px] leading-[0.9] tracking-[0.04em] uppercase sm:text-[52px]`}
                 >
-                    Party
+                    Welcome to Party Mode!
                 </h1>
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
                     Play together with friends
@@ -110,18 +109,15 @@ export default function PartyPage() {
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.2 }}
-                        className='flex min-h-44 cursor-pointer flex-col items-start justify-between rounded-md border border-pink-200 bg-gradient-to-br from-pink-400 via-white to-pink-50 p-5 text-left shadow-sm transition-colors hover:border-pink-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-pink-500/30 dark:from-pink-700 dark:via-pink-900 dark:to-pink-950 dark:hover:border-pink-200'
+                        className='flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-md border border-pink-200 bg-gradient-to-br from-pink-400 via-white to-pink-50 p-5 text-center shadow-sm transition-colors hover:border-pink-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-pink-500/30 dark:from-pink-700 dark:via-pink-900 dark:to-pink-950 dark:hover:border-pink-200'
                     >
-                        <span className='flex h-10 w-10 items-center justify-center rounded-md bg-white/80 text-pink-600 dark:bg-zinc-950/60 dark:text-pink-300'>
-                            <MaskIcon src='/icons/people.svg' size={22} />
+                        <span
+                            className={`${maleoTrials.className} block text-[40px] leading-[0.9] tracking-[0.04em] uppercase`}
+                        >
+                            {hosting ? 'Hosting…' : 'Host'}
                         </span>
-                        <span>
-                            <span className='block text-2xl font-bold'>
-                                {hosting ? 'Hosting…' : 'Host'}
-                            </span>
-                            <span className='mt-1 block text-sm text-gray-600 dark:text-zinc-300'>
-                                Start a private lobby
-                            </span>
+                        <span className='mt-2 block text-sm text-gray-600 dark:text-zinc-300'>
+                            Start a private lobby
                         </span>
                     </motion.button>
                     <motion.button
@@ -131,18 +127,15 @@ export default function PartyPage() {
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.2, delay: 0.05 }}
-                        className='flex min-h-44 cursor-pointer flex-col items-start justify-between rounded-md border border-pink-200 bg-gradient-to-br from-pink-400 via-white to-pink-50 p-5 text-left shadow-sm transition-colors hover:border-pink-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-pink-500/30 dark:from-pink-700 dark:via-pink-900 dark:to-pink-950 dark:hover:border-pink-200'
+                        className='flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-md border border-pink-200 bg-gradient-to-br from-pink-400 via-white to-pink-50 p-5 text-center shadow-sm transition-colors hover:border-pink-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-pink-500/30 dark:from-pink-700 dark:via-pink-900 dark:to-pink-950 dark:hover:border-pink-200'
                     >
-                        <span className='flex h-10 w-10 items-center justify-center rounded-md bg-white/80 text-pink-600 dark:bg-zinc-950/60 dark:text-pink-300'>
-                            <MaskIcon src='/icons/invite.svg' size={22} />
+                        <span
+                            className={`${maleoTrials.className} block text-[40px] leading-[0.9] tracking-[0.04em] uppercase`}
+                        >
+                            Join
                         </span>
-                        <span>
-                            <span className='block text-2xl font-bold'>
-                                Join
-                            </span>
-                            <span className='mt-1 block text-sm text-gray-600 dark:text-zinc-300'>
-                                Enter a party code
-                            </span>
+                        <span className='mt-2 block text-sm text-gray-600 dark:text-zinc-300'>
+                            Enter a party code
                         </span>
                     </motion.button>
                 </div>
