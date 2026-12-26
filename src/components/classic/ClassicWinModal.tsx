@@ -49,6 +49,7 @@ export default function ClassicWinModal({
     onClose,
     onNext,
     onChangeSettings,
+    onPlayAnother,
 }: {
     open: boolean
     mode: ClassicMode
@@ -64,6 +65,7 @@ export default function ClassicWinModal({
     onClose: () => void
     onNext?: () => void
     onChangeSettings?: () => void
+    onPlayAnother?: () => void
 }) {
     const [copied, setCopied] = useState(false)
     const [size, setSize] = useState({ width: 0, height: 0 })
@@ -266,7 +268,15 @@ export default function ClassicWinModal({
                                 {copied ? 'Copied' : 'Copy results'}
                             </button>
                         ) : null}
-                        {mode === 'daily' ? (
+                        {onPlayAnother ? (
+                            <button
+                                type='button'
+                                onClick={onPlayAnother}
+                                className='mb-3 w-full cursor-pointer rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-purple-900 px-2 py-2 text-base font-bold text-white'
+                            >
+                                Play another idol
+                            </button>
+                        ) : mode === 'daily' ? (
                             <div className='grid w-full grid-cols-2 gap-2'>
                                 <Link
                                     href='/visual'

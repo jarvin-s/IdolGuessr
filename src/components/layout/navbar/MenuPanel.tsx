@@ -124,7 +124,7 @@ export default function MenuPanel({
         { label: 'Leaderboard', href: '/leaderboard' },
         { label: 'Profile', href: '/profile' },
     ]
-    if (onShowHistory && gameMode === 'daily') {
+    if (onShowHistory && (gameMode === 'daily' || gameMode === 'classic')) {
         more.push({
             label: historyLabel,
             onSelect: () => closeMenu(onShowHistory),

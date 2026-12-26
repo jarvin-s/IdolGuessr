@@ -18,7 +18,7 @@ const proximaNovaBold = localFont({
 export const metadata: Metadata = {
     title: 'FAQ',
     description:
-        'Frequently asked questions about IdolGuessr and its Classic, Visual, Hangul, Challenge, and Multiplayer game modes.',
+        'Frequently asked questions about IdolGuessr and its Classic, Visual, Unshuffled, Encore, Hangul, Challenge, and Multiplayer game modes.',
 }
 
 interface FaqItem {
@@ -41,95 +41,85 @@ const sections: FaqSection[] = [
         title: 'The game',
         items: [
             {
-                question: 'How does Encore work?',
-                plainAnswer:
-                    'Encore plays a snippet of a K-pop song across five stages: 0.1s, 0.5s, 2s, 8s, and 15s. Pick the song from the search list or skip to unlock the next longer clip. Play the Daily Encore once per day or Infinite mode with group filters.',
-                answer: (
-                    <p>
-                        Encore plays a snippet of a K-pop song across five
-                        stages: <strong>0.1s, 0.5s, 2s, 8s, and 15s</strong>.
-                        Pick the song from the search list or skip to unlock the
-                        next longer clip. Play the{' '}
-                        <Link href='/encore' className='underline'>
-                            Daily Encore
-                        </Link>{' '}
-                        once per day or{' '}
-                        <Link href='/encore/infinite' className='underline'>
-                            Infinite mode
-                        </Link>{' '}
-                        with group filters.
-                    </p>
-                ),
-            },
-            {
                 question: 'What is IdolGuessr?',
                 plainAnswer:
-                    'IdolGuessr is a K-pop guessing game. You get a pixelated photo of an idol and have to guess who it is.',
+                    'IdolGuessr is a K-pop guessing game. You can play Classic, Visual, Unshuffled, Encore, Hangul, Challenge, and Multiplayer.',
                 answer: (
                     <p>
-                        IdolGuessr is a K-pop guessing game. You get a pixelated
-                        photo of an idol and have to guess who it is.
+                        IdolGuessr is a K-pop guessing game. You can play{' '}
+                        <strong>Classic</strong>, <strong>Visual</strong>,{' '}
+                        <strong>Unshuffled</strong>, <strong>Encore</strong>,{' '}
+                        <strong>Hangul</strong>, <strong>Challenge</strong>, and{' '}
+                        <strong>Multiplayer</strong>.
                     </p>
                 ),
             },
             {
                 question: 'How do I play?',
                 plainAnswer:
-                    'Type an idol stage name and submit it. Every wrong guess makes the photo clearer. You have 6 tries to get it right.',
+                    'Open the home screen and pick a mode. Classic uses attribute clues, Visual uses a photo, Unshuffled and Encore use songs, and Hangul uses a Korean name. Each mode has its own how to play guide in the menu.',
                 answer: (
                     <p>
-                        Type an idol stage name and submit it. Every wrong guess
-                        makes the photo clearer. You have 6 tries to get it
-                        right.
+                        Open the home screen and pick a mode. Classic uses
+                        attribute clues, Visual uses a photo, Unshuffled and
+                        Encore use songs, and Hangul uses a Korean name. Each
+                        mode has its own <strong>How to play</strong> guide in
+                        the menu.
                     </p>
                 ),
             },
             {
-                question: 'When does the daily idol change?',
+                question: 'When does the daily puzzle change?',
                 plainAnswer:
-                    'There is a new idol once a day at 12:00 AM GMT+2 (Europe/Amsterdam). The countdown at the top of the Daily page shows how long until the next one.',
+                    'Classic, Visual, Unshuffled, and Encore each get a new daily puzzle at 12:00 AM GMT+2 (Europe/Amsterdam). The countdown on the Daily page shows how long until the next one.',
                 answer: (
                     <p>
-                        There is a new idol once a day at 00:00 GMT+2
-                        (Europe/Amsterdam). The countdown at the top of the
-                        Daily page shows how long until the next one.
+                        Classic, Visual, Unshuffled, and Encore each get a new
+                        daily puzzle at 00:00 GMT+2 (Europe/Amsterdam). The
+                        countdown on the Daily page shows how long until the
+                        next one.
                         <br />
                         Current time in GMT+2: <GmtPlus2Clock />
                     </p>
                 ),
             },
             {
-                question: 'Can I play idols from previous days?',
+                question: 'Can I play puzzles from previous days?',
                 plainAnswer:
-                    'Yes. In Daily mode, open the Info menu and choose Past idols.',
+                    'Yes. In Visual Daily or Classic Daily, open the menu and choose Past idols. In Unshuffled Daily, choose Past songs. After you finish an old Classic daily, Play another idol opens the calendar again.',
                 answer: (
                     <p>
-                        Yes. In Daily mode, open the Info menu and choose{' '}
-                        <strong>Past idols</strong>.
+                        Yes. In Visual Daily or Classic Daily, open the menu
+                        and choose <strong>Past idols</strong>. In Unshuffled
+                        Daily, choose <strong>Past songs</strong>. After you
+                        finish an old Classic daily,{' '}
+                        <strong>Play another idol</strong> opens the calendar
+                        again.
                     </p>
                 ),
             },
             {
                 question: 'Why does it say my guess is not in the list?',
                 plainAnswer:
-                    'Guesses must be a known idol stage name. If an idol is missing, let us know through Send feedback in the Info menu.',
+                    'Guesses must be a known idol stage name. If an idol is missing, let us know through Feedback in the menu.',
                 answer: (
                     <p>
                         Guesses must be a known idol stage name. If an idol is
-                        missing, let us know through{' '}
-                        <strong>Send feedback</strong> in the Info menu.
+                        missing, let us know through <strong>Feedback</strong>{' '}
+                        in the menu.
                     </p>
                 ),
             },
             {
                 question: 'Can I suggest a group to be added to the game?',
                 plainAnswer:
-                    "Of course! Open a ticket and suggest as many groups as you want. Keep in mind I'm currently the only person working on the game so it might take some time.",
+                    "Of course! Open Feedback in the menu and suggest as many groups as you want. Keep in mind I'm currently the only person working on the game so it might take some time.",
                 answer: (
                     <p>
-                        Of course! Open a ticket and suggest as many groups as
-                        you want. Keep in mind I&apos;m currently the only
-                        person working on the game so it might take some time.
+                        Of course! Open <strong>Feedback</strong> in the menu
+                        and suggest as many groups as you want. Keep in mind
+                        I&apos;m currently the only person working on the game
+                        so it might take some time.
                     </p>
                 ),
             },
@@ -138,18 +128,6 @@ const sections: FaqSection[] = [
     {
         title: 'Game modes',
         items: [
-            {
-                question: 'What is Infinite mode?',
-                plainAnswer:
-                    'Infinite mode gives you one idol after another so you can build a streak. You can filter by boy groups, girl groups and generation.',
-                answer: (
-                    <p>
-                        Infinite mode gives you one idol after another so you
-                        can build a streak. You can filter by boy groups, girl
-                        groups and generation.
-                    </p>
-                ),
-            },
             {
                 question: 'What is Classic mode?',
                 plainAnswer:
@@ -196,31 +174,64 @@ const sections: FaqSection[] = [
             {
                 question: 'What is the difference between Classic daily and Classic infinite?',
                 plainAnswer:
-                    'Classic daily gives everyone the same idol for the day. Classic infinite lets you keep playing new rounds and build a streak, with optional group filters.',
+                    'Classic daily gives everyone the same idol for the day. Classic infinite lets you keep playing new rounds and build a streak. You can filter by group and generation, and optionally set a guess limit of 4, 6, 8, or 10.',
                 answer: (
                     <p>
                         Classic daily gives everyone the same idol for the day.
                         Classic infinite lets you keep playing new rounds and
-                        build a streak, with optional group filters.
+                        build a streak. You can filter by group and generation,
+                        and optionally set a guess limit of 4, 6, 8, or 10.
                     </p>
                 ),
             },
             {
                 question: 'Can I give up in Classic mode?',
                 plainAnswer:
-                    'Yes. In Classic daily, Give up appears after your third guess. In Classic infinite, Reveal is available above the grid. Both reveal the answer, and infinite also resets your streak.',
+                    'Yes. In Classic daily, Give up appears after your third guess. In Classic infinite, Reveal is available above the grid. Both reveal the answer and end your streak.',
                 answer: (
                     <p>
                         Yes. In Classic daily, <strong>Give up</strong> appears
                         after your third guess. In Classic infinite,{' '}
                         <strong>Reveal</strong> is available above the grid.
-                        Both reveal the answer, and infinite also resets your
+                        Both reveal the answer and end your streak.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is Visual mode?',
+                plainAnswer:
+                    'Visual mode shows a pixelated or zoomed photo of an idol. Type their stage name to guess. Daily gives everyone the same idol and 6 tries. Infinite gives you one idol after another so you can build a streak.',
+                answer: (
+                    <p>
+                        Visual mode shows a pixelated or zoomed photo of an
+                        idol. Type their stage name to guess.{' '}
+                        <Link href='/visual' className='underline'>
+                            Daily
+                        </Link>{' '}
+                        gives everyone the same idol and 6 tries.{' '}
+                        <Link href='/visual/infinite' className='underline'>
+                            Infinite
+                        </Link>{' '}
+                        gives you one idol after another so you can build a
                         streak.
                     </p>
                 ),
             },
             {
-                question: 'What are the difficulty levels?',
+                question: 'What is Visual Infinite?',
+                plainAnswer:
+                    'Visual Infinite gives you one idol after another so you can build a streak. You can filter by boy groups, girl groups and generation, choose Pixelated or Zoomed, and pick Easy, Normal, Hard, or Challenger.',
+                answer: (
+                    <p>
+                        Visual Infinite gives you one idol after another so you
+                        can build a streak. You can filter by boy groups, girl
+                        groups and generation, choose Pixelated or Zoomed, and
+                        pick Easy, Normal, Hard, or Challenger.
+                    </p>
+                ),
+            },
+            {
+                question: 'What are the Visual Infinite difficulty levels?',
                 plainAnswer: `${difficultySummary}. In Challenger you only see the first 3 photos, and the clear photo is shown after the round.`,
                 answer: (
                     <>
@@ -242,36 +253,90 @@ const sections: FaqSection[] = [
             {
                 question: 'What do hints and skips do?',
                 plainAnswer:
-                    "A hint shows the idol's group name. A skip moves you to the next idol without breaking your streak.",
+                    "In Visual Infinite, a hint shows the idol's group name. A skip moves you to the next idol without breaking your streak.",
                 answer: (
                     <p>
-                        A hint shows the idol&apos;s group name. A skip moves
-                        you to the next idol without breaking your streak.
+                        In Visual Infinite, a hint shows the idol&apos;s group
+                        name. A skip moves you to the next idol without breaking
+                        your streak.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is Unshuffled mode?',
+                plainAnswer:
+                    "Unshuffled scrambles a K-pop song into pieces. Tap a piece to hear it, then drag it into the puzzle. The two corner pieces are already in place. Check shows which pieces are right and adds 10 seconds. Play the Daily once per day, or Infinite with group filters.",
+                answer: (
+                    <p>
+                        Unshuffled scrambles a K-pop song into pieces. Tap a
+                        piece to hear it, then drag it into the puzzle. The two
+                        corner pieces are already in place. Check shows which
+                        pieces are right and adds 10 seconds. Play the{' '}
+                        <Link href='/unshuffled' className='underline'>
+                            Daily
+                        </Link>{' '}
+                        once per day, or{' '}
+                        <Link href='/unshuffled/infinite' className='underline'>
+                            Infinite
+                        </Link>{' '}
+                        with group filters.
+                    </p>
+                ),
+            },
+            {
+                question: 'What is Encore mode?',
+                plainAnswer:
+                    'Encore plays a snippet of a K-pop song across five stages: 0.1s, 0.5s, 2s, 8s, and 15s. Pick the song from the search list or skip to unlock the next longer clip. Fewer clips means a better score. Play the Daily Encore once per day or Infinite mode with group, generation, and boy or girl group filters.',
+                answer: (
+                    <p>
+                        Encore plays a snippet of a K-pop song across five
+                        stages: <strong>0.1s, 0.5s, 2s, 8s, and 15s</strong>.
+                        Pick the song from the search list or skip to unlock the
+                        next longer clip. Fewer clips means a better score. Play
+                        the{' '}
+                        <Link href='/encore' className='underline'>
+                            Daily Encore
+                        </Link>{' '}
+                        once per day or{' '}
+                        <Link href='/encore/infinite' className='underline'>
+                            Infinite mode
+                        </Link>{' '}
+                        with group, generation, and boy or girl group filters.
                     </p>
                 ),
             },
             {
                 question: 'What is Hangul mode?',
                 plainAnswer:
-                    "You see an idol's name written in Korean (Hangul) and type their English name. A hint reveals their group.",
+                    "You see an idol's name written in Korean (Hangul) and type their English name. You get 3 guesses and 3 skips. A hint reveals their group, and a skip moves you to the next idol without breaking your streak. You can filter by boy groups, girl groups, or both.",
                 answer: (
                     <p>
                         You see an idol&apos;s name written in Korean (Hangul)
-                        and type their English name. A hint reveals their group.
+                        and type their English name. You get 3 guesses and 3
+                        skips. A hint reveals their group, and a skip moves you
+                        to the next idol without breaking your streak. You can
+                        filter by
+                        boy groups, girl groups, or both.{' '}
+                        <Link href='/hangul' className='underline'>
+                            Play Hangul
+                        </Link>
+                        .
                     </p>
                 ),
             },
             {
                 question: 'How do Challenge links work?',
                 plainAnswer:
-                    'Create a challenge with 5, 10, 15 or 20 idols, share the link with friends, and compare your results.',
+                    'Challenge uses Visual photos. Create a challenge with 5, 10, 15 or 20 idols, choose groups and generations, share the link with friends, and compare your results.',
                 answer: (
                     <p>
+                        Challenge uses Visual photos.{' '}
                         <Link href='/challenge' className='underline'>
                             Create a challenge
                         </Link>{' '}
-                        with 5, 10, 15 or 20 idols, share the link with friends,
-                        and compare your results.
+                        with 5, 10, 15 or 20 idols, choose groups and
+                        generations, share the link with friends, and compare
+                        your results.
                     </p>
                 ),
             },
@@ -314,13 +379,14 @@ const sections: FaqSection[] = [
             {
                 question: 'What is the difference between Quick match and Ranked?',
                 plainAnswer:
-                    'Quick match lets you choose groups, generations, and image style, then finds an opponent. Ranked uses a set ruleset and updates your rating on your profile and the Ranked leaderboard. Ranked needs a logged-in account with a nickname. Quick match can be played as a guest.',
+                    'Quick match is Visual. You can choose groups, generations, and image style, then find an opponent. Classic and Encore are available in Party. Ranked uses a set ruleset and updates your rating on your profile and the Ranked leaderboard. Ranked needs a logged-in account with a nickname. Quick match can be played as a guest.',
                 answer: (
                     <p>
-                        Quick match lets you choose groups, generations, and
-                        image style, then finds an opponent. Ranked uses a set
-                        ruleset and updates your rating on your profile and the
-                        Ranked leaderboard. Ranked needs a logged-in account
+                        Quick match is Visual. You can choose groups,
+                        generations, and image style, then find an opponent.
+                        Classic and Encore are available in Party. Ranked uses a
+                        set ruleset and updates your rating on your profile and
+                        the Ranked leaderboard. Ranked needs a logged-in account
                         with a nickname. Quick match can be played as a guest.
                     </p>
                 ),
@@ -351,37 +417,38 @@ const sections: FaqSection[] = [
             {
                 question: 'Where are my statistics saved?',
                 plainAnswer:
-                    'On your account. Your profile shows streaks for Daily, Infinite, Hangul, and Classic, plus your Ranked rating. Guest progress stays in this browser. Sign in to keep it when you switch devices. Older streaks saved in this browser are imported onto your profile and stay off the leaderboard.',
+                    'On your account. Your profile shows stats for Visual, Classic, Encore, Hangul, Duels, and Party, plus your Ranked rating. Guest progress stays in this browser. Sign in to keep it when you switch devices. Older streaks saved in this browser are imported onto your profile and stay off the leaderboard.',
                 answer: (
                     <p>
                         On your account. Your{' '}
                         <Link href='/profile' className='underline'>
                             profile
                         </Link>{' '}
-                        shows streaks for Daily, Infinite, Hangul, and Classic,
-                        plus your Ranked rating. Guest progress stays in this
-                        browser. Sign in to keep it when you switch devices.
-                        Older streaks saved in this browser are imported onto
-                        your profile and stay off the leaderboard.
+                        shows stats for Visual, Classic, Encore, Hangul, Duels,
+                        and Party, plus your Ranked rating. Guest progress stays
+                        in this browser. Sign in to keep it when you switch
+                        devices. Older streaks saved in this browser are
+                        imported onto your profile and stay off the leaderboard.
                     </p>
                 ),
             },
             {
                 question: 'Does each difficulty have its own stats?',
                 plainAnswer:
-                    'Yes. Infinite mode keeps a separate streak for Easy, Normal, Hard, and Challenger, and for Pixelated and Zoomed. Classic keeps Daily and Infinite apart.',
+                    'Yes. Visual Infinite keeps a separate streak for Easy, Normal, Hard, and Challenger, and for Pixelated and Zoomed. Classic and Encore keep Daily and Infinite apart.',
                 answer: (
                     <p>
-                        Yes. Infinite mode keeps a separate streak for Easy,
+                        Yes. Visual Infinite keeps a separate streak for Easy,
                         Normal, Hard, and Challenger, and for Pixelated and
-                        Zoomed. Classic keeps Daily and Infinite apart.
+                        Zoomed. Classic and Encore keep Daily and Infinite
+                        apart.
                     </p>
                 ),
             },
             {
                 question: 'How do I show up on the leaderboard?',
                 plainAnswer:
-                    'Sign in and choose a nickname on your profile. Guests and accounts without a nickname are left off. Streak boards use your best streak. Ranked appears after 5 placement games. Duel win rate appears after 10 duels.',
+                    'Sign in and choose a nickname on your profile. Guests and accounts without a nickname are left off. The leaderboard has Visual Daily, Visual Infinite, Hangul, Classic, Duels, and Party. Streak boards use your best streak. Ranked appears after 5 placement games. Duel win rate appears after 10 duels. Party win rate appears after 10 party games.',
                 answer: (
                     <p>
                         Sign in and choose a nickname on your{' '}
@@ -389,9 +456,15 @@ const sections: FaqSection[] = [
                             profile
                         </Link>
                         . Guests and accounts without a nickname are left off.
-                        Streak boards use your best streak. Ranked appears
-                        after 5 placement games. Duel win rate appears after 10
-                        duels.
+                        The{' '}
+                        <Link href='/leaderboard' className='underline'>
+                            leaderboard
+                        </Link>{' '}
+                        has Visual Daily, Visual Infinite, Hangul, Classic,
+                        Duels, and Party. Streak boards use your best streak.
+                        Ranked appears after 5 placement games. Duel win rate
+                        appears after 10 duels. Party win rate appears after 10
+                        party games.
                     </p>
                 ),
             },
@@ -403,12 +476,11 @@ const sections: FaqSection[] = [
             {
                 question: 'I found a bug or have an idea. How do I tell you?',
                 plainAnswer:
-                    'Open the Info menu and choose Send feedback. You will see our replies to your ticket there too.',
+                    'Open the menu and choose Feedback. You will see our replies to your ticket there too.',
                 answer: (
                     <p>
-                        Open the Info menu and choose{' '}
-                        <strong>Send feedback</strong>. You&apos;ll see our
-                        replies to your ticket there too.
+                        Open the menu and choose <strong>Feedback</strong>.
+                        You&apos;ll see our replies to your ticket there too.
                     </p>
                 ),
             },

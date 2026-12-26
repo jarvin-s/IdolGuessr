@@ -373,6 +373,76 @@ export async function giveUpClassic(mode: ClassicMode) {
     return answer(data.answer)
 }
 
+export async function getAvailableClassicDailyDates(): Promise<{
+    dates: string[]
+    firstDate: string | null
+    lastDate: string | null
+}> {
+    const { data, error } = await supabase.rpc('get_available_classic_daily_dates')
+    if (error) return { dates: [], firstDate: null, lastDate: null }
+    const dates = ((data ?? []) as { play_date?: string }[])
+        .map((row) => String(row.play_date ?? '').slice(0, 10))
+        .filter((date) => date.length === 10)
+    return {
+        dates,
+        firstDate: dates.length > 0 ? dates[0] : null,
+        lastDate: dates.length > 0 ? dates[dates.length - 1] : null,
+    }
+}
+
+export async function loadClassicDailyByDate(date: string): Promise<{
+    dailyId: number
+    playDate: string
+    poolVersion: string
+    game: ClassicGame
+} | null> {
+    const { data, error } = await supabase.rpc('get_classic_daily_by_date', {
+        p_play_date: date,
+    })
+    if (error) throw new Error(error.message)
+    if (!isRecord(data)) return null
+    const dailyId = typeof data.daily_id === 'number' ? data.daily_id : Number(data.daily_id)
+    if (!Number.isFinite(dailyId)) return null
+    return {
+        dailyId,
+        playDate: typeof data.play_date === 'string' ? data.play_date.slice(0, 10) : date,
+        poolVersion: typeof data.pool_version === 'string' ? data.pool_version : '',
+        game: {
+            guesses: [],
+            status: 'in_progress',
+            groupFilter: 'both',
+            genFilter: null,
+            maxGuesses: null,
+            dailyId,
+            answer: null,
+        },
+    }
+}
+
+export async function submitClassicHistoryGuess(date: string, guessId: number) {
+    const { data, error } = await supabase.rpc('judge_classic_history_guess', {
+        p_play_date: date,
+        p_guess_id: guessId,
+    })
+    if (error || !isRecord(data)) throw new Error(error?.message ?? 'Could not submit that guess')
+    const guess = feedback(data.guess)
+    if (!guess) throw new Error('Could not submit that guess')
+    return {
+        guess,
+        solved: data.solved === true,
+        status: data.solved === true ? ('won' as const) : ('in_progress' as const),
+        answer: answer(data.answer),
+    }
+}
+
+export async function revealClassicHistory(date: string) {
+    const { data, error } = await supabase.rpc('reveal_classic_history', {
+        p_play_date: date,
+    })
+    if (error || !isRecord(data)) throw new Error(error?.message ?? 'Could not reveal the answer')
+    return answer(data.answer)
+}
+
 export function guessShareLines(guesses: ClassicFeedback[]) {
     return guesses
         .map((guess) =>
