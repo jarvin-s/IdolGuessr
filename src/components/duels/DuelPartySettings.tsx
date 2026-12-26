@@ -5,11 +5,16 @@ import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import {
     DUEL_MAX_PLAYERS,
     DUEL_MIN_PLAYERS,
+    DUEL_PRESSURE_SECOND_OPTIONS,
     DUEL_ROUND_SECOND_OPTIONS,
     guessOptionsFor,
 } from '@/lib/duels/config'
-import { PRESSURE_SECONDS } from '@/lib/duels/constants'
-import type { DuelConfig, DuelMaxGuesses, DuelRoundSeconds } from '@/lib/duels/types'
+import type {
+    DuelConfig,
+    DuelMaxGuesses,
+    DuelPressureSeconds,
+    DuelRoundSeconds,
+} from '@/lib/duels/types'
 import PinkButton from '../ui/PinkButton'
 
 const PLAYER_OPTIONS: DropdownOption<number>[] = Array.from(
@@ -27,6 +32,13 @@ const ROUND_OPTIONS: DropdownOption<DuelRoundSeconds>[] = [
         label: `${seconds} seconds`,
     })),
 ]
+
+const PRESSURE_OPTIONS: DropdownOption<DuelPressureSeconds>[] = DUEL_PRESSURE_SECOND_OPTIONS.map(
+    (seconds) => ({
+        value: seconds,
+        label: `${seconds} seconds`,
+    })
+)
 
 export default function DuelPartySettingsModal({
     open,
@@ -48,6 +60,8 @@ export default function DuelPartySettingsModal({
         disabled: option.value < playerCount,
     }))
     const classic = config.game_mode === 'classic'
+    const song = config.game_mode === 'encore'
+    const hideGuesses = classic || song
     const guessOptions: DropdownOption<DuelMaxGuesses>[] = guessOptionsFor(config.game_mode).map(
         (guesses) => ({
             value: guesses,
@@ -90,7 +104,7 @@ export default function DuelPartySettingsModal({
                                 Party settings
                             </h2>
                             <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
-                                The player cap applies right away. Round length applies when the match starts.
+                                The player cap applies right away. Timer settings apply when the match starts.
                             </p>
                             <div className='mt-6 space-y-4 text-left'>
                                 <Dropdown
@@ -99,24 +113,34 @@ export default function DuelPartySettingsModal({
                                     value={config.max_players}
                                     onChange={(max_players) => onChangeConfig({ ...config, max_players })}
                                 />
-                                <div className={classic ? '' : 'grid grid-cols-2 gap-3'}>
+                                <div className='grid grid-cols-2 gap-3'>
                                     <Dropdown
                                         label='Round length'
                                         options={ROUND_OPTIONS}
                                         value={config.round_seconds}
                                         onChange={(round_seconds) => onChangeConfig({ ...config, round_seconds })}
                                     />
-                                    {classic ? null : (
-                                        <Dropdown
-                                            label='Guesses'
-                                            options={guessOptions}
-                                            value={config.max_guesses}
-                                            onChange={(max_guesses) => onChangeConfig({ ...config, max_guesses })}
-                                        />
-                                    )}
+                                    <Dropdown
+                                        label='After correct guess'
+                                        options={PRESSURE_OPTIONS}
+                                        value={config.pressure_seconds}
+                                        onChange={(pressure_seconds) =>
+                                            onChangeConfig({ ...config, pressure_seconds })
+                                        }
+                                    />
                                 </div>
+                                {hideGuesses ? null : (
+                                    <Dropdown
+                                        label='Guesses'
+                                        options={guessOptions}
+                                        value={config.max_guesses}
+                                        onChange={(max_guesses) => onChangeConfig({ ...config, max_guesses })}
+                                    />
+                                )}
                                 <p className='text-xs text-gray-500 dark:text-zinc-400'>
-                                    No timer waits until the first correct answer. That answer starts a {PRESSURE_SECONDS} second timer, and those {PRESSURE_SECONDS} seconds always apply.
+                                    {song
+                                        ? `Encore uses five clip stages. The clip you solve on sets the score, and leftover time only breaks ties on the same clip. No timer waits until the first correct answer. That answer starts a ${config.pressure_seconds} second timer, and those ${config.pressure_seconds} seconds always apply.`
+                                        : `No timer waits until the first correct answer. That answer starts a ${config.pressure_seconds} second timer, and those ${config.pressure_seconds} seconds always apply.`}
                                 </p>
                             </div>
                             {error ? <p className='mt-3 text-sm text-red-600'>{error}</p> : null}

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import DuelConfigForm from '@/components/duels/DuelConfigForm'
 import { loadDuelConfig, normalizeDuelConfig, saveDuelConfig } from '@/lib/duels/config'
+import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import type { DuelConfig } from '@/lib/duels/types'
 
 export default function DuelSetupModal({
@@ -19,15 +20,26 @@ export default function DuelSetupModal({
     error?: string
 }) {
     const [config, setConfig] = useState<DuelConfig>(() =>
-        normalizeDuelConfig({ ...loadDuelConfig(), game_mode: 'visual' })
+        normalizeDuelConfig({
+            ...loadDuelConfig(),
+            game_mode: 'visual',
+            pressure_seconds: PRESSURE_SECONDS,
+        })
     )
 
     if (!open) return null
 
     const update = (next: DuelConfig) => {
-        const visual = normalizeDuelConfig({ ...next, game_mode: 'visual' })
+        const visual = normalizeDuelConfig({
+            ...next,
+            game_mode: 'visual',
+            pressure_seconds: PRESSURE_SECONDS,
+        })
         setConfig(visual)
-        saveDuelConfig(visual)
+        saveDuelConfig({
+            ...visual,
+            pressure_seconds: loadDuelConfig().pressure_seconds,
+        })
     }
 
     return (
@@ -59,7 +71,13 @@ export default function DuelSetupModal({
                     <button
                         type='button'
                         disabled={busy}
-                        onClick={() => onQuickMatch({ ...config, game_mode: 'visual' })}
+                        onClick={() =>
+                            onQuickMatch({
+                                ...config,
+                                game_mode: 'visual',
+                                pressure_seconds: PRESSURE_SECONDS,
+                            })
+                        }
                         className='mt-5 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700 disabled:opacity-50'
                     >
                         Find opponent

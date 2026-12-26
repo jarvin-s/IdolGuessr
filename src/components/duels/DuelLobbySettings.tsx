@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import DuelConfigForm from '@/components/duels/DuelConfigForm'
 import { LobbySectionLabel } from '@/components/duels/DuelLobbyInvite'
 import MaskIcon from '@/components/icons/MaskIcon'
+import EncoreIcon from '@/components/icons/EncoreIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
 import { IMAGE_MODE_LABELS } from '@/utils/difficulty'
 import { formatGenFilter } from '@/utils/genFilter'
@@ -20,6 +21,7 @@ const MODE_LABELS = {
     visual: 'Visual',
     classic: 'Classic',
     unshuffled: 'Unshuffled',
+    encore: 'Encore',
 } as const
 
 export function DuelLobbySummary({
@@ -34,9 +36,11 @@ export function DuelLobbySummary({
     onOpen: () => void
 }) {
     const edit = isHost ? onOpen : undefined
+    const song = config.game_mode === 'encore'
+    const selectedGroups = song ? config.encore_groups : config.groups
     const modeLabel =
-        config.game_mode === 'classic'
-            ? MODE_LABELS.classic
+        config.game_mode === 'classic' || song
+            ? MODE_LABELS[config.game_mode]
             : `${MODE_LABELS[config.game_mode]} · ${IMAGE_MODE_LABELS[config.image_mode]}`
 
     return (
@@ -70,6 +74,18 @@ export function DuelLobbySummary({
                     icon={<StarIcon />}
                     onClick={edit}
                 />
+                {selectedGroups.length > 0 ? (
+                    <SettingPill
+                        label='Groups'
+                        value={
+                            selectedGroups.length === 1
+                                ? selectedGroups[0]
+                                : `${selectedGroups.length} groups`
+                        }
+                        icon={<MaskIcon src='/icons/people.svg' size={16} />}
+                        onClick={edit}
+                    />
+                ) : null}
                 <SettingPill
                     label='Players'
                     value={`${playerCount} ${playerCount === 1 ? 'player' : 'players'}`}
@@ -156,6 +172,7 @@ function SettingPill({
 
 function ModeIcon({ mode }: { mode: DuelConfig['game_mode'] }) {
     if (mode === 'unshuffled') return <UnshuffledIcon size={16} />
+    if (mode === 'encore') return <EncoreIcon size={16} />
     if (mode === 'visual') return <MaskIcon src='/icons/image.svg' size={16} />
     return (
         <svg

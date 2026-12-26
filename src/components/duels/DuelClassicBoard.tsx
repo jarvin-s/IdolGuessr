@@ -63,13 +63,17 @@ export default function DuelClassicBoard({
     }, [guesses])
 
     const suggestions = useMemo(() => {
+        if (config.groups.length > 0) {
+            const allowed = new Set(config.groups)
+            return pool.filter((idol) => allowed.has(idol.groupName))
+        }
         const gens = isActiveInfiniteGenFilter(config.gens) ? config.gens : null
         return pool.filter((idol) => {
             if (!matchesClassicGroup(idol, config.group)) return false
             if (!gens) return true
             return idol.gen != null && gens.includes(idol.gen)
         })
-    }, [pool, config.group, config.gens])
+    }, [pool, config.group, config.gens, config.groups])
 
     const pick = async (idol: ClassicCandidate) => {
         if (pending || disabled || solved) return

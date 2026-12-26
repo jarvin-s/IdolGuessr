@@ -1,11 +1,13 @@
 'use client'
 
-import type { UnshuffledMode } from '@/lib/unshuffled'
+import { MUSIC_GAMES, type MusicGame, type PlayMode } from '@/lib/music'
 import PinkButton from '@/components/ui/PinkButton'
+import MusicRules from './MusicRules'
 
-interface UnshuffledStartModalProps {
+interface MusicStartModalProps {
+    game: MusicGame
     open: boolean
-    mode: UnshuffledMode
+    mode: PlayMode
     loading: boolean
     error?: string
     groupLabel?: string
@@ -15,7 +17,8 @@ interface UnshuffledStartModalProps {
     onStart: () => void
 }
 
-export default function UnshuffledStartModal({
+export default function MusicStartModal({
+    game,
     open,
     mode,
     loading,
@@ -25,29 +28,16 @@ export default function UnshuffledStartModal({
     onPastSongs,
     past = false,
     onStart,
-}: UnshuffledStartModalProps) {
+}: MusicStartModalProps) {
     if (!open) return null
 
     return (
         <div className='fixed inset-0 z-[500] flex items-center justify-center bg-black/40 px-4'>
             <div className='w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-zinc-900'>
-                <h2 className='text-2xl font-bold'>Unshuffled</h2>
-                <ul className='mt-4 space-y-2 text-left text-sm text-gray-600 dark:text-zinc-300'>
-                    <li>
-                        {mode === 'daily' && !past
-                            ? "Today's song has been scrambled."
-                            : 'A song has been scrambled.'}
-                    </li>
-                    <li>
-                        Tap a piece to hear it, then drag it into the puzzle.
-                    </li>
-                    <li>A green square shows where the piece will land.</li>
-                    <li>The two corner pieces are already in place.</li>
-                    <li>
-                        Stuck? Tap Check to see which pieces are right (+10
-                        seconds penalty).
-                    </li>
-                </ul>
+                <h2 className='text-2xl font-bold'>
+                    {MUSIC_GAMES[game].title}
+                </h2>
+                <MusicRules game={game} mode={mode} past={past} />
                 {mode === 'infinite' && onChooseGroups && (
                     <div className='mt-5 text-left'>
                         <span className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>

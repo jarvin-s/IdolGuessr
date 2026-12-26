@@ -5,7 +5,9 @@ import type { ReactNode, RefObject } from 'react'
 import ClassicIcon from '@/components/icons/ClassicIcon'
 import HangulIcon from '@/components/icons/HangulIcon'
 import MaskIcon from '@/components/icons/MaskIcon'
+import EncoreIcon from '@/components/icons/EncoreIcon'
 import UnshuffledIcon from '@/components/icons/UnshuffledIcon'
+import { isEncoreModeEnabled } from '@/lib/music'
 import MenuFooter from './MenuFooter'
 import MenuLink from './MenuLink'
 import MenuSection from './MenuSection'
@@ -29,7 +31,6 @@ const modes: ModeConfig[] = [
         id: 'classic',
         title: 'Classic',
         subtitle: 'Guess from clues',
-        badge: 'Most played',
         featured: true,
         icon: <ClassicIcon />,
     },
@@ -45,6 +46,17 @@ const modes: ModeConfig[] = [
         subtitle: 'Scrambled song puzzle',
         icon: <UnshuffledIcon />,
     },
+    ...(isEncoreModeEnabled()
+        ? [
+              {
+                  id: 'encore' as const,
+                  title: 'Encore',
+                  subtitle: 'Guess the song using snippets',
+                  badge: 'NEW',
+                  icon: <EncoreIcon />,
+              },
+          ]
+        : []),
     {
         id: 'hangul',
         title: 'Hangul',
@@ -112,7 +124,7 @@ export default function MenuPanel({
         { label: 'Leaderboard', href: '/leaderboard' },
         { label: 'Profile', href: '/profile' },
     ]
-    if (onShowHistory && gameMode === 'daily') {
+    if (onShowHistory && (gameMode === 'daily' || gameMode === 'classic')) {
         more.push({
             label: historyLabel,
             onSelect: () => closeMenu(onShowHistory),

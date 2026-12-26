@@ -25,16 +25,21 @@ import { useColorblind } from '@/components/theme/ColorblindProvider'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import SurveyModal from '@/components/modals/SurveyModal'
 import ClassicHelpModal from '@/components/classic/ClassicHelpModal'
+import HistoryModal from '@/components/modals/HistoryModal'
 import InfoModal from '@/components/modals/InfoModal'
 import {
     classicPoolVersion,
+    getAvailableClassicDailyDates,
     getClassicPool,
     syncClassicPool,
     giveUpClassic,
     loadClassicDaily,
+    loadClassicDailyByDate,
     matchesClassicGroup,
+    revealClassicHistory,
     startClassicRound,
     submitClassic,
+    submitClassicHistoryGuess,
     type ClassicCandidate,
     type ClassicGame as ClassicState,
     type ClassicGroup,
@@ -76,7 +81,18 @@ function friendly(error: unknown) {
         return 'This round is already finished'
     if (message.includes('round_in_progress'))
         return 'Finish this idol before starting another'
+    if (message.includes('no_daily')) return 'There is no idol for that date'
     return message
+}
+
+function formatHistoryDate(dateStr: string) {
+    const date = new Date(dateStr + 'T00:00:00')
+    return date.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+    })
 }
 
 function formatCountdown(ms: number) {
@@ -150,6 +166,10 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const [showHelp, setShowHelp] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
     const [feedbackFromInfo, setFeedbackFromInfo] = useState(false)
+    const [showHistory, setShowHistory] = useState(false)
+    const [historyDate, setHistoryDate] = useState<string | null>(null)
+    const [historyGame, setHistoryGame] = useState<ClassicState | null>(null)
+    const todayResultOpen = useRef(true)
     const rolled = useRef(false)
     const busyRef = useRef(false)
     const holdResult = useRef(false)
@@ -296,21 +316,27 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             .catch((err) => setError(friendly(err)))
     }, [mode, remaining])
 
-    const finished = game?.status === 'won' || game?.status === 'gave_up'
-    const survey = usePostGameSurvey(mode === 'daily' && finished, 'classic')
+    const inHistory = historyDate !== null && historyGame !== null
+    const activeGame = inHistory ? historyGame : game
+    const finished =
+        activeGame?.status === 'won' || activeGame?.status === 'gave_up'
+    const survey = usePostGameSurvey(
+        mode === 'daily' && finished && !inHistory,
+        'classic'
+    )
     const countdown = remaining == null ? null : formatCountdown(remaining)
     const filteredGens = isActiveInfiniteGenFilter(game?.genFilter ?? undefined)
         ? game?.genFilter
         : null
     const suggestions = useMemo(() => {
-        const filter = game?.groupFilter ?? 'both'
+        const filter = activeGame?.groupFilter ?? 'both'
         const gens = mode === 'infinite' ? filteredGens : null
         return pool.filter((idol) => {
             if (!matchesClassicGroup(idol, filter)) return false
             if (!gens) return true
             return idol.gen != null && gens.includes(idol.gen)
         })
-    }, [pool, game?.groupFilter, filteredGens, mode])
+    }, [pool, activeGame?.groupFilter, filteredGens, mode])
 
     const finishReveal = useCallback(() => {
         if (revealTimer.current != null) {
@@ -331,13 +357,56 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         }
     }, [])
 
+    const showFinishedResult = (solved: boolean) => {
+        if (solved && attributeReveal) {
+            holdResult.current = true
+            setRevealHold(true)
+            setResultOpen(false)
+            if (revealTimer.current != null)
+                window.clearTimeout(revealTimer.current)
+            revealTimer.current = window.setTimeout(
+                finishReveal,
+                classicRevealMs() + 50
+            )
+            return
+        }
+        holdResult.current = false
+        setRevealHold(false)
+        setResultOpen(true)
+    }
+
     const pick = async (idol: ClassicCandidate) => {
-        if (busyRef.current || game?.status !== 'in_progress') return
+        if (busyRef.current || activeGame?.status !== 'in_progress') return
+        if (activeGame.guesses.some((guess) => guess.id === idol.id)) {
+            setError('You already guessed that idol')
+            return
+        }
         busyRef.current = true
         setBusy(true)
         setError('')
         try {
             setNewestId(idol.id)
+            if (inHistory && historyDate) {
+                const result = await submitClassicHistoryGuess(
+                    historyDate,
+                    idol.id
+                )
+                setHistoryGame((current) =>
+                    current
+                        ? {
+                              ...current,
+                              guesses: [...current.guesses, result.guess],
+                              status: result.status,
+                              answer: result.answer,
+                          }
+                        : current
+                )
+                if (result.solved) {
+                    setEndedStreak(null)
+                    showFinishedResult(true)
+                }
+                return
+            }
             const before = classicStreak(mode)?.current_streak ?? 0
             const result = await submitClassic(mode, idol.id)
             const missedLimit = result.status === 'gave_up'
@@ -347,21 +416,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                 if (result.solved) setEndedStreak(null)
                 if (result.solved && mode === 'daily')
                     setWinCount((count) => (count ?? 0) + 1)
-                if (!attributeReveal) {
-                    holdResult.current = false
-                    setRevealHold(false)
-                    setResultOpen(true)
-                } else {
-                    holdResult.current = true
-                    setRevealHold(true)
-                    setResultOpen(false)
-                    if (revealTimer.current != null)
-                        window.clearTimeout(revealTimer.current)
-                    revealTimer.current = window.setTimeout(
-                        finishReveal,
-                        classicRevealMs() + 50
-                    )
-                }
+                showFinishedResult(Boolean(result.solved))
             }
         } catch (err) {
             setError(friendly(err))
@@ -375,6 +430,21 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         setBusy(true)
         setError('')
         try {
+            if (inHistory && historyDate) {
+                const revealed = await revealClassicHistory(historyDate)
+                setHistoryGame((current) =>
+                    current
+                        ? {
+                              ...current,
+                              status: 'gave_up',
+                              answer: revealed,
+                          }
+                        : current
+                )
+                setConfirmGiveUp(false)
+                setResultOpen(true)
+                return
+            }
             const ended = classicStreak(mode)?.current_streak ?? 0
             await giveUpClassic(mode)
             setEndedStreak(ended)
@@ -385,6 +455,53 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         } finally {
             setBusy(false)
         }
+    }
+
+    const handleSelectHistoryDate = async (date: string) => {
+        setShowHistory(false)
+        setError('')
+        let past: Awaited<ReturnType<typeof loadClassicDailyByDate>>
+        try {
+            past = await loadClassicDailyByDate(date)
+        } catch (err) {
+            setError(friendly(err))
+            return
+        }
+        if (!past) {
+            setError('There is no idol for that date')
+            return
+        }
+        if (!inHistory) todayResultOpen.current = resultOpen
+        if (past.poolVersion) {
+            setPool(await getClassicPool(past.poolVersion))
+        }
+        setHistoryDate(past.playDate)
+        setHistoryGame(past.game)
+        setNewestId(null)
+        setEndedStreak(null)
+        setStreakHold(null)
+        setConfirmGiveUp(false)
+        holdResult.current = false
+        setRevealHold(false)
+        setResultOpen(false)
+    }
+
+    const handleExitHistoryMode = () => {
+        setHistoryDate(null)
+        setHistoryGame(null)
+        setNewestId(null)
+        setEndedStreak(null)
+        setStreakHold(null)
+        setConfirmGiveUp(false)
+        holdResult.current = false
+        setRevealHold(false)
+        setResultOpen(todayResultOpen.current)
+        setError('')
+    }
+
+    const handlePlayAnother = () => {
+        setResultOpen(false)
+        setShowHistory(true)
     }
 
     const next = () => {
@@ -463,19 +580,57 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     return (
         <div className='min-h-screen bg-white dark:bg-zinc-950'>
             <div className='mx-auto w-full sm:max-w-md'>
-                <GameHeader
-                    timer={mode === 'daily' && countdown ? countdown : ''}
-                    onShowHelp={() => setShowHelp(true)}
-                    onShowFeedback={() => {
-                        setFeedbackFromInfo(false)
-                        setShowFeedback(true)
-                    }}
-                    gameMode='classic'
-                    onGameModeChange={() => {}}
-                    showModeToggle={false}
-                    currentStreak={resultStreak}
-                    onLogoClick={() => router.push('/')}
-                />
+                {inHistory ? (
+                    <div className='flex items-center justify-between px-4 pt-3'>
+                        <button
+                            type='button'
+                            onClick={handleExitHistoryMode}
+                            className='flex cursor-pointer items-center gap-2 rounded-full bg-gray-100 px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
+                        >
+                            <svg
+                                className='h-4 w-4'
+                                fill='none'
+                                stroke='currentColor'
+                                viewBox='0 0 24 24'
+                            >
+                                <path
+                                    strokeLinecap='round'
+                                    strokeLinejoin='round'
+                                    strokeWidth={2}
+                                    d='M10 19l-7-7m0 0l7-7m-7 7h18'
+                                />
+                            </svg>
+                            Back to today
+                        </button>
+                        <div className='flex flex-col items-end text-right'>
+                            <div className='text-xs font-medium text-gray-400 dark:text-zinc-500'>
+                                PAST IDOL
+                            </div>
+                            <div className='text-sm font-medium text-pink-600'>
+                                {formatHistoryDate(historyDate!)}
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <GameHeader
+                        timer={mode === 'daily' && countdown ? countdown : ''}
+                        onShowHelp={() => setShowHelp(true)}
+                        onShowFeedback={() => {
+                            setFeedbackFromInfo(false)
+                            setShowFeedback(true)
+                        }}
+                        onShowHistory={
+                            mode === 'daily'
+                                ? () => setShowHistory(true)
+                                : undefined
+                        }
+                        gameMode='classic'
+                        onGameModeChange={() => {}}
+                        showModeToggle={false}
+                        currentStreak={resultStreak}
+                        onLogoClick={() => router.push('/')}
+                    />
+                )}
             </div>
 
             <div className='mx-auto w-full max-w-7xl px-4 pb-6'>
@@ -490,7 +645,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                                 }}
                             />
                         </h1>
-                        {mode === 'daily' && winCount !== null && (
+                        {mode === 'daily' && !inHistory && winCount !== null && (
                             <p className='mt-2 text-sm text-gray-500 italic dark:text-zinc-400'>
                                 <span className='font-semibold text-pink-600 not-italic'>
                                     {winCount.toLocaleString()}
@@ -529,7 +684,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                         </p>
                     ) : (
                         <>
-                            {mode === 'daily' && yesterday && (
+                            {mode === 'daily' && !inHistory && yesterday && (
                                 <p className='mb-3 text-center text-sm text-gray-500 dark:text-zinc-400'>
                                     Yesterday&apos;s idol was{' '}
                                     <span className='font-semibold text-gray-900 dark:text-zinc-100'>
@@ -543,16 +698,26 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             <IdolSearchInput
                                 pool={suggestions}
                                 excludedIds={
-                                    game?.guesses.map((guess) => guess.id) ?? []
+                                    activeGame?.guesses.map(
+                                        (guess) => guess.id
+                                    ) ?? []
                                 }
                                 disabled={
-                                    busy || game?.status !== 'in_progress'
+                                    busy ||
+                                    activeGame?.status !== 'in_progress'
                                 }
-                                pending={busy && game?.status === 'in_progress'}
-                                success={game?.status === 'won' && !revealHold}
-                                keepGuess={game?.status === 'won'}
+                                pending={
+                                    busy &&
+                                    activeGame?.status === 'in_progress'
+                                }
+                                success={
+                                    activeGame?.status === 'won' && !revealHold
+                                }
+                                keepGuess={activeGame?.status === 'won'}
                                 lockedName={
-                                    finished ? (game?.answer?.name ?? '') : ''
+                                    finished
+                                        ? (activeGame?.answer?.name ?? '')
+                                        : ''
                                 }
                                 onOpen={() => {}}
                                 onPick={(idol) => void pick(idol)}
@@ -570,19 +735,30 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             </p>
                         )}
                         {(mode === 'daily' &&
-                            ((game?.status === 'in_progress' &&
-                                game.guesses.length >= 3) ||
+                            ((activeGame?.status === 'in_progress' &&
+                                activeGame.guesses.length >= 3) ||
                                 showResult)) ||
                         (mode === 'infinite' && (showReveal || showResult)) ? (
                             <div className='mt-4 flex justify-center'>
                                 {showResult ? (
-                                    <button
-                                        type='button'
-                                        onClick={() => setResultOpen(true)}
-                                        className='cursor-pointer rounded-full bg-pink-600 px-4 py-2 font-bold text-white hover:bg-pink-700'
-                                    >
-                                        Result
-                                    </button>
+                                    <div className='flex flex-wrap items-center justify-center gap-2'>
+                                        <button
+                                            type='button'
+                                            onClick={() => setResultOpen(true)}
+                                            className='cursor-pointer rounded-full bg-pink-600 px-4 py-2 font-bold text-white hover:bg-pink-700'
+                                        >
+                                            Result
+                                        </button>
+                                        {inHistory ? (
+                                            <button
+                                                type='button'
+                                                onClick={handlePlayAnother}
+                                                className='cursor-pointer rounded-full bg-gray-100 px-4 py-2 font-bold text-gray-800 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                                            >
+                                                Play another idol
+                                            </button>
+                                        ) : null}
+                                    </div>
                                 ) : (
                                     <button
                                         type='button'
@@ -597,7 +773,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             </div>
                         ) : null}
                         <GuessGrid
-                            guesses={game?.guesses ?? []}
+                            guesses={activeGame?.guesses ?? []}
                             newestId={newestId}
                             onRevealEnd={finishReveal}
                             cards={mobile}
@@ -609,24 +785,32 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             <GiveUpModal
                 open={confirmGiveUp}
                 busy={busy}
+                history={inHistory}
                 onCancel={() => setConfirmGiveUp(false)}
                 onReveal={() => void reveal()}
             />
             <ClassicWinModal
                 open={!loading && finished && resultOpen}
                 mode={mode}
-                answer={game?.answer ?? null}
-                guesses={game?.guesses ?? []}
-                dailyId={game?.dailyId ?? null}
-                stats={{
-                    streak: resultStreak,
-                    best: streak?.max_streak ?? 0,
-                    average,
-                    ended: game?.status === 'gave_up' && endedStreak != null,
-                }}
+                answer={activeGame?.answer ?? null}
+                guesses={activeGame?.guesses ?? []}
+                dailyId={activeGame?.dailyId ?? null}
+                stats={
+                    inHistory
+                        ? null
+                        : {
+                              streak: resultStreak,
+                              best: streak?.max_streak ?? 0,
+                              average,
+                              ended:
+                                  activeGame?.status === 'gave_up' &&
+                                  endedStreak != null,
+                          }
+                }
                 onClose={() => {
                     setResultOpen(false)
-                    if (mode === 'daily') survey.onResultModalClosed(offerPlayMore)
+                    if (mode === 'daily' && !inHistory)
+                        survey.onResultModalClosed(offerPlayMore)
                 }}
                 onNext={mode === 'infinite' ? () => void next() : undefined}
                 onChangeSettings={
@@ -637,6 +821,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                           }
                         : undefined
                 }
+                onPlayAnother={inHistory ? handlePlayAnother : undefined}
             />
             {mode === 'daily' && survey.survey ? (
                 <SurveyModal
@@ -658,9 +843,23 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                     setShowInfo(false)
                     setShowHelp(true)
                 }}
-                onShowHistory={() => {}}
-                gameMode='unlimited'
+                onShowHistory={() => {
+                    setShowInfo(false)
+                    setShowHistory(true)
+                }}
+                gameMode={mode === 'daily' ? 'daily' : 'unlimited'}
             />
+            {mode === 'daily' && (
+                <HistoryModal
+                    isOpen={showHistory}
+                    onClose={() => setShowHistory(false)}
+                    onSelectDate={(date) => {
+                        void handleSelectHistoryDate(date)
+                    }}
+                    onBack={() => setShowHistory(false)}
+                    loadDates={getAvailableClassicDailyDates}
+                />
+            )}
             <ClassicHelpModal
                 isOpen={showHelp}
                 onClose={() => dismissHelp(false)}
@@ -674,7 +873,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                     if (feedbackFromInfo) setShowInfo(true)
                 }}
             />
-            {mode === 'daily' && playMore && (
+            {mode === 'daily' && !inHistory && playMore && (
                 <div className='fixed inset-0 z-[520] flex items-center justify-center bg-black/50 p-4'>
                     <motion.div
                         role='dialog'
@@ -764,11 +963,13 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
 function GiveUpModal({
     open,
     busy,
+    history = false,
     onCancel,
     onReveal,
 }: {
     open: boolean
     busy: boolean
+    history?: boolean
     onCancel: () => void
     onReveal: () => void
 }) {
@@ -794,7 +995,9 @@ function GiveUpModal({
                     Give up?
                 </h2>
                 <p className='mt-2 text-sm text-gray-500 dark:text-zinc-400'>
-                    This reveals the answer and ends your streak.
+                    {history
+                        ? 'This reveals the answer.'
+                        : 'This reveals the answer and ends your streak.'}
                 </p>
                 <div className='mt-6 flex justify-center gap-2'>
                     <button

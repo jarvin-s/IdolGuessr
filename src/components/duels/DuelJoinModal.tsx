@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
 import { nicknameFormatMessage } from '@/lib/nickname/format'
 import { useNicknameCheck } from '@/hooks/useNicknameCheck'
+import PinkButton from '../ui/PinkButton'
 
 const CODE_LENGTH = 6
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -27,7 +28,9 @@ export default function DuelJoinModal({
     askNickname?: boolean
     onReconnect?: () => void
 }) {
-    const [chars, setChars] = useState<string[]>(() => Array(CODE_LENGTH).fill(''))
+    const [chars, setChars] = useState<string[]>(() =>
+        Array(CODE_LENGTH).fill('')
+    )
     const [nickname, setNickname] = useState('')
     const [localError, setLocalError] = useState('')
     const inputs = useRef<Array<HTMLInputElement | null>>([])
@@ -38,7 +41,8 @@ export default function DuelJoinModal({
     const code = chars.join('')
 
     const focusAt = (index: number) => {
-        const input = inputs.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))]
+        const input =
+            inputs.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))]
         input?.focus()
         input?.select()
     }
@@ -107,7 +111,11 @@ export default function DuelJoinModal({
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
                     Enter the 6 character code from your friend
                 </p>
-                <div className='mt-6 grid grid-cols-6 gap-1.5 sm:gap-2' role='group' aria-label='Lobby code'>
+                <div
+                    className='mt-6 grid grid-cols-6 gap-1.5 sm:gap-2'
+                    role='group'
+                    aria-label='Lobby code'
+                >
                     {chars.map((char, index) => (
                         <input
                             key={index}
@@ -123,10 +131,15 @@ export default function DuelJoinModal({
                             maxLength={1}
                             className='aspect-square w-full min-w-0 rounded-lg border border-gray-300 bg-white text-center text-lg text-black outline-none focus:border-gray-900 sm:text-xl dark:border-zinc-600 dark:bg-zinc-950 dark:text-white dark:focus:border-zinc-300'
                             onFocus={(event) => event.target.select()}
-                            onChange={(event) => writeFrom(index, event.target.value)}
+                            onChange={(event) =>
+                                writeFrom(index, event.target.value)
+                            }
                             onPaste={(event) => {
                                 event.preventDefault()
-                                writeFrom(index, event.clipboardData.getData('text'))
+                                writeFrom(
+                                    index,
+                                    event.clipboardData.getData('text')
+                                )
                             }}
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter') {
@@ -170,7 +183,9 @@ export default function DuelJoinModal({
                 </div>
                 {askNickname ? (
                     <label className='mt-5 block text-left'>
-                        <span className='text-sm text-gray-500 dark:text-zinc-400'>Nickname</span>
+                        <span className='text-sm text-gray-500 dark:text-zinc-400'>
+                            Nickname
+                        </span>
                         <input
                             value={nickname}
                             onChange={(event) => {
@@ -189,25 +204,32 @@ export default function DuelJoinModal({
                         />
                     </label>
                 ) : null}
-                <button
-                    type='button'
+                <PinkButton
+                    className='mt-4'
                     onClick={() => void join()}
                     disabled={
                         joining ||
-                        (askNickname && (nicknameCheck.blocked || nicknameCheck.checking))
+                        (askNickname &&
+                            (nicknameCheck.blocked || nicknameCheck.checking))
                     }
-                    className='mt-4 flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 px-4 py-1.5 font-semibold text-white transition-colors hover:bg-pink-700 disabled:opacity-50'
                 >
-                    {joining ? 'Joining…' : 'Join lobby'}
-                </button>
+                    {joining ? 'Joining…' : 'Join'}
+                </PinkButton>
                 {onReconnect ? (
                     <div className='mt-4'>
-                        <DuelReconnectNotice onReconnect={onReconnect} compact />
+                        <DuelReconnectNotice
+                            onReconnect={onReconnect}
+                            compact
+                        />
                     </div>
                 ) : nicknameCheck.blocked ? (
-                    <p className='mt-3 text-sm text-red-600'>That nickname isn&apos;t allowed.</p>
+                    <p className='mt-3 text-sm text-red-600'>
+                        That nickname isn&apos;t allowed.
+                    </p>
                 ) : error || localError ? (
-                    <p className='mt-3 text-sm text-red-600'>{error || localError}</p>
+                    <p className='mt-3 text-sm text-red-600'>
+                        {error || localError}
+                    </p>
                 ) : null}
             </div>
         </div>
@@ -216,8 +238,18 @@ export default function DuelJoinModal({
 
 function CloseIcon() {
     return (
-        <svg className='h-4 w-4 text-gray-600 dark:text-zinc-400' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
+        <svg
+            className='h-4 w-4 text-gray-600 dark:text-zinc-400'
+            fill='none'
+            stroke='currentColor'
+            viewBox='0 0 24 24'
+        >
+            <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                strokeWidth={2}
+                d='M6 18L18 6M6 6l12 12'
+            />
         </svg>
     )
 }

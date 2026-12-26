@@ -12,8 +12,10 @@ import {
     resolveDuelRound,
     submitDuelClassicGuess,
     submitDuelGuess,
+    submitDuelEncoreGuess,
 } from '@/lib/duels/api'
-import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS, PRESSURE_SECONDS } from '@/lib/duels/constants'
+import { COUNTDOWN_SECONDS, INTERMISSION_SECONDS } from '@/lib/duels/constants'
+import { pressureSecondsFor } from '@/lib/duels/config'
 import {
     createGuessOutbox,
     flushGuessOutbox,
@@ -87,8 +89,14 @@ function pushFeed(feed: GuessFeedItem[], item: GuessFeedItem) {
     return [...feed, item].slice(-20)
 }
 
-function pressureDeadline(now: number, currentIso: string, incomingIso: string | null, starting: boolean) {
-    const cap = now + PRESSURE_SECONDS * 1000
+function pressureDeadline(
+    now: number,
+    currentIso: string,
+    incomingIso: string | null,
+    starting: boolean,
+    pressureSeconds: number
+) {
+    const cap = now + pressureSeconds * 1000
     const current = Date.parse(currentIso)
     const incoming = incomingIso ? Date.parse(incomingIso) : NaN
     if (!starting) return Number.isFinite(incoming) && incomingIso ? incomingIso : currentIso
@@ -110,8 +118,13 @@ function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelG
     const playersDone = result.done ? [...new Set([...round.players_done, selfId])] : round.players_done
     const incoming = result.feedback
     const mine = round.my_feedback ?? []
-    const myFeedback =
-        incoming && !mine.some((item) => item.id === incoming.id) ? [...mine, incoming] : round.my_feedback
+    const myFeedback = incoming
+        ? 'id' in incoming
+            ? mine.some((item) => 'id' in item && item.id === incoming.id)
+                ? mine
+                : [...mine, incoming]
+            : [...mine, incoming]
+        : round.my_feedback
     return {
         ...duel,
         current_round: {
@@ -119,7 +132,13 @@ function withGuess(duel: DuelState, selfId: string, guess: string, result: DuelG
             my_guesses: guesses,
             my_feedback: myFeedback,
             my_done: result.done,
-            deadline: pressureDeadline(now, round.deadline, result.deadline, result.correct && round.correct_players.length === 0),
+            deadline: pressureDeadline(
+                now,
+                round.deadline,
+                result.deadline,
+                result.correct && round.correct_players.length === 0,
+                pressureSecondsFor(duel.config)
+            ),
             correct_players: correctPlayers,
             players_done: playersDone,
         },
@@ -211,7 +230,8 @@ function reduce(model: Model, action: Action): Model {
                 action.now,
                 matching.deadline,
                 event.deadline,
-                event.correct && !matching.correct_players.includes(event.user_id)
+                event.correct && !matching.correct_players.includes(event.user_id),
+                pressureSecondsFor(duel.config)
             )
             nextRound = {
                 ...matching,
@@ -564,7 +584,11 @@ export function useDuelMatch(matchId: string) {
         ? 0
         : liveMatch.config.game_mode === 'classic'
           ? -1
-          : (openingRound.idol?.id ?? 0)
+          : liveMatch.config.game_mode === 'encore'
+            ? openingRound.encore?.preview_url
+                ? -2
+                : 0
+            : (openingRound.idol?.id ?? 0)
     const roundOneStart =
         model.duel?.current_round?.round_no === 1 ? model.duel.current_round.starts_at : ''
     const hasResult = (model.duel?.last_result?.round_no ?? 0) > 0
@@ -581,7 +605,13 @@ export function useDuelMatch(matchId: string) {
         const idol = duel?.current_round?.idol
         const imageMode = duel?.config.image_mode
         const classicRound = duel?.config.game_mode === 'classic'
-        if (!classicRound && (!idol || !imageMode)) {
+        const encoreRound = duel?.config.game_mode === 'encore'
+        const encorePreview = duel?.current_round?.encore?.preview_url
+        if (!classicRound && !encoreRound && (!idol || !imageMode)) {
+            readyFor.current = ''
+            return
+        }
+        if (encoreRound && !encorePreview) {
             readyFor.current = ''
             return
         }
@@ -590,9 +620,12 @@ export function useDuelMatch(matchId: string) {
             await Promise.race([
                 Promise.all([
                     whenDuelSocketReady(`duel:${matchId}`).catch(() => undefined),
-                    classicRound || !idol || !imageMode
+                    classicRound || encoreRound || !idol || !imageMode
                         ? Promise.resolve()
                         : preloadFrame(firstFrameUrl(idol, imageMode)),
+                    encoreRound && encorePreview
+                        ? fetch(encorePreview, { mode: 'cors' }).catch(() => undefined)
+                        : Promise.resolve(),
                 ]),
                 sleep(READY_WAIT_MS),
             ])
@@ -685,8 +718,9 @@ export function useDuelMatch(matchId: string) {
         const countdownAt = starts - COUNTDOWN_SECONDS * 1000
         const secondsUntilStart = Math.max(0, (starts - tick) / 1000)
         const roundSeconds = duel.config.round_seconds ?? 0
+        const pressureSeconds = pressureSecondsFor(duel.config)
         const fullDeadline = starts + roundSeconds * 1000
-        const rush = deadline - tick <= (PRESSURE_SECONDS + 10) * 1000
+        const rush = deadline - tick <= (pressureSeconds + 10) * 1000
         const pressured = roundSeconds === 0 ? rush && tick >= starts : deadline < fullDeadline - 250
         const untimed = roundSeconds === 0 && !pressured
         if (tick < countdownAt) {
@@ -746,6 +780,41 @@ export function useDuelMatch(matchId: string) {
                     if (result.resolved_state.server_now) syncRef.current(result.resolved_state.server_now)
                 }
                 dispatch({ type: 'guess_result', guess, result, selfId, now: nowRef.current() })
+                announceGuess(round.round_no, result.correct, attempt)
+                return result
+            } catch (error) {
+                dispatch({ type: 'error', error: duelErrorMessage(error) })
+                throw error
+            }
+        },
+        [announceGuess, matchId, selfId]
+    )
+
+    const submitEncoreGuess = useCallback(
+        async (guessId: number | null) => {
+            const round = modelRef.current.duel?.current_round
+            if (!round || !selfId) return
+            const attempt = round.my_guesses.length + 1
+            try {
+                const result = await submitDuelEncoreGuess(matchId, round.round_no, guessId)
+                if (result.resolved_state) {
+                    result.resolved_state = await withCreatorFlags(result.resolved_state)
+                    if (result.resolved_state.server_now) syncRef.current(result.resolved_state.server_now)
+                }
+                const feedback = result.feedback
+                const label =
+                    feedback && 'title' in feedback && feedback.title
+                        ? feedback.title
+                        : guessId == null
+                          ? 'Skip'
+                          : String(guessId)
+                dispatch({
+                    type: 'guess_result',
+                    guess: label,
+                    result,
+                    selfId,
+                    now: nowRef.current(),
+                })
                 announceGuess(round.round_no, result.correct, attempt)
                 return result
             } catch (error) {
@@ -833,6 +902,7 @@ export function useDuelMatch(matchId: string) {
         reconnect,
         submitGuess,
         submitClassicGuess,
+        submitEncoreGuess,
         forfeit,
         error: model.error,
         ranked: selfId ? (model.ranked?.[selfId] ?? null) : null,

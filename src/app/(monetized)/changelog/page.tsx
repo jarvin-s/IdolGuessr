@@ -15,6 +15,17 @@ export const metadata: Metadata = {
 
 const entries: { date: string; changes: string[] }[] = [
     {
+        date: 'December 26, 2026',
+        changes: [
+            'Added Encore mode',
+            'Added Encore Daily and Infinite to the leaderboard',
+            'Added past Classic dailies',
+            'Added a Party setting for the timer after a correct guess',
+            'Raised the Party player cap to 40',
+            'Added Visual Infinite group filters to Party Visual and Classic',
+        ],
+    },
+    {
         date: 'December 20, 2026',
         changes: [
             'Added gifs to Unshuffled mode',

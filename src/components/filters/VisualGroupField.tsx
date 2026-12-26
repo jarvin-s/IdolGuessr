@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import InfoTooltip from '@/components/ui/InfoTooltip'
-import UnshuffledGroupFilterModal from '@/components/unshuffled/UnshuffledGroupFilterModal'
+import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import { getVisualGroups, type VisualGroup } from '@/lib/visualGroups'
 import { loadVisualGroups, saveVisualGroups } from '@/utils/visualGroups'
 
@@ -100,19 +100,18 @@ export default function VisualGroupField({
             >
                 <span className='truncate'>{formatGroupSelection(groups)}</span>
             </button>
-            <UnshuffledGroupFilterModal
+            <GroupFilterModal
+                game='visual'
                 open={open}
-                artists={
+                options={
                     failed
                         ? []
                         : visible.map((group) => ({
                               name: group.name,
-                              songCount: group.idolCount,
+                              count: group.idolCount,
                           }))
                 }
                 selected={groups}
-                description='Only play images from groups you know.'
-                countNoun={['image', 'images']}
                 emptyMessage={
                     failed ? 'Could not load the groups.' : 'Loading groups…'
                 }

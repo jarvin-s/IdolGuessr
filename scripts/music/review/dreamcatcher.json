@@ -1,0 +1,66 @@
+{
+  "group_name": "Dreamcatcher",
+  "discovered_at": "2026-12-23T20:55:30.764Z",
+  "tracks": [
+    {
+      "itunes_track_id": 1891558770,
+      "title": "BOCA",
+      "artist_name": "Dreamcatcher",
+      "release_year": 2020,
+      "preview_ms": 30000,
+      "clip_start_ms": 0,
+      "search_terms": "",
+      "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/37/ca/2f/37ca2f4d-8253-bf04-fc2e-ff2294d5edde/mzaf_2140762332371724912.plus.aac.p.m4a",
+      "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/65/94/ba/6594ba2d-05af-0c8b-5776-2059688ea53e/8804775321719.jpg/600x600bb.jpg",
+      "track_view_url": "https://music.apple.com/us/album/boca/1891558765?i=1891558770&uo=4"
+    },
+    {
+      "itunes_track_id": 1891635495,
+      "title": "Scream",
+      "artist_name": "Dreamcatcher",
+      "release_year": 2020,
+      "preview_ms": 30000,
+      "clip_start_ms": 0,
+      "search_terms": "",
+      "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0c/1e/b6/0c1eb608-1e50-f006-4123-02a2e93f5651/mzaf_12099367636937773423.plus.aac.p.m4a",
+      "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ca/e6/73/cae6736b-4ae8-e318-73ca-9d7c3e441952/8804775281440.jpg/600x600bb.jpg",
+      "track_view_url": "https://music.apple.com/us/album/scream/1891635493?i=1891635495&uo=4"
+    },
+    {
+      "itunes_track_id": 1893002813,
+      "title": "BEcause",
+      "artist_name": "Dreamcatcher",
+      "release_year": 2021,
+      "preview_ms": 30000,
+      "clip_start_ms": 0,
+      "search_terms": "",
+      "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/70/24/2e/70242edf-d8d4-a6ea-e070-70584755295b/mzaf_15524752278881832743.plus.aac.p.m4a",
+      "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f9/97/29/f997291a-2f4d-dc42-a794-92095ae343fd/888272119664.jpg/600x600bb.jpg",
+      "track_view_url": "https://music.apple.com/us/album/because/1893002799?i=1893002813&uo=4"
+    },
+    {
+      "itunes_track_id": 1891302641,
+      "title": "PIRI",
+      "artist_name": "Dreamcatcher",
+      "release_year": 2019,
+      "preview_ms": 30000,
+      "clip_start_ms": 0,
+      "search_terms": "",
+      "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/22/73/10/227310a8-6cdf-4e46-aa0b-6cade0ea5a5d/mzaf_11478059820480342308.plus.aac.p.m4a",
+      "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/74/35/e6/7435e686-f790-665d-b6b6-9f32b8e68fab/8804775321733.jpg/600x600bb.jpg",
+      "track_view_url": "https://music.apple.com/us/album/piri/1891302368?i=1891302641&uo=4"
+    },
+    {
+      "itunes_track_id": 1891296832,
+      "title": "Deja Vu",
+      "artist_name": "Dreamcatcher",
+      "release_year": 2019,
+      "preview_ms": 30000,
+      "clip_start_ms": 0,
+      "search_terms": "",
+      "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f8/0c/4e/f80c4eac-3df0-d1db-be53-de4789a7e32c/mzaf_12399501164826856680.plus.aac.p.m4a",
+      "artwork_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/75/0d/d9/750dd907-afbb-2867-acb0-251ad1abd963/8804775321726.jpg/600x600bb.jpg",
+      "track_view_url": "https://music.apple.com/us/album/deja-vu/1891296827?i=1891296832&uo=4"
+    }
+  ]
+}

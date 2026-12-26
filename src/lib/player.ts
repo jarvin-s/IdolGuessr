@@ -188,16 +188,16 @@ function findStreak(mode: string, difficulty = '', imageMode = '') {
     )
 }
 
-function distribution(row: StreakRow | null): UserStats['guessDistribution'] {
+export function distribution(
+    row: StreakRow | null,
+    size = 6
+): UserStats['guessDistribution'] {
     const source = row?.guess_distribution ?? {}
-    return {
-        1: Number(source['1'] ?? 0),
-        2: Number(source['2'] ?? 0),
-        3: Number(source['3'] ?? 0),
-        4: Number(source['4'] ?? 0),
-        5: Number(source['5'] ?? 0),
-        6: Number(source['6'] ?? 0),
+    const out: Record<number, number> = {}
+    for (let i = 1; i <= size; i += 1) {
+        out[i] = Number(source[String(i)] ?? 0)
     }
+    return out
 }
 
 export function getDailyStats(): UserStats {
@@ -476,6 +476,28 @@ export function noteClassicStreak(difficulty: 'daily' | 'infinite', streak: Stre
         imported_max_streak: streak.imported_max_streak ?? 0,
         leaderboard_eligible: streak.leaderboard_eligible ?? true,
         guess_distribution: streak.guess_distribution ?? {},
+    })
+    emit()
+}
+
+export function getEncoreStreak(difficulty: 'daily' | 'infinite'): StreakRow | null {
+    return findStreak('encore', difficulty)
+}
+
+export function noteEncoreStreak(
+    difficulty: 'daily' | 'infinite',
+    streak: Omit<
+        StreakRow,
+        'mode' | 'difficulty' | 'image_mode' | 'imported_max_streak' | 'leaderboard_eligible'
+    >,
+) {
+    applyStreak({
+        ...streak,
+        mode: 'encore',
+        difficulty,
+        image_mode: '',
+        imported_max_streak: getEncoreStreak(difficulty)?.imported_max_streak ?? 0,
+        leaderboard_eligible: true,
     })
     emit()
 }
@@ -1098,6 +1120,7 @@ export async function fetchLeaderboard(mode: string, difficulty = '', imageMode 
             avatar_url: string | null
             max_streak: number
             avg_guesses: number | null
+            points: number | null
             is_me: boolean
         }>
         total: number
@@ -1106,6 +1129,7 @@ export async function fetchLeaderboard(mode: string, difficulty = '', imageMode 
             nickname: string | null
             max_streak: number
             avg_guesses: number | null
+            points: number | null
             eligible: boolean
             is_anonymous: boolean
         } | null

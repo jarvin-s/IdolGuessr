@@ -200,7 +200,13 @@ export default function Dropdown<T extends string | number>(
             }
         >
             {hideLabel ? null : (
-                <p className='mb-1 text-sm font-medium text-gray-700 dark:text-zinc-300'>
+                <p
+                    className={`mb-1 text-sm font-medium ${
+                        disabled
+                            ? 'text-gray-400 dark:text-zinc-500'
+                            : 'text-gray-700 dark:text-zinc-300'
+                    }`}
+                >
                     {label}
                 </p>
             )}
@@ -223,28 +229,26 @@ export default function Dropdown<T extends string | number>(
                 onKeyDown={onTriggerKey}
                 className={
                     compact
-                        ? 'inline-flex h-10 max-w-full cursor-pointer items-center justify-between gap-2 rounded-full border border-gray-200 bg-white px-3 text-left text-sm font-medium transition-colors hover:border-gray-300 disabled:cursor-default disabled:hover:border-gray-200 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500 dark:disabled:hover:border-zinc-700'
-                        : 'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border-2 border-gray-200 bg-white px-3 py-2 text-left text-sm font-medium transition-colors hover:border-gray-300 disabled:cursor-default disabled:hover:border-gray-200 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500 dark:disabled:hover:border-zinc-700'
+                        ? 'inline-flex h-10 max-w-full cursor-pointer items-center justify-between gap-2 rounded-full border border-gray-200 bg-white px-3 text-left text-sm font-medium transition-colors hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-200 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500 dark:disabled:hover:border-zinc-700'
+                        : 'flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border-2 border-gray-200 bg-white px-3 py-2 text-left text-sm font-medium transition-colors hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-200 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500 dark:disabled:hover:border-zinc-700'
                 }
             >
                 <span className='truncate'>{shown}</span>
-                {disabled ? null : (
-                    <motion.svg
-                        animate={{ rotate: open ? 180 : 0 }}
-                        transition={{ duration: 0.15 }}
-                        className='h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                    >
-                        <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M6 9l6 6 6-6'
-                        />
-                    </motion.svg>
-                )}
+                <motion.svg
+                    animate={{ rotate: open ? 180 : 0 }}
+                    transition={{ duration: 0.15 }}
+                    className='h-4 w-4 shrink-0 text-gray-500 dark:text-zinc-400'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
+                >
+                    <path
+                        strokeLinecap='round'
+                        strokeLinejoin='round'
+                        strokeWidth={2}
+                        d='M6 9l6 6 6-6'
+                    />
+                </motion.svg>
             </button>
             {open && box && typeof document !== 'undefined'
                 ? createPortal(

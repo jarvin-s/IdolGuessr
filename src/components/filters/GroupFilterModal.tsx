@@ -1,41 +1,88 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { UnshuffledArtist } from '@/lib/unshuffled'
+import { createPortal } from 'react-dom'
+import type { GroupOption, MusicGame } from '@/lib/music'
 import PinkButton from '@/components/ui/PinkButton'
 
-interface UnshuffledGroupFilterModalProps {
+type GroupFilterGame = 'visual' | 'classic' | MusicGame
+
+const FILTER_COPY: Record<
+    GroupFilterGame,
+    { description: string; countNoun: readonly [string, string] }
+> = {
+    visual: {
+        description: 'Only play images from groups you know.',
+        countNoun: ['image', 'images'],
+    },
+    classic: {
+        description: 'Only play idols from groups you know.',
+        countNoun: ['idol', 'idols'],
+    },
+    unshuffled: {
+        description: 'Only play songs from groups you know.',
+        countNoun: ['song', 'songs'],
+    },
+    encore: {
+        description: 'Only play songs from groups you know.',
+        countNoun: ['song', 'songs'],
+    },
+}
+
+interface GroupFilterModalProps {
+    game: GroupFilterGame
     open: boolean
-    artists: UnshuffledArtist[]
+    options: GroupOption[]
     selected: string[]
     onClose: () => void
     onConfirm: (groups: string[]) => void
-    description?: string
-    countNoun?: readonly [string, string]
     emptyMessage?: string
 }
 
-export default function UnshuffledGroupFilterModal(
-    props: UnshuffledGroupFilterModalProps
-) {
+export default function GroupFilterModal(props: GroupFilterModalProps) {
     if (!props.open) return null
     return <GroupFilterDialog {...props} />
 }
 
 function GroupFilterDialog({
-    artists,
+    game,
+    options,
     selected,
     onClose,
     onConfirm,
-    description = 'Only play songs from groups you know.',
-    countNoun = ['song', 'songs'],
     emptyMessage = 'Could not load the groups.',
-}: UnshuffledGroupFilterModalProps) {
-    const names = useMemo(() => artists.map((artist) => artist.name), [artists])
+}: GroupFilterModalProps) {
+    const { description, countNoun } = FILTER_COPY[game]
+    const names = useMemo(() => options.map((option) => option.name), [options])
+    const quickPicks = useMemo(() => {
+        if (game !== 'encore') return []
+        const picks: { label: string; names: string[] }[] = []
+        for (const gen of [2, 3, 4, 5]) {
+            const matched = options
+                .filter((o) => o.gen === gen)
+                .map((o) => o.name)
+            if (matched.length > 0) picks.push({ label: `Gen ${gen}`, names: matched })
+        }
+        const categories: { key: string; label: string }[] = [
+            { key: 'girl-group', label: 'Girl groups' },
+            { key: 'boy-group', label: 'Boy groups' },
+            { key: 'mixed-group', label: 'Co-ed' },
+        ]
+        for (const { key, label } of categories) {
+            const matched = options
+                .filter((o) => o.category === key)
+                .map((o) => o.name)
+            if (matched.length > 0) picks.push({ label, names: matched })
+        }
+        return picks
+    }, [game, options])
     const [draft, setDraft] = useState<Set<string>>(() => {
         const known = selected.filter((name) => names.includes(name))
         return new Set(known.length > 0 ? known : names)
     })
+    const [listPick, setListPick] = useState<string | null>(() =>
+        matchingQuickPick(quickPicks, selected)
+    )
     const seeded = useRef(names.length > 0)
 
     useEffect(() => {
@@ -43,21 +90,35 @@ function GroupFilterDialog({
         seeded.current = true
         const known = selected.filter((name) => names.includes(name))
         setDraft(new Set(known.length > 0 ? known : names))
-    }, [names, selected])
+        setListPick(matchingQuickPick(quickPicks, selected))
+    }, [names, selected, quickPicks])
+
     const [query, setQuery] = useState('')
+    const activePick = quickPicks.find((pick) => pick.label === listPick)
+    const scoped = useMemo(() => {
+        if (!activePick) return options
+        const allowed = new Set(activePick.names)
+        return options.filter((option) => allowed.has(option.name))
+    }, [options, activePick])
+    const scopedNames = useMemo(
+        () => scoped.map((option) => option.name),
+        [scoped]
+    )
 
     const visible = useMemo(() => {
         const needle = query.trim().toLowerCase()
-        if (!needle) return artists
-        return artists.filter((artist) =>
-            artist.name.toLowerCase().includes(needle)
+        if (!needle) return scoped
+        return scoped.filter((option) =>
+            option.name.toLowerCase().includes(needle)
         )
-    }, [artists, query])
+    }, [scoped, query])
 
     const allSelected = draft.size === names.length
-    const songCount = artists.reduce(
-        (total, artist) =>
-            total + (draft.has(artist.name) ? artist.songCount : 0),
+    const scopedAllSelected =
+        scopedNames.length > 0 && scopedNames.every((name) => draft.has(name))
+    const selectedInScope = scopedNames.filter((name) => draft.has(name)).length
+    const totalCount = options.reduce(
+        (total, option) => total + (draft.has(option.name) ? option.count : 0),
         0
     )
 
@@ -70,19 +131,29 @@ function GroupFilterDialog({
         })
     }
 
+    function applyQuickPick(pick: { label: string; names: string[] }) {
+        if (listPick === pick.label) {
+            setListPick(null)
+            setDraft(new Set(names))
+            return
+        }
+        setListPick(pick.label)
+        setDraft(new Set(pick.names))
+    }
+
     function confirm() {
         if (draft.size === 0) return
         onConfirm(allSelected ? [] : names.filter((name) => draft.has(name)))
     }
 
-    return (
-        <div className='fixed inset-0 z-[600] overflow-y-auto bg-black/40 p-4'>
+    const dialog = (
+        <div className='fixed inset-0 z-[700] overflow-y-auto bg-black/40 p-4'>
             <div className='flex min-h-full items-center justify-center'>
                 <div
                     className='modal-fade-in relative w-full max-w-sm rounded-md bg-white p-8 dark:bg-zinc-900'
                     role='dialog'
                     aria-modal='true'
-                    aria-labelledby='unshuffled-groups-title'
+                    aria-labelledby='group-filter-title'
                 >
                     <button
                         type='button'
@@ -106,7 +177,7 @@ function GroupFilterDialog({
                     </button>
 
                     <h2
-                        id='unshuffled-groups-title'
+                        id='group-filter-title'
                         className='mb-1 text-center text-xl font-bold uppercase md:text-2xl'
                     >
                         Groups
@@ -114,6 +185,28 @@ function GroupFilterDialog({
                     <p className='mb-4 text-center text-sm text-gray-500 dark:text-zinc-400'>
                         {description}
                     </p>
+
+                    {quickPicks.length > 0 && (
+                        <div className='mb-3 flex flex-wrap justify-center gap-1.5'>
+                            {quickPicks.map((pick) => {
+                                const active = listPick === pick.label
+                                return (
+                                    <button
+                                        key={pick.label}
+                                        type='button'
+                                        onClick={() => applyQuickPick(pick)}
+                                        className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                            active
+                                                ? 'bg-pink-600 text-white'
+                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
+                                        }`}
+                                    >
+                                        {pick.label}
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    )}
 
                     <input
                         type='search'
@@ -126,14 +219,14 @@ function GroupFilterDialog({
                     <div className='mt-2 flex items-center justify-between text-sm'>
                         <button
                             type='button'
-                            onClick={() => setDraft(new Set(names))}
-                            disabled={allSelected}
+                            onClick={() => setDraft(new Set(scopedNames))}
+                            disabled={scopedAllSelected}
                             className='cursor-pointer font-medium text-pink-600 disabled:cursor-default disabled:opacity-40 dark:text-pink-400'
                         >
                             Select all
                         </button>
                         <span className='text-gray-500 dark:text-zinc-400'>
-                            {draft.size} of {names.length} selected
+                            {selectedInScope} of {scopedNames.length} selected
                         </span>
                         <button
                             type='button'
@@ -146,25 +239,25 @@ function GroupFilterDialog({
                     </div>
 
                     <div className='mt-2 max-h-72 overflow-y-auto border-2 border-gray-200 dark:border-zinc-700'>
-                        {artists.length === 0 && (
+                        {options.length === 0 && (
                             <p className='px-3 py-4 text-center text-sm text-gray-500 dark:text-zinc-400'>
                                 {emptyMessage}
                             </p>
                         )}
-                        {artists.length > 0 && visible.length === 0 && (
+                        {scoped.length > 0 && visible.length === 0 && (
                             <p className='px-3 py-4 text-center text-sm text-gray-500 dark:text-zinc-400'>
                                 No groups match &quot;{query.trim()}&quot;.
                             </p>
                         )}
-                        {visible.map((artist) => {
-                            const checked = draft.has(artist.name)
+                        {visible.map((option) => {
+                            const checked = draft.has(option.name)
                             return (
                                 <button
-                                    key={artist.name}
+                                    key={option.name}
                                     type='button'
                                     role='checkbox'
                                     aria-checked={checked}
-                                    onClick={() => toggle(artist.name)}
+                                    onClick={() => toggle(option.name)}
                                     className='flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left font-medium transition-all hover:bg-gray-50 dark:hover:bg-zinc-800'
                                 >
                                     <span
@@ -179,11 +272,11 @@ function GroupFilterDialog({
                                         )}
                                     </span>
                                     <span className='min-w-0 flex-1 truncate'>
-                                        {artist.name}
+                                        {option.name}
                                     </span>
                                     <span className='text-xs text-gray-500 dark:text-zinc-400'>
-                                        {artist.songCount}{' '}
-                                        {artist.songCount === 1
+                                        {option.count}{' '}
+                                        {option.count === 1
                                             ? countNoun[0]
                                             : countNoun[1]}
                                     </span>
@@ -193,8 +286,8 @@ function GroupFilterDialog({
                     </div>
 
                     <p className='mt-2 text-center text-xs text-gray-500 dark:text-zinc-400'>
-                        {songCount}{' '}
-                        {songCount === 1 ? countNoun[0] : countNoun[1]} in your
+                        {totalCount}{' '}
+                        {totalCount === 1 ? countNoun[0] : countNoun[1]} in your
                         selection
                     </p>
 
@@ -211,6 +304,22 @@ function GroupFilterDialog({
             </div>
         </div>
     )
+
+    if (typeof document === 'undefined') return dialog
+    return createPortal(dialog, document.body)
+}
+
+function matchingQuickPick(
+    picks: { label: string; names: string[] }[],
+    selected: string[]
+): string | null {
+    if (selected.length === 0) return null
+    const match = picks.find(
+        (pick) =>
+            pick.names.length === selected.length &&
+            pick.names.every((name) => selected.includes(name))
+    )
+    return match?.label ?? null
 }
 
 function CheckIcon({ className }: { className?: string }) {
