@@ -12,6 +12,7 @@ import RatingDisplay from '@/components/ranked/RatingDisplay'
 import BetaTag from '@/components/ui/BetaTag'
 import { fetchLeaderboard } from '@/lib/player'
 import { fetchDuelLeaderboard, fetchPartyLeaderboard } from '@/lib/duels/api'
+import { isEncoreModeEnabled } from '@/lib/music'
 import { getRankedLeaderboard } from '@/lib/ranked/api'
 import type { DuelLeaderboardMe, DuelLeaderboardRow } from '@/lib/duels/types'
 import type { RankedLeaderboardMe, RankedLeaderboardRow } from '@/lib/ranked/types'
@@ -28,6 +29,7 @@ const TABS = [
     { id: 'infinite', label: 'Infinite' },
     { id: 'hangul', label: 'Hangul' },
     { id: 'classic', label: 'Classic' },
+    { id: 'encore', label: 'Encore' },
     { id: 'duels', label: 'Duels' },
     { id: 'party', label: 'Party' },
 ] as const
@@ -42,6 +44,8 @@ const CLASSIC_LISTS = [
     { id: 'infinite', label: 'Infinite' },
 ] as const
 
+const ENCORE_LISTS = CLASSIC_LISTS
+
 type Tab = (typeof TABS)[number]['id']
 
 type LeaderboardRow = {
@@ -50,6 +54,7 @@ type LeaderboardRow = {
     avatar_url?: string | null
     max_streak: number
     avg_guesses?: number | null
+    points?: number | null
     is_me: boolean
 }
 
@@ -86,9 +91,11 @@ function PodiumPortrait({ src }: { src?: string | null }) {
 function TopThree({
     rows,
     showAverage,
+    showPoints,
 }: {
     rows: LeaderboardRow[]
     showAverage: boolean
+    showPoints: boolean
 }) {
     if (rows.length === 0) return null
 
@@ -140,6 +147,12 @@ function TopThree({
                                         <br />
                                         {averageLabel(row.avg_guesses)} avg
                                         guesses
+                                    </>
+                                ) : null}
+                                {row && showPoints && row.points != null ? (
+                                    <>
+                                        <br />
+                                        {row.points} pts
                                     </>
                                 ) : null}
                             </p>
@@ -254,6 +267,13 @@ export default function LeaderboardPage() {
     const [rankedMe, setRankedMe] = useState<RankedLeaderboardMe | null>(null)
     const [classicList, setClassicList] =
         useState<(typeof CLASSIC_LISTS)[number]['id']>('daily')
+    const [encoreList, setEncoreList] =
+        useState<(typeof ENCORE_LISTS)[number]['id']>('daily')
+    const encoreEnabled = isEncoreModeEnabled()
+    const visibleTabs = TABS.filter(
+        (item) => item.id !== 'encore' || encoreEnabled
+    )
+    const showEncorePoints = tab === 'encore' && encoreList === 'infinite'
     const [difficulty, setDifficulty] = useState<InfiniteDifficulty>('normal')
     const [imageMode, setImageMode] = useState<ImageMode>('pixelated')
     const [page, setPage] = useState(0)
@@ -264,6 +284,7 @@ export default function LeaderboardPage() {
         nickname: string | null
         max_streak: number
         avg_guesses: number | null
+        points: number | null
         eligible: boolean
         is_anonymous: boolean
     } | null>(null)
@@ -335,7 +356,9 @@ export default function LeaderboardPage() {
                         ? difficulty
                         : tab === 'classic'
                           ? classicList
-                          : '',
+                          : tab === 'encore'
+                            ? encoreList
+                            : '',
                     tab === 'infinite' ? imageMode : '',
                     page * PAGE_SIZE
                 )
@@ -359,7 +382,7 @@ export default function LeaderboardPage() {
         return () => {
             cancelled = true
         }
-    }, [tab, duelBoard, difficulty, imageMode, classicList, page])
+    }, [tab, duelBoard, difficulty, imageMode, classicList, encoreList, page])
 
     const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
     const rangeStart = total === 0 ? 0 : page * PAGE_SIZE + 1
@@ -402,6 +425,8 @@ export default function LeaderboardPage() {
                     'Win rate after at least 10 party games. Guests and accounts without a nickname are left off.'
                 ) : tab === 'classic' ? (
                     'Highest streak. Equal streaks go to the lower average guesses. Guests and accounts without a nickname are left off.'
+                ) : showEncorePoints ? (
+                    'Highest streak. Equal streaks go to the higher points. Guests and accounts without a nickname are left off.'
                 ) : (
                     'Highest streak. Guests and accounts without a nickname are left off.'
                 )}
@@ -419,7 +444,7 @@ export default function LeaderboardPage() {
             <div className='mt-6 space-y-4'>
                 <OptionGroup label='Gamemode:'>
                     <div className='flex overflow-x-auto rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
-                        {TABS.map((item) => (
+                        {visibleTabs.map((item) => (
                             <button
                                 key={item.id}
                                 type='button'
@@ -466,6 +491,27 @@ export default function LeaderboardPage() {
                                     }}
                                     className={segmentClass(
                                         classicList === option.id
+                                    )}
+                                >
+                                    {option.label}
+                                </button>
+                            ))}
+                        </div>
+                    </OptionGroup>
+                ) : null}
+                {tab === 'encore' ? (
+                    <OptionGroup label='Mode:'>
+                        <div className='flex rounded-full bg-gray-100 p-1 dark:bg-zinc-800'>
+                            {ENCORE_LISTS.map((option) => (
+                                <button
+                                    key={option.id}
+                                    type='button'
+                                    onClick={() => {
+                                        setEncoreList(option.id)
+                                        setPage(0)
+                                    }}
+                                    className={segmentClass(
+                                        encoreList === option.id
                                     )}
                                 >
                                     {option.label}
@@ -556,7 +602,11 @@ export default function LeaderboardPage() {
                     footer={rankedMe ? rankedFooter(rankedMe) : null}
                 />
             ) : page === 0 ? (
-                <TopThree rows={rows} showAverage={tab === 'classic'} />
+                <TopThree
+                    rows={rows}
+                    showAverage={tab === 'classic'}
+                    showPoints={showEncorePoints}
+                />
             ) : null}
             {tab !== 'duels' && rows.length === 0 ? (
                 <p className='mt-6 text-sm text-gray-500'>
@@ -596,7 +646,9 @@ export default function LeaderboardPage() {
                                 </span>
                                 <span className='shrink-0'>
                                     {row.max_streak}
-                                    {tab === 'classic' ? ' streak' : null}
+                                    {tab === 'classic' || showEncorePoints
+                                        ? ' streak'
+                                        : null}
                                     {tab === 'classic' &&
                                     averageLabel(row.avg_guesses) ? (
                                         <span className='font-bold text-gray-500 dark:text-gray-100'>
@@ -605,6 +657,12 @@ export default function LeaderboardPage() {
                                                 row.avg_guesses
                                             )}{' '}
                                             avg guesses
+                                        </span>
+                                    ) : null}
+                                    {showEncorePoints && row.points != null ? (
+                                        <span className='font-bold text-gray-500 dark:text-gray-100'>
+                                            {' '}
+                                            · {row.points} pts
                                         </span>
                                     ) : null}
                                 </span>
@@ -654,6 +712,13 @@ export default function LeaderboardPage() {
                                 Average guesses:
                             </span>{' '}
                             {averageLabel(me.avg_guesses)}
+                        </>
+                    ) : null}
+                    {showEncorePoints && me.points != null ? (
+                        <>
+                            {' '}
+                            · <span className='font-bold'>Points:</span>{' '}
+                            {me.points}
                         </>
                     ) : null}{' '}
                     · <span className='font-bold'>Rank:</span> {me.rank ?? '?'}

@@ -44,8 +44,10 @@ import {
     type UnshuffledSong,
 } from '@/lib/unshuffled'
 import {
+    loadMusicStartSeen,
     loadUnshuffledDailyCompletion,
     loadUnshuffledGroups,
+    saveMusicStartSeen,
     saveUnshuffledDailyCompletion,
     saveUnshuffledGroups,
 } from '@/utils/musicStorage'
@@ -87,6 +89,8 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [started, setStarted] = useState(false)
+    const [introReady, setIntroReady] = useState(false)
+    const [startSeen, setStartSeen] = useState(false)
     const [hoverSlot, setHoverSlot] = useState<number | null>(null)
     const [songLoading, setSongLoading] = useState(false)
     const [penaltySeconds, setPenaltySeconds] = useState(0)
@@ -142,6 +146,11 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
     useEffect(() => {
         if (!won) setResultDismissed(false)
     }, [won])
+
+    useEffect(() => {
+        setStartSeen(loadMusicStartSeen('unshuffled'))
+        setIntroReady(true)
+    }, [])
 
     const {
         playSlice,
@@ -334,6 +343,19 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
         setPaused(false)
         setClockRunning(true)
     }
+
+    useEffect(() => {
+        if (!introReady || mode !== 'daily' || !startSeen) return
+        if (started || loading || !song || won) return
+        setStarted(true)
+        startedAt.current = Date.now()
+        elapsedMsRef.current = 0
+        setElapsedMs(0)
+        setPenaltySeconds(0)
+        setFrozenSeconds(null)
+        setPaused(false)
+        setClockRunning(true)
+    }, [introReady, mode, startSeen, started, loading, song, won])
 
     function resumeGame() {
         startedAt.current = Date.now() - elapsedMsRef.current
@@ -808,7 +830,11 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
 
             <MusicStartModal
                 game='unshuffled'
-                open={!started}
+                open={
+                    introReady &&
+                    !started &&
+                    (mode === 'infinite' || !startSeen)
+                }
                 mode={mode}
                 loading={loading || songLoading}
                 error={error}
@@ -819,6 +845,10 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                     mode === 'daily' ? () => setShowHistory(true) : undefined
                 }
                 onStart={() => {
+                    if (mode === 'daily') {
+                        saveMusicStartSeen('unshuffled')
+                        setStartSeen(true)
+                    }
                     setStarted(true)
                     resetClock()
                     void unlock()

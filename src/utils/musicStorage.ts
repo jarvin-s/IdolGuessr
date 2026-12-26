@@ -21,6 +21,11 @@ const DAILY_KEYS: Record<MusicGame, string> = {
     encore: 'encore-daily',
 }
 
+const START_SEEN_KEYS: Record<MusicGame, string> = {
+    unshuffled: 'unshuffled-start-seen',
+    encore: 'encore-start-seen',
+}
+
 const LEGACY_DAILY_KEYS: Partial<Record<MusicGame, string>> = {
     encore: 'song-daily',
 }
@@ -139,6 +144,16 @@ export function saveDailyCompletion<T extends { dailyId: number }>(
 ): void {
     if (typeof window === 'undefined') return
     localStorage.setItem(DAILY_KEYS[game], JSON.stringify(completion))
+}
+
+export function loadMusicStartSeen(game: MusicGame): boolean {
+    if (typeof window === 'undefined') return false
+    return localStorage.getItem(START_SEEN_KEYS[game]) === '1'
+}
+
+export function saveMusicStartSeen(game: MusicGame): void {
+    if (typeof window === 'undefined') return
+    localStorage.setItem(START_SEEN_KEYS[game], '1')
 }
 
 export function loadUnshuffledGroups(): string[] {

@@ -448,7 +448,7 @@ const sections: FaqSection[] = [
             {
                 question: 'How do I show up on the leaderboard?',
                 plainAnswer:
-                    'Sign in and choose a nickname on your profile. Guests and accounts without a nickname are left off. The leaderboard has Visual Daily, Visual Infinite, Hangul, Classic, Duels, and Party. Streak boards use your best streak. Ranked appears after 5 placement games. Duel win rate appears after 10 duels. Party win rate appears after 10 party games.',
+                    'Sign in and choose a nickname on your profile. Guests and accounts without a nickname are left off. The leaderboard has Visual Daily, Visual Infinite, Hangul, Classic, Encore Daily, Encore Infinite, Duels, and Party. Streak boards use your best streak. Encore Infinite uses points as the tiebreaker when streaks are equal. Ranked appears after 5 placement games. Duel win rate appears after 10 duels. Party win rate appears after 10 party games.',
                 answer: (
                     <p>
                         Sign in and choose a nickname on your{' '}
@@ -461,10 +461,11 @@ const sections: FaqSection[] = [
                             leaderboard
                         </Link>{' '}
                         has Visual Daily, Visual Infinite, Hangul, Classic,
-                        Duels, and Party. Streak boards use your best streak.
-                        Ranked appears after 5 placement games. Duel win rate
-                        appears after 10 duels. Party win rate appears after 10
-                        party games.
+                        Encore Daily, Encore Infinite, Duels, and Party. Streak
+                        boards use your best streak. Encore Infinite uses points
+                        as the tiebreaker when streaks are equal. Ranked appears
+                        after 5 placement games. Duel win rate appears after 10
+                        duels. Party win rate appears after 10 party games.
                     </p>
                 ),
             },

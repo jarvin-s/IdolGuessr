@@ -46,9 +46,11 @@ import {
     loadGroups,
     loadEncoreGens,
     loadEncoreGroupType,
+    loadMusicStartSeen,
     saveGroups,
     saveEncoreGens,
     saveEncoreGroupType,
+    saveMusicStartSeen,
     type EncoreGroupType,
 } from '@/utils/musicStorage'
 import { DEFAULT_INFINITE_GEN_FILTER } from '@/utils/genFilter'
@@ -59,6 +61,7 @@ const REVEAL_PREVIEW_SEC = 15
 
 export default function EncoreGame({ mode }: { mode: PlayMode }) {
     const [started, setStarted] = useState(mode === 'infinite')
+    const [introReady, setIntroReady] = useState(mode === 'infinite')
     const [loading, setLoading] = useState(true)
     const [roundLoading, setRoundLoading] = useState(false)
     const [submitting, setSubmitting] = useState(false)
@@ -96,6 +99,12 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
         const sync = () => setStreak(getEncoreStreak(mode))
         sync()
         return subscribePlayer(sync)
+    }, [mode])
+
+    useEffect(() => {
+        if (mode !== 'daily') return
+        if (loadMusicStartSeen('encore')) setStarted(true)
+        setIntroReady(true)
     }, [mode])
 
     // Modals & UI flags
@@ -697,11 +706,12 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
             {mode === 'daily' && (
                 <MusicStartModal
                     game='encore'
-                    open={!started && !finished}
+                    open={introReady && !started && !finished}
                     mode={mode}
                     loading={loading || roundLoading}
                     error={error}
                     onStart={() => {
+                        saveMusicStartSeen('encore')
                         setStarted(true)
                         void unlock()
                     }}

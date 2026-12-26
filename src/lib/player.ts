@@ -1120,6 +1120,7 @@ export async function fetchLeaderboard(mode: string, difficulty = '', imageMode 
             avatar_url: string | null
             max_streak: number
             avg_guesses: number | null
+            points: number | null
             is_me: boolean
         }>
         total: number
@@ -1128,6 +1129,7 @@ export async function fetchLeaderboard(mode: string, difficulty = '', imageMode 
             nickname: string | null
             max_streak: number
             avg_guesses: number | null
+            points: number | null
             eligible: boolean
             is_anonymous: boolean
         } | null

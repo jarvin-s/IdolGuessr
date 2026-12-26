@@ -15,15 +15,11 @@ export const metadata: Metadata = {
 
 const entries: { date: string; changes: string[] }[] = [
     {
-        date: 'December 25, 2026',
-        changes: ['Renamed Song mode to Encore'],
-    },
-    {
-        date: 'December 23, 2026',
+        date: 'December 26, 2026',
         changes: [
             'Added Encore guessing mode (Daily and Infinite) with 5 clip stages (0.1s, 0.5s, 2s, 8s, 15s)',
-            'Added group, generation, and category filters for Encore Infinite mode',
-            'Added Encore stats and 5-stage clip distribution to profiles and share text',
+            'Added Encore Daily and Infinite to the leaderboard',
+            'Added past Classic dailies',
         ],
     },
     {
