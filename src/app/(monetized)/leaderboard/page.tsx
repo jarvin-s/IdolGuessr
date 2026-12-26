@@ -32,8 +32,7 @@ import {
 } from '@/utils/difficulty'
 
 const TABS = [
-    { id: 'daily', label: 'Daily' },
-    { id: 'infinite', label: 'Infinite' },
+    { id: 'visual', label: 'Visual' },
     { id: 'hangul', label: 'Hangul' },
     { id: 'classic', label: 'Classic' },
     { id: 'encore', label: 'Encore' },
@@ -51,6 +50,7 @@ const CLASSIC_LISTS = [
     { id: 'infinite', label: 'Infinite' },
 ] as const
 
+const VISUAL_LISTS = CLASSIC_LISTS
 const ENCORE_LISTS = CLASSIC_LISTS
 
 type Tab = (typeof TABS)[number]['id']
@@ -145,9 +145,10 @@ function rankedChartRows(rows: RankedLeaderboardRow[]): ChartRow[] {
 function copyFor(options: {
     tab: Tab
     duelBoard: (typeof DUEL_BOARDS)[number]['id']
+    visualList: (typeof VISUAL_LISTS)[number]['id']
     showEncorePoints: boolean
 }): ChartCopy {
-    const { tab, duelBoard, showEncorePoints } = options
+    const { tab, duelBoard, visualList, showEncorePoints } = options
     if (tab === 'classic') {
         return {
             subtitle:
@@ -198,7 +199,7 @@ function copyFor(options: {
             empty: 'No party games yet.',
         }
     }
-    if (tab === 'infinite') {
+    if (tab === 'visual' && visualList === 'infinite') {
         return {
             subtitle:
                 'Highest streak. Guests and accounts without a nickname are left off.',
@@ -234,7 +235,7 @@ function nicknamePrompt(isGuest: boolean, isAnonymous?: boolean): ReactNode {
 export default function LeaderboardPage() {
     const { profile, isGuest } = useAuth()
     const needsNickname = !profile?.nickname?.trim()
-    const [tab, setTab] = useState<Tab>('daily')
+    const [tab, setTab] = useState<Tab>('visual')
     const [duelBoard, setDuelBoard] =
         useState<(typeof DUEL_BOARDS)[number]['id']>('unranked')
     const [duelRowsState, setDuelRows] = useState<DuelLeaderboardRow[]>([])
@@ -243,6 +244,8 @@ export default function LeaderboardPage() {
     const [partyMe, setPartyMe] = useState<DuelLeaderboardMe | null>(null)
     const [rankedRows, setRankedRows] = useState<RankedLeaderboardRow[]>([])
     const [rankedMe, setRankedMe] = useState<RankedLeaderboardMe | null>(null)
+    const [visualList, setVisualList] =
+        useState<(typeof VISUAL_LISTS)[number]['id']>('daily')
     const [classicList, setClassicList] =
         useState<(typeof CLASSIC_LISTS)[number]['id']>('daily')
     const [encoreList, setEncoreList] =
@@ -269,6 +272,7 @@ export default function LeaderboardPage() {
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(true)
     const [query, setQuery] = useState('')
+    const [debouncedQuery, setDebouncedQuery] = useState('')
 
     useEffect(() => {
         const requested = new URLSearchParams(window.location.search).get('tab')
@@ -279,8 +283,25 @@ export default function LeaderboardPage() {
         if (requested === 'duels' || requested === 'ranked') {
             setTab('duels')
             setDuelBoard(requested === 'ranked' ? 'ranked' : 'unranked')
+            return
+        }
+        if (requested === 'visual' || requested === 'daily') {
+            setTab('visual')
+            setVisualList('daily')
+            return
+        }
+        if (requested === 'infinite') {
+            setTab('visual')
+            setVisualList('infinite')
         }
     }, [])
+
+    useEffect(() => {
+        const handle = window.setTimeout(() => {
+            setDebouncedQuery(query.trim())
+        }, 250)
+        return () => window.clearTimeout(handle)
+    }, [query])
 
     useEffect(() => {
         let cancelled = false
@@ -331,17 +352,20 @@ export default function LeaderboardPage() {
                     setError('')
                     return
                 }
+                const board = tab === 'visual' ? visualList : tab
+                const searchingBoard = debouncedQuery.length > 0
                 const data = await fetchLeaderboard(
-                    tab,
-                    tab === 'infinite'
+                    board,
+                    board === 'infinite'
                         ? difficulty
                         : tab === 'classic'
                           ? classicList
                           : tab === 'encore'
                             ? encoreList
                             : '',
-                    tab === 'infinite' ? imageMode : '',
-                    page * PAGE_SIZE
+                    board === 'infinite' ? imageMode : '',
+                    searchingBoard ? 0 : page * PAGE_SIZE,
+                    searchingBoard ? debouncedQuery : ''
                 )
                 if (cancelled) return
                 setRows(data.rows ?? [])
@@ -369,11 +393,22 @@ export default function LeaderboardPage() {
         return () => {
             cancelled = true
         }
-    }, [tab, duelBoard, difficulty, imageMode, classicList, encoreList, page])
+    }, [
+        tab,
+        duelBoard,
+        difficulty,
+        imageMode,
+        visualList,
+        classicList,
+        encoreList,
+        page,
+        debouncedQuery,
+    ])
 
     const copy = copyFor({
         tab,
         duelBoard,
+        visualList,
         showEncorePoints,
     })
 
@@ -614,6 +649,24 @@ export default function LeaderboardPage() {
                     ))}
                 </div>
             ) : null}
+            {tab === 'visual' ? (
+                <div className='mt-2.5 flex flex-wrap gap-2'>
+                    {VISUAL_LISTS.map((option) => (
+                        <button
+                            key={option.id}
+                            type='button'
+                            onClick={() => {
+                                setVisualList(option.id)
+                                setPage(0)
+                                setQuery('')
+                            }}
+                            className={chipClass(visualList === option.id)}
+                        >
+                            {option.label}
+                        </button>
+                    ))}
+                </div>
+            ) : null}
             {tab === 'classic' ? (
                 <div className='mt-2.5 flex flex-wrap gap-2'>
                     {CLASSIC_LISTS.map((option) => (
@@ -650,7 +703,7 @@ export default function LeaderboardPage() {
                     ))}
                 </div>
             ) : null}
-            {tab === 'infinite' ? (
+            {tab === 'visual' && visualList === 'infinite' ? (
                 <div className='mt-2.5 flex flex-col gap-2'>
                     <div className='flex flex-wrap gap-2'>
                         {DIFFICULTIES.map((option) => (

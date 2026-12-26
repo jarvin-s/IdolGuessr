@@ -1104,13 +1104,20 @@ export async function saveNickname(nickname: string) {
     return refreshOverview()
 }
 
-export async function fetchLeaderboard(mode: string, difficulty = '', imageMode = '', offset = 0) {
+export async function fetchLeaderboard(
+    mode: string,
+    difficulty = '',
+    imageMode = '',
+    offset = 0,
+    search = ''
+) {
     const { data, error } = await supabase.rpc('get_leaderboard', {
         p_mode: mode,
         p_difficulty: difficulty,
         p_image_mode: imageMode,
         p_limit: 50,
         p_offset: offset,
+        p_search: search,
     })
     if (error) throw error
     return data as {
