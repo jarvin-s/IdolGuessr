@@ -66,8 +66,10 @@ export function filterEncoreCatalog(
     catalog: EncoreCatalogItem[],
     filter: EncoreFilter
 ): EncoreCatalogItem[] {
+    if (filter.popularOnly) {
+        return catalog.filter((item) => item.popular)
+    }
     return catalog.filter((item) => {
-        if (filter.popularOnly && !item.popular) return false
         return encoreGroupMatchesFilter(
             {
                 name: encoreCatalogGroupName(item),

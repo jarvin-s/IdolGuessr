@@ -1,8 +1,10 @@
 -- 014_party_encore_popular.sql
 -- Adds a refreshable Top 100 popular K-pop pool for Party Encore rounds.
 -- Marks music_tracks.in_encore_popular the same way in_unshuffled / in_encore
--- already mark catalogue membership. Existing Party filters still apply on
--- top of this pool. Solo Encore, Unshuffled, Visual, Classic, ranked queue,
+-- already mark catalogue membership. When this pool is selected, Party
+-- group type, generation, and specific-group filters are ignored. Previous
+-- filters are retained so they apply again when the pool is deselected.
+-- Solo Encore, Unshuffled, Visual, Classic, ranked queue,
 -- host rules, and duel cron are unchanged.
 -- Apply to the target database after merge. Do not run this from the app.
 -- Refresh later: set in_encore_popular = false, then set it true for the new
@@ -326,13 +328,21 @@ declare
   v_popular boolean := coalesce(p_config->>'encore_pool', 'all') = 'popular';
   v_all_gens boolean;
 begin
-  select coalesce(array_agg(value), '{}')
-    into v_groups
-  from jsonb_array_elements_text(coalesce(p_config->'encore_groups', '[]'::jsonb)) as picked(value);
+  if v_popular then
+    -- The popular pool uses every playable popular track, including when an
+    -- existing lobby still stores filters chosen before enabling this option.
+    v_groups := '{}';
+    v_gens := '{}';
+    v_group := 'both';
+  else
+    select coalesce(array_agg(value), '{}')
+      into v_groups
+    from jsonb_array_elements_text(coalesce(p_config->'encore_groups', '[]'::jsonb)) as picked(value);
 
-  select coalesce(array_agg(value::integer), '{}')
-    into v_gens
-  from jsonb_array_elements_text(coalesce(p_config->'gens', '[]'::jsonb));
+    select coalesce(array_agg(value::integer), '{}')
+      into v_gens
+    from jsonb_array_elements_text(coalesce(p_config->'gens', '[]'::jsonb));
+  end if;
 
   v_all_gens :=
     coalesce(cardinality(v_gens), 0) = 0

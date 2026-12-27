@@ -37,7 +37,12 @@ export function DuelLobbySummary({
 }) {
     const edit = isHost ? onOpen : undefined
     const song = config.game_mode === 'encore'
-    const selectedGroups = song ? config.encore_groups : config.groups
+    const popular = song && config.encore_pool === 'popular'
+    const selectedGroups = popular
+        ? []
+        : song
+          ? config.encore_groups
+          : config.groups
     const modeLabel =
         config.game_mode === 'classic' || song
             ? MODE_LABELS[config.game_mode]
@@ -62,19 +67,23 @@ export function DuelLobbySummary({
                     icon={<ModeIcon mode={config.game_mode} />}
                     onClick={edit}
                 />
-                <SettingPill
-                    label='Group'
-                    value={GROUP_LABELS[config.group]}
-                    icon={<MaskIcon src='/icons/people.svg' size={16} />}
-                    onClick={edit}
-                />
-                <SettingPill
-                    label='Generation'
-                    value={formatGenFilter(config.gens)}
-                    icon={<StarIcon />}
-                    onClick={edit}
-                />
-                {song && config.encore_pool === 'popular' ? (
+                {popular ? null : (
+                    <>
+                        <SettingPill
+                            label='Group type'
+                            value={GROUP_LABELS[config.group]}
+                            icon={<MaskIcon src='/icons/people.svg' size={16} />}
+                            onClick={edit}
+                        />
+                        <SettingPill
+                            label='Generation'
+                            value={formatGenFilter(config.gens)}
+                            icon={<StarIcon />}
+                            onClick={edit}
+                        />
+                    </>
+                )}
+                {popular ? (
                     <SettingPill
                         label='Songs'
                         value='Top 100 popular'

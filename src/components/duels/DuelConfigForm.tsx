@@ -11,7 +11,7 @@ import { filterEncoreGroups } from '@/lib/encoreFilter'
 import { getVisualGroups, type VisualGroup } from '@/lib/visualGroups'
 import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
 import { formatGenFilter, INFINITE_GEN_OPTIONS } from '@/utils/genFilter'
-import type { DuelConfig, DuelEncorePool, DuelGameMode, DuelGroup } from '@/lib/duels/types'
+import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
 
 const GROUPS: DropdownOption<DuelGroup>[] = [
     { value: 'both', label: 'Both' },
@@ -29,11 +29,6 @@ const IMAGE_MODES: DropdownOption<ImageMode>[] = (['pixelated', 'zoom'] as Image
     value: mode,
     label: IMAGE_MODE_LABELS[mode],
 }))
-
-const SONG_POOLS: DropdownOption<DuelEncorePool>[] = [
-    { value: 'all', label: 'All songs' },
-    { value: 'popular', label: 'Top 100 popular' },
-]
 
 function formatGroupSelection(groups: string[]) {
     if (groups.length === 0) return 'All groups'
@@ -103,7 +98,7 @@ export default function DuelConfigForm({
         if (!song) return
         let cancelled = false
         setEncoreGroups([])
-        getEncoreGroups(popular)
+        getEncoreGroups()
             .then((rows) => {
                 if (!cancelled) {
                     setEncoreGroups(rows)
@@ -116,7 +111,7 @@ export default function DuelConfigForm({
         return () => {
             cancelled = true
         }
-    }, [song, popular])
+    }, [song])
 
     useEffect(() => {
         if (song) return
@@ -157,13 +152,13 @@ export default function DuelConfigForm({
     )
 
     useEffect(() => {
-        if (!song || groupsFailed || encoreGroups.length === 0) return
+        if (!song || popular || groupsFailed || encoreGroups.length === 0) return
         if (value.encore_groups.length === 0) return
         const allowed = new Set(visibleEncoreGroups.map((group) => group.name))
         const next = value.encore_groups.filter((name) => allowed.has(name))
         if (next.length === value.encore_groups.length) return
         onChange({ ...value, encore_groups: next })
-    }, [song, groupsFailed, encoreGroups.length, visibleEncoreGroups, value, onChange])
+    }, [song, popular, groupsFailed, encoreGroups.length, visibleEncoreGroups, value, onChange])
 
     useEffect(() => {
         if (song || idolGroupsFailed || !idolGroupsLoaded || idolGroups.length === 0) return
@@ -209,7 +204,7 @@ export default function DuelConfigForm({
                     disabled={disabled}
                 />
                 <Dropdown
-                    label='Group'
+                    label='Group type'
                     options={GROUPS}
                     value={value.group}
                     onChange={(group) =>
@@ -220,7 +215,7 @@ export default function DuelConfigForm({
                             groups: [],
                         })
                     }
-                    disabled={disabled || specificGroups}
+                    disabled={disabled || specificGroups || popular}
                 />
                 {classic || song ? null : (
                     <Dropdown
@@ -244,30 +239,41 @@ export default function DuelConfigForm({
                             encore_groups: [],
                         })
                     }
-                    disabled={disabled || specificGroups}
+                    disabled={disabled || specificGroups || popular}
                 />
             </div>
             {song ? (
                 <div className='space-y-4'>
-                    <Dropdown
-                        label='Songs'
-                        options={SONG_POOLS}
-                        value={value.encore_pool}
-                        onChange={(encore_pool) =>
-                            onChange({
-                                ...value,
-                                encore_pool,
-                                encore_groups: [],
-                            })
-                        }
-                        disabled={disabled}
-                    />
-                    {popular ? (
-                        <p className='text-xs text-gray-500 dark:text-zinc-400'>
-                            Top 100 popular uses the current most popular K-pop
-                            songs. Group and generation filters still apply.
-                        </p>
-                    ) : null}
+                    <div>
+                        <label
+                            className={disabled
+                                ? 'flex cursor-not-allowed items-center gap-2 text-sm font-medium text-gray-700 opacity-50 dark:text-zinc-300'
+                                : 'flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-zinc-300'}
+                        >
+                            <input
+                                type='checkbox'
+                                checked={popular}
+                                onChange={(event) => {
+                                    setGroupsOpen(false)
+                                    onChange({
+                                        ...value,
+                                        encore_pool: event.target.checked
+                                            ? 'popular'
+                                            : 'all',
+                                    })
+                                }}
+                                disabled={disabled}
+                                className='h-4 w-4 accent-pink-600 disabled:cursor-not-allowed'
+                            />
+                            Top 100 popular songs
+                        </label>
+                        {popular ? (
+                            <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
+                                Uses the current most popular K-pop songs.
+                                Other filters are disabled.
+                            </p>
+                        ) : null}
+                    </div>
                     <div>
                         <span className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
                             Groups
@@ -275,7 +281,7 @@ export default function DuelConfigForm({
                         <button
                             type='button'
                             onClick={() => setGroupsOpen(true)}
-                            disabled={disabled}
+                            disabled={disabled || popular}
                             className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
                         >
                             <span className='truncate'>{encoreGroupLabel}</span>
@@ -285,7 +291,7 @@ export default function DuelConfigForm({
                         </button>
                         <GroupFilterModal
                             game='encore'
-                            open={groupsOpen}
+                            open={groupsOpen && !popular && !disabled}
                             options={visibleEncoreGroups}
                             selected={value.encore_groups}
                             emptyMessage={
@@ -295,6 +301,7 @@ export default function DuelConfigForm({
                             }
                             onClose={() => setGroupsOpen(false)}
                             onConfirm={(groups) => {
+                                if (popular || disabled) return
                                 const allowed = new Set(
                                     visibleEncoreGroups.map((group) => group.name)
                                 )

@@ -178,8 +178,10 @@ export function duelConfigSummary(config: DuelConfig): string {
         return config.groups.length > 0 ? `${group} · Classic` : `${group} · Classic · ${gens}`
     }
     if (config.game_mode === 'encore') {
-        const pool = config.encore_pool === 'popular' ? ' · Top 100 popular' : ''
-        return `${group} · Encore · ${gens}${pool}`
+        if (config.encore_pool === 'popular') {
+            return 'Encore · Top 100 popular'
+        }
+        return `${group} · Encore · ${gens}`
     }
     const image = config.image_mode === 'zoom' ? 'Zoomed' : 'Pixelated'
     return config.groups.length > 0 ? `${group} · ${image}` : `${group} · ${image} · ${gens}`
