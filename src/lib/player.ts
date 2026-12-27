@@ -29,6 +29,8 @@ import type {
 import { activeGenFilter } from '@/utils/genFilter'
 import { classicMaxGuesses } from '@/utils/classicInfiniteSettings'
 import type { RankedStats } from '@/lib/ranked/types'
+import type { PlayerAward } from '@/lib/duels/types'
+import { parsePlayerAwards } from '@/lib/playerAwards'
 import {
     issuedIdolAllowed,
     type ActiveRoundSnapshot,
@@ -66,6 +68,7 @@ export interface PlayerProfile {
     nickname_changed_at: string | null
     legacy_imported_at: string | null
     created_at: string
+    badges?: PlayerAward[]
 }
 
 interface ActiveGame {
@@ -541,6 +544,9 @@ export async function refreshOverview() {
     const { data, error } = await supabase.rpc('get_my_overview')
     if (error) throw error
     overview = data as Overview
+    if (overview?.profile) {
+        overview.profile.badges = parsePlayerAwards(overview.profile.badges)
+    }
     applySettingsLocally(pendingSettings)
     ready = true
     const { data: userData } = await supabase.auth.getUser()
@@ -1162,6 +1168,7 @@ export async function fetchLeaderboard(
             user_id?: string | null
             nickname: string
             avatar_url: string | null
+            badges?: unknown
             max_streak: number
             avg_guesses: number | null
             points: number | null

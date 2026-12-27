@@ -11,12 +11,14 @@ export default function DuelGuessInput({
     disabled,
     done,
     correct,
+    correctAnswer = '',
     roundNo,
 }: {
     onSubmit: (guess: string) => Promise<{ correct: boolean } | void>
     disabled: boolean
     done: boolean
     correct: boolean
+    correctAnswer?: string
     roundNo: number
 }) {
     const [notInList, setNotInList] = useState(false)
@@ -50,19 +52,29 @@ export default function DuelGuessInput({
 
     return (
         <div className='w-full'>
-            {done ? (
+            {done && !correct ? (
                 <p className='py-3 text-center text-sm font-medium text-zinc-500'>
-                    {correct ? 'You got it.' : 'No guesses left.'} Waiting for others...
+                    No guesses left. Waiting for others...
                 </p>
             ) : (
-                <IdolTextInput
-                    onSubmit={(guess) => void submit(guess)}
-                    disabled={disabled}
-                    busy={busy}
-                    notInList={notInList}
-                    isAnimating={flash}
-                    resetKey={roundNo}
-                />
+                <>
+                    <IdolTextInput
+                        onSubmit={(guess) => void submit(guess)}
+                        disabled={disabled || done}
+                        busy={busy}
+                        notInList={notInList}
+                        isAnimating={flash}
+                        gameWon={correct}
+                        correctAnswer={correctAnswer}
+                        revealOnWin
+                        resetKey={roundNo}
+                    />
+                    {correct ? (
+                        <p className='pt-2 text-center text-sm font-medium text-zinc-500'>
+                            Waiting for others...
+                        </p>
+                    ) : null}
+                </>
             )}
         </div>
     )

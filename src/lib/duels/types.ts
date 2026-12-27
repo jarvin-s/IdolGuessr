@@ -153,6 +153,7 @@ export interface DuelLeaderboardRow {
     user_id?: string | null
     nickname: string
     avatar_url: string | null
+    badges?: PlayerAward[]
     wins: number
     losses: number
     matches: number

@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import PlayerAvatar from '@/components/leaderboard/PlayerAvatar'
+import AwardList from '@/components/profile/AwardList'
 import {
     findProfileStreak,
     formatJoinedDate,
@@ -51,6 +52,7 @@ export default function PlayerProfileLink({
     avatarUrl,
     children,
     className = '',
+    newTab = true,
 }: {
     userId?: string | null
     enabled?: boolean
@@ -58,6 +60,7 @@ export default function PlayerProfileLink({
     avatarUrl?: string | null
     children: ReactNode
     className?: string
+    newTab?: boolean
 }) {
     const reduce = useReducedMotion()
     const tooltipId = useId()
@@ -140,6 +143,8 @@ export default function PlayerProfileLink({
             <Link
                 ref={root}
                 href={`/user/${userId}`}
+                target={newTab ? '_blank' : undefined}
+                rel={newTab ? 'noopener noreferrer' : undefined}
                 aria-describedby={open ? tooltipId : undefined}
                 className={`cursor-pointer rounded-md outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-pink-600 ${className}`}
                 onMouseEnter={show}
@@ -198,6 +203,12 @@ export default function PlayerProfileLink({
                                                     ? 'Loading profile…'
                                                     : 'View profile'}
                                           </p>
+                                          <AwardList
+                                              badges={profile?.badges ?? []}
+                                              limit={2}
+                                              compact
+                                              className='mt-1'
+                                          />
                                       </div>
                                   </div>
                                   <div className='mt-3 grid grid-cols-3 gap-2 text-center'>

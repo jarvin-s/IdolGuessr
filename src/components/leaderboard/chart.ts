@@ -1,8 +1,11 @@
+import type { PlayerAward } from '@/lib/duels/types'
+
 export type ChartRow = {
     rank: number
     user_id?: string | null
     nickname: string
     avatar_url: string | null
+    badges: PlayerAward[]
     is_me: boolean
     metric: string
     metricValue: number

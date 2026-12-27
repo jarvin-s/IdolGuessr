@@ -5,12 +5,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/AuthProvider'
 import SignInButton from '@/components/auth/SignInButton'
+import AwardList from '@/components/profile/AwardList'
 import ProfileStatsBoard, {
     ProfileCardSkeleton,
     type ProfileLoad,
     type ProfileDuelStats,
     type ProfilePartyStats,
 } from '@/components/profile/ProfileStatsBoard'
+import { parsePlayerAwards } from '@/lib/playerAwards'
 import { useNicknameCheck } from '@/hooks/useNicknameCheck'
 import {
     AVATAR_ACCEPT,
@@ -309,6 +311,10 @@ export default function ProfilePage() {
                                 </button>
                             ) : null}
                         </div>
+                        <AwardList
+                            badges={parsePlayerAwards(profile?.badges)}
+                            className='mt-2 justify-center'
+                        />
                         {joined ? (
                             <p className='mt-1 text-center text-sm text-gray-500 dark:text-zinc-400'>
                                 Joined {joined}

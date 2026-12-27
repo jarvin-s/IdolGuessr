@@ -9,7 +9,7 @@ import DuelLobbySettingsModal, {
 } from '@/components/duels/DuelLobbySettings'
 import DuelPartySettingsModal from '@/components/duels/DuelPartySettings'
 import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
-import AwardBadge from '@/components/duels/AwardBadge'
+import AwardList from '@/components/profile/AwardList'
 import SeatBadge from '@/components/duels/SeatBadge'
 import TruncatedName from '@/components/duels/TruncatedName'
 import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
@@ -359,7 +359,7 @@ function PlayerSeat({
                 {host ? <SeatBadge kind='host' /> : null}
                 {creator ? <SeatBadge kind='creator' /> : null}
                 {self ? <SeatBadge kind='you' /> : null}
-                <LobbyAwards badges={member.badges ?? []} />
+                <AwardList badges={member.badges ?? []} limit={2} />
             </span>
             </PlayerProfileLink>
             {canManage ? (
@@ -383,35 +383,6 @@ function PlayerSeat({
                 </span>
             ) : null}
         </motion.div>
-    )
-}
-
-function LobbyAwards({
-    badges,
-}: {
-    badges: NonNullable<DuelPlayer['badges']>
-}) {
-    if (badges.length === 0) return null
-    const visible = badges.slice(0, 2)
-    const hidden = badges.slice(2)
-    return (
-        <span
-            className='flex min-w-0 flex-wrap items-center gap-1'
-            title={
-                hidden.length > 0
-                    ? badges.map((badge) => badge.label).join(', ')
-                    : undefined
-            }
-        >
-            {visible.map((badge) => (
-                <AwardBadge key={badge.slug} badge={badge} />
-            ))}
-            {hidden.length > 0 ? (
-                <span className='text-[10px] font-bold text-zinc-500'>
-                    +{hidden.length}
-                </span>
-            ) : null}
-        </span>
     )
 }
 

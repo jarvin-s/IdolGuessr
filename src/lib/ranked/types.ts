@@ -1,3 +1,5 @@
+import type { PlayerAward } from '@/lib/duels/types'
+
 export interface RankedStats {
     rating: number | null
     wins: number
@@ -16,6 +18,7 @@ export interface RankedLeaderboardRow {
     user_id?: string | null
     nickname: string | null
     avatar_url: string | null
+    badges?: PlayerAward[]
     rating: number
     wins: number
     losses: number

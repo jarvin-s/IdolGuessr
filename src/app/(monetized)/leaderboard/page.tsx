@@ -17,6 +17,7 @@ import {
 import { maleoTrials, proximaNovaBold } from '@/components/leaderboard/fonts'
 import BetaTag from '@/components/ui/BetaTag'
 import { fetchLeaderboard } from '@/lib/player'
+import { parsePlayerAwards } from '@/lib/playerAwards'
 import { fetchDuelLeaderboard, fetchPartyLeaderboard } from '@/lib/duels/api'
 import { isEncoreModeEnabled } from '@/lib/music'
 import { getRankedLeaderboard } from '@/lib/ranked/api'
@@ -62,6 +63,7 @@ type LeaderboardRow = {
     user_id?: string | null
     nickname: string
     avatar_url?: string | null
+    badges?: unknown
     max_streak: number
     avg_guesses?: number | null
     points?: number | null
@@ -111,6 +113,7 @@ function streakRows(
             user_id: row.user_id ?? null,
             nickname: row.nickname,
             avatar_url: row.avatar_url ?? null,
+            badges: parsePlayerAwards(row.badges),
             is_me: row.is_me,
             metric: String(row.max_streak),
             metricValue: row.max_streak,
@@ -125,6 +128,7 @@ function duelRows(rows: DuelLeaderboardRow[], party: boolean): ChartRow[] {
         user_id: row.user_id ?? null,
         nickname: row.nickname,
         avatar_url: row.avatar_url,
+        badges: parsePlayerAwards(row.badges),
         is_me: row.is_me,
         metric: percent(row.win_rate),
         metricValue: Math.round(row.win_rate * 100),
@@ -140,6 +144,7 @@ function rankedChartRows(rows: RankedLeaderboardRow[]): ChartRow[] {
         user_id: row.user_id ?? null,
         nickname: row.nickname ?? 'Player',
         avatar_url: row.avatar_url,
+        badges: parsePlayerAwards(row.badges),
         is_me: row.is_me,
         metric: String(row.rating),
         metricValue: row.rating,

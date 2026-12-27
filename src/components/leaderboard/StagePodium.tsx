@@ -6,6 +6,7 @@ import TierPill from '@/components/leaderboard/TierPill'
 import YouBadge from '@/components/leaderboard/YouBadge'
 import { maleoTrials, proximaNovaBold } from '@/components/leaderboard/fonts'
 import { padRank, type ChartRow } from '@/components/leaderboard/chart'
+import AwardList from '@/components/profile/AwardList'
 import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 
 const PODIUM = [2, 1, 3] as const
@@ -118,6 +119,12 @@ export default function StagePodium({
                                     <YouBadge />
                                 </div>
                             ) : null}
+                            <AwardList
+                                badges={entry.badges}
+                                limit={2}
+                                compact
+                                className='mt-1.5 justify-center'
+                            />
                             {entry.rating != null ? (
                                 <div className='mt-1.5'>
                                     <TierPill rating={entry.rating} />

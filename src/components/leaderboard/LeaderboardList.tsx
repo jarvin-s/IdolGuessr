@@ -5,6 +5,7 @@ import TierPill from '@/components/leaderboard/TierPill'
 import YouBadge from '@/components/leaderboard/YouBadge'
 import { maleoTrials, proximaNovaBold } from '@/components/leaderboard/fonts'
 import { padRank, type ChartRow } from '@/components/leaderboard/chart'
+import AwardList from '@/components/profile/AwardList'
 import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 
 export default function LeaderboardList({
@@ -80,7 +81,7 @@ export default function LeaderboardList({
                                     }
                                 />
                             </PlayerProfileLink>
-                            <span className='flex min-w-0 items-center gap-2'>
+                            <span className='flex min-w-0 flex-wrap items-center gap-2'>
                                 <PlayerProfileLink
                                     userId={row.user_id}
                                     enabled={Boolean(row.user_id)}
@@ -95,6 +96,11 @@ export default function LeaderboardList({
                                     </span>
                                 </PlayerProfileLink>
                                 {row.is_me ? <YouBadge /> : null}
+                                <AwardList
+                                    badges={row.badges}
+                                    limit={2}
+                                    compact
+                                />
                                 {row.rating != null ? (
                                     <span className='hidden sm:inline-flex'>
                                         <TierPill rating={row.rating} />

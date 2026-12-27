@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
+import AwardList from '@/components/profile/AwardList'
 import ProfileStatsBoard, {
     ProfileCardSkeleton,
 } from '@/components/profile/ProfileStatsBoard'
@@ -129,6 +130,10 @@ export default function PublicProfilePage() {
                         <h1 className='mt-4 truncate text-center text-3xl font-bold'>
                             {displayName}
                         </h1>
+                        <AwardList
+                            badges={load.profile.badges}
+                            className='mt-2 justify-center'
+                        />
                         {joined ? (
                             <p className='mt-1 text-center text-sm text-gray-500 dark:text-zinc-400'>
                                 Joined {joined}

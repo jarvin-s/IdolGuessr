@@ -15,7 +15,7 @@ export default function RoundTimer({
     const reduce = useReducedMotion()
     const [pulse, setPulse] = useState(0)
     const seconds = Math.max(0, Math.ceil(secondsLeft))
-    const label = untimed ? '—' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+    const label = untimed ? '-' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
     const urgent = !untimed && (pressured || seconds <= 10)
 
     useEffect(() => {

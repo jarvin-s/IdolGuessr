@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import type { StreakRow } from '@/lib/player'
+import type { PlayerAward } from '@/lib/duels/types'
+import { parsePlayerAwards } from '@/lib/playerAwards'
 import type { RankedStats } from '@/lib/ranked/types'
 
 const USER_ID_RE =
@@ -24,6 +26,7 @@ export type PublicProfile = {
     nickname: string
     avatar_url: string | null
     created_at: string
+    badges: PlayerAward[]
     streaks: StreakRow[]
     ranked: RankedStats
     duels: PublicDuelStats
@@ -108,6 +111,7 @@ function parseProfile(value: unknown): PublicProfile | null {
         nickname: row.nickname,
         avatar_url: typeof row.avatar_url === 'string' ? row.avatar_url : null,
         created_at: typeof row.created_at === 'string' ? row.created_at : '',
+        badges: parsePlayerAwards(row.badges),
         streaks: parseStreaks(row.streaks),
         ranked: parseRanked(row.ranked),
         duels: {
