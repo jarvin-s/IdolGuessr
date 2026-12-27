@@ -3,6 +3,7 @@ import { isImageMode, type ImageMode } from '@/utils/difficulty'
 import { PRESSURE_SECONDS } from '@/lib/duels/constants'
 import type {
     DuelConfig,
+    DuelEncorePool,
     DuelGameMode,
     DuelGroup,
     DuelMaxGuesses,
@@ -28,6 +29,7 @@ export const DEFAULT_DUEL_CONFIG: DuelConfig = {
     gens: [...INFINITE_GEN_VALUES],
     groups: [],
     encore_groups: [],
+    encore_pool: 'all',
     max_players: DUEL_MAX_PLAYERS,
     round_seconds: 0,
     pressure_seconds: PRESSURE_SECONDS,
@@ -40,6 +42,10 @@ function isGroup(value: unknown): value is DuelGroup {
 
 function isGameMode(value: unknown): value is DuelGameMode {
     return value === 'visual' || value === 'classic' || value === 'unshuffled' || value === 'encore'
+}
+
+function isEncorePool(value: unknown): value is DuelEncorePool {
+    return value === 'all' || value === 'popular'
 }
 
 function normalizeGroupNames(value: unknown): string[] {
@@ -115,6 +121,10 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
         gens: gens.length > 0 ? gens : [...INFINITE_GEN_VALUES],
         groups: normalizeGroupNames(raw.groups),
         encore_groups: normalizeGroupNames(encoreGroups),
+        encore_pool:
+            isGameMode(gameMode) && gameMode === 'encore' && isEncorePool(raw.encore_pool)
+                ? raw.encore_pool
+                : 'all',
         max_players: isMaxPlayers(raw.max_players) ? raw.max_players : DUEL_MAX_PLAYERS,
         round_seconds: isRoundSeconds(raw.round_seconds) ? raw.round_seconds : 0,
         pressure_seconds: isPressureSeconds(raw.pressure_seconds)
@@ -168,7 +178,8 @@ export function duelConfigSummary(config: DuelConfig): string {
         return config.groups.length > 0 ? `${group} · Classic` : `${group} · Classic · ${gens}`
     }
     if (config.game_mode === 'encore') {
-        return `${group} · Encore · ${gens}`
+        const pool = config.encore_pool === 'popular' ? ' · Top 100 popular' : ''
+        return `${group} · Encore · ${gens}${pool}`
     }
     const image = config.image_mode === 'zoom' ? 'Zoomed' : 'Pixelated'
     return config.groups.length > 0 ? `${group} · ${image}` : `${group} · ${image} · ${gens}`

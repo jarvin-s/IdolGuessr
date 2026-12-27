@@ -4,6 +4,7 @@ import type { ImageMode } from '@/utils/difficulty'
 
 export type DuelGameMode = 'visual' | 'classic' | 'unshuffled' | 'encore'
 export type DuelGroup = 'boy-group' | 'girl-group' | 'both'
+export type DuelEncorePool = 'all' | 'popular'
 
 export type DuelRoundSeconds = 0 | 20 | 30 | 45 | 60
 export type DuelPressureSeconds = 15 | 30 | 45 | 60
@@ -16,6 +17,7 @@ export interface DuelConfig {
     gens: number[]
     groups: string[]
     encore_groups: string[]
+    encore_pool: DuelEncorePool
     max_players: number
     round_seconds: DuelRoundSeconds
     pressure_seconds: DuelPressureSeconds

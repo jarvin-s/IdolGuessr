@@ -56,8 +56,9 @@ export default function DuelEncoreBoard({
                 groups: config.encore_groups,
                 group: config.group,
                 gens: config.gens,
+                popularOnly: config.encore_pool === 'popular',
             }),
-        [catalog, config.encore_groups, config.group, config.gens]
+        [catalog, config.encore_groups, config.group, config.gens, config.encore_pool]
     )
     const [pending, setPending] = useState(false)
     const previewUrl = encore.preview_url

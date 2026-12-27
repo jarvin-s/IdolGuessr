@@ -15,6 +15,7 @@ export interface EncoreFilter {
     groups?: string[]
     group?: EncoreGroupType
     gens?: number[] | null
+    popularOnly?: boolean
 }
 
 function isActiveGenFilter(gens?: number[] | null): boolean {
@@ -65,8 +66,9 @@ export function filterEncoreCatalog(
     catalog: EncoreCatalogItem[],
     filter: EncoreFilter
 ): EncoreCatalogItem[] {
-    return catalog.filter((item) =>
-        encoreGroupMatchesFilter(
+    return catalog.filter((item) => {
+        if (filter.popularOnly && !item.popular) return false
+        return encoreGroupMatchesFilter(
             {
                 name: encoreCatalogGroupName(item),
                 gen: item.gen ?? null,
@@ -74,7 +76,7 @@ export function filterEncoreCatalog(
             },
             filter
         )
-    )
+    })
 }
 
 export function isEncoreFilterActive(filter: EncoreFilter): boolean {

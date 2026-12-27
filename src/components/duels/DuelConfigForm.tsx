@@ -11,7 +11,7 @@ import { filterEncoreGroups } from '@/lib/encoreFilter'
 import { getVisualGroups, type VisualGroup } from '@/lib/visualGroups'
 import { IMAGE_MODE_LABELS, type ImageMode } from '@/utils/difficulty'
 import { formatGenFilter, INFINITE_GEN_OPTIONS } from '@/utils/genFilter'
-import type { DuelConfig, DuelGameMode, DuelGroup } from '@/lib/duels/types'
+import type { DuelConfig, DuelEncorePool, DuelGameMode, DuelGroup } from '@/lib/duels/types'
 
 const GROUPS: DropdownOption<DuelGroup>[] = [
     { value: 'both', label: 'Both' },
@@ -29,6 +29,11 @@ const IMAGE_MODES: DropdownOption<ImageMode>[] = (['pixelated', 'zoom'] as Image
     value: mode,
     label: IMAGE_MODE_LABELS[mode],
 }))
+
+const SONG_POOLS: DropdownOption<DuelEncorePool>[] = [
+    { value: 'all', label: 'All songs' },
+    { value: 'popular', label: 'Top 100 popular' },
+]
 
 function formatGroupSelection(groups: string[]) {
     if (groups.length === 0) return 'All groups'
@@ -78,6 +83,7 @@ export default function DuelConfigForm({
 }) {
     const classic = !lockVisual && value.game_mode === 'classic'
     const song = !lockVisual && value.game_mode === 'encore'
+    const popular = song && value.encore_pool === 'popular'
     const visual = !classic && !song
     const pressureSeconds = lockVisual ? PRESSURE_SECONDS : pressureSecondsFor(value)
     const modes = lockVisual
@@ -96,7 +102,8 @@ export default function DuelConfigForm({
     useEffect(() => {
         if (!song) return
         let cancelled = false
-        getEncoreGroups()
+        setEncoreGroups([])
+        getEncoreGroups(popular)
             .then((rows) => {
                 if (!cancelled) {
                     setEncoreGroups(rows)
@@ -109,7 +116,7 @@ export default function DuelConfigForm({
         return () => {
             cancelled = true
         }
-    }, [song])
+    }, [song, popular])
 
     useEffect(() => {
         if (song) return
@@ -190,6 +197,7 @@ export default function DuelConfigForm({
                             ...value,
                             game_mode,
                             encore_groups: value.encore_groups,
+                            encore_pool: game_mode === 'encore' ? value.encore_pool : 'all',
                             groups: value.groups,
                             max_guesses: (guessOptionsFor(game_mode) as readonly number[]).includes(
                                 value.max_guesses
@@ -240,45 +248,66 @@ export default function DuelConfigForm({
                 />
             </div>
             {song ? (
-                <div>
-                    <span className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
-                        Groups
-                    </span>
-                    <button
-                        type='button'
-                        onClick={() => setGroupsOpen(true)}
-                        disabled={disabled}
-                        className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
-                    >
-                        <span className='truncate'>{encoreGroupLabel}</span>
-                        <span className='text-sm text-gray-500 dark:text-zinc-400'>
-                            Change
-                        </span>
-                    </button>
-                    <GroupFilterModal
-                        game='encore'
-                        open={groupsOpen}
-                        options={visibleEncoreGroups}
-                        selected={value.encore_groups}
-                        emptyMessage={
-                            groupsFailed
-                                ? 'Could not load the groups.'
-                                : 'Loading groups…'
-                        }
-                        onClose={() => setGroupsOpen(false)}
-                        onConfirm={(groups) => {
-                            const allowed = new Set(
-                                visibleEncoreGroups.map((group) => group.name)
-                            )
+                <div className='space-y-4'>
+                    <Dropdown
+                        label='Songs'
+                        options={SONG_POOLS}
+                        value={value.encore_pool}
+                        onChange={(encore_pool) =>
                             onChange({
                                 ...value,
-                                encore_groups: groups.filter((name) =>
-                                    allowed.has(name)
-                                ),
+                                encore_pool,
+                                encore_groups: [],
                             })
-                            setGroupsOpen(false)
-                        }}
+                        }
+                        disabled={disabled}
                     />
+                    {popular ? (
+                        <p className='text-xs text-gray-500 dark:text-zinc-400'>
+                            Top 100 popular uses the current most popular K-pop
+                            songs. Group and generation filters still apply.
+                        </p>
+                    ) : null}
+                    <div>
+                        <span className='mb-1 block text-sm font-medium text-gray-700 dark:text-zinc-300'>
+                            Groups
+                        </span>
+                        <button
+                            type='button'
+                            onClick={() => setGroupsOpen(true)}
+                            disabled={disabled}
+                            className='flex w-full cursor-pointer items-center justify-between border-2 border-gray-200 bg-white px-3 py-2 text-left font-medium transition-all hover:border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-500'
+                        >
+                            <span className='truncate'>{encoreGroupLabel}</span>
+                            <span className='text-sm text-gray-500 dark:text-zinc-400'>
+                                Change
+                            </span>
+                        </button>
+                        <GroupFilterModal
+                            game='encore'
+                            open={groupsOpen}
+                            options={visibleEncoreGroups}
+                            selected={value.encore_groups}
+                            emptyMessage={
+                                groupsFailed
+                                    ? 'Could not load the groups.'
+                                    : 'Loading groups…'
+                            }
+                            onClose={() => setGroupsOpen(false)}
+                            onConfirm={(groups) => {
+                                const allowed = new Set(
+                                    visibleEncoreGroups.map((group) => group.name)
+                                )
+                                onChange({
+                                    ...value,
+                                    encore_groups: groups.filter((name) =>
+                                        allowed.has(name)
+                                    ),
+                                })
+                                setGroupsOpen(false)
+                            }}
+                        />
+                    </div>
                 </div>
             ) : (
                 <div>

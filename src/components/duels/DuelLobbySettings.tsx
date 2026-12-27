@@ -74,6 +74,14 @@ export function DuelLobbySummary({
                     icon={<StarIcon />}
                     onClick={edit}
                 />
+                {song && config.encore_pool === 'popular' ? (
+                    <SettingPill
+                        label='Songs'
+                        value='Top 100 popular'
+                        icon={<EncoreIcon size={16} />}
+                        onClick={edit}
+                    />
+                ) : null}
                 {selectedGroups.length > 0 ? (
                     <SettingPill
                         label='Groups'

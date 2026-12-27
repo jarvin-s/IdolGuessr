@@ -9,3 +9,7 @@ Inside the "testing" branch in IdolGuessr and in the test database, update "Song
 Add this design to the testing branch in IdolGuessr.
 
 Make sure you are up-to-date with the branch, as I just pushed a commit.
+
+## 2026-12-27 — Party mode Top 100 popular songs
+
+Add an option in party mode to select only these songs (the most popular kpop songs right now)
