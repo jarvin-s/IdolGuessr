@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/components/auth/AuthProvider'
+import GameHeader from '@/components/game/GameHeader'
 import LeaderboardList from '@/components/leaderboard/LeaderboardList'
 import StagePodium from '@/components/leaderboard/StagePodium'
 import YouStrip from '@/components/leaderboard/YouStrip'
@@ -15,6 +17,7 @@ import {
 import { maleoTrials, proximaNovaBold } from '@/components/leaderboard/fonts'
 import BetaTag from '@/components/ui/BetaTag'
 import { fetchLeaderboard } from '@/lib/player'
+import { parsePlayerAwards } from '@/lib/playerAwards'
 import { fetchDuelLeaderboard, fetchPartyLeaderboard } from '@/lib/duels/api'
 import { isEncoreModeEnabled } from '@/lib/music'
 import { getRankedLeaderboard } from '@/lib/ranked/api'
@@ -57,8 +60,10 @@ type Tab = (typeof TABS)[number]['id']
 
 type LeaderboardRow = {
     rank: number
+    user_id?: string | null
     nickname: string
     avatar_url?: string | null
+    badges?: unknown
     max_streak: number
     avg_guesses?: number | null
     points?: number | null
@@ -105,8 +110,10 @@ function streakRows(
             showPoints && row.points != null ? `${row.points} pts` : null
         return {
             rank: row.rank,
+            user_id: row.user_id ?? null,
             nickname: row.nickname,
             avatar_url: row.avatar_url ?? null,
+            badges: parsePlayerAwards(row.badges),
             is_me: row.is_me,
             metric: String(row.max_streak),
             metricValue: row.max_streak,
@@ -118,8 +125,10 @@ function streakRows(
 function duelRows(rows: DuelLeaderboardRow[], party: boolean): ChartRow[] {
     return rows.map((row) => ({
         rank: row.rank,
+        user_id: row.user_id ?? null,
         nickname: row.nickname,
         avatar_url: row.avatar_url,
+        badges: parsePlayerAwards(row.badges),
         is_me: row.is_me,
         metric: percent(row.win_rate),
         metricValue: Math.round(row.win_rate * 100),
@@ -132,8 +141,10 @@ function duelRows(rows: DuelLeaderboardRow[], party: boolean): ChartRow[] {
 function rankedChartRows(rows: RankedLeaderboardRow[]): ChartRow[] {
     return rows.map((row) => ({
         rank: row.position,
+        user_id: row.user_id ?? null,
         nickname: row.nickname ?? 'Player',
         avatar_url: row.avatar_url,
+        badges: parsePlayerAwards(row.badges),
         is_me: row.is_me,
         metric: String(row.rating),
         metricValue: row.rating,
@@ -233,6 +244,7 @@ function nicknamePrompt(isGuest: boolean, isAnonymous?: boolean): ReactNode {
 }
 
 export default function LeaderboardPage() {
+    const router = useRouter()
     const { profile, isGuest } = useAuth()
     const needsNickname = !profile?.nickname?.trim()
     const [tab, setTab] = useState<Tab>('visual')
@@ -575,32 +587,19 @@ export default function LeaderboardPage() {
     }
 
     return (
-        <main className='mx-auto min-h-screen max-w-[960px] px-3.5 py-8 sm:px-7 sm:py-10'>
-            <Link
-                href='/'
-                className='inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-full border border-zinc-200 bg-zinc-100 px-3 transition-colors hover:bg-zinc-200 dark:border-zinc-800 dark:bg-[#18181b] dark:hover:bg-zinc-800'
-                aria-label='Back to the game'
-            >
-                <svg
-                    className='h-4 w-4 text-zinc-500 dark:text-zinc-400'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                >
-                    <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M10 19l-7-7m0 0l7-7m-7 7h18'
-                    />
-                </svg>
-                <span className='text-sm text-zinc-500 dark:text-zinc-400'>
-                    Back to the game
-                </span>
-            </Link>
-
+        <>
+            <div className='mx-auto w-full sm:max-w-md'>
+                <GameHeader
+                    timer=''
+                    gameMode='daily'
+                    onGameModeChange={() => {}}
+                    showModeToggle={false}
+                    onLogoClick={() => router.push('/')}
+                />
+            </div>
+            <main className='mx-auto min-h-screen max-w-[960px] px-3.5 pb-8 sm:px-7 sm:pb-10'>
             <h1
-                className={`${maleoTrials.className} mt-4 text-[40px] leading-[0.9] tracking-[0.04em] uppercase sm:text-[52px]`}
+                className={`${maleoTrials.className} text-[40px] leading-[0.9] tracking-[0.04em] uppercase sm:text-[52px]`}
             >
                 Leaderboard
             </h1>
@@ -824,6 +823,7 @@ export default function LeaderboardPage() {
                     unit={copy.unit}
                 />
             ) : null}
-        </main>
+            </main>
+        </>
     )
 }

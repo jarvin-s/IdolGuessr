@@ -1,6 +1,6 @@
 'use client'
 
-import { GuessDot } from '@/components/theme/FeedbackIcon'
+import VisualGuessIndicator from '@/components/game/VisualGuessIndicator'
 import { getImageUrl } from '@/lib/supabase'
 import { getZoomScale, type ImageMode } from '@/utils/difficulty'
 import StreakPopup from './StreakPopup'
@@ -8,11 +8,6 @@ import GameOverModal from './GameOverModal'
 import { motion } from 'motion/react'
 import Image from 'next/image'
 import { useCallback, useEffect, useState, useRef, type CSSProperties } from 'react'
-import localFont from 'next/font/local'
-
-const proximanovaBold = localFont({
-    src: '../../../public/fonts/proximanova_bold.otf',
-})
 
 interface GameImageProps {
     isLoading: boolean
@@ -46,6 +41,7 @@ interface GameImageProps {
     highestStreak?: number
     onPlayAgain?: () => void
     guesses?: Array<'empty' | 'correct' | 'incorrect'>
+    guessNames?: string[]
     imageMode?: ImageMode
 }
 
@@ -71,6 +67,7 @@ export default function GameImage({
     highestStreak = 0,
     onPlayAgain,
     guesses = [],
+    guessNames = [],
     imageMode = 'pixelated',
 }: GameImageProps) {
     const [isEntering, setIsEntering] = useState(false)
@@ -483,20 +480,7 @@ export default function GameImage({
                         />
                     )}
 
-                <div className='pointer-events-none absolute inset-x-0 bottom-2 z-200 flex justify-center px-2 md:bottom-4 md:px-10'>
-                    <div className='inline-flex max-w-full items-center gap-2 rounded-md border border-gray-300/60 dark:border-zinc-600/60 bg-zinc-900/70 px-6 py-2.5 md:h-12 md:gap-4 md:px-4 md:py-0'>
-                        <h1
-                            className={`${proximanovaBold.className} text-xl leading-none text-white uppercase`}
-                        >
-                            Guess {maxGuesses - remainingGuesses}/{maxGuesses}
-                        </h1>
-                        <div className='flex gap-1 md:gap-2.5'>
-                            {guesses.map((guess, index) => (
-                                <GuessDot key={index} guess={guess} />
-                            ))}
-                        </div>
-                    </div>
-                </div>
+                <VisualGuessIndicator guesses={guesses} guessNames={guessNames} />
 
                 {/* Game Over Modal */}
                 {showGameOver && onPlayAgain && (

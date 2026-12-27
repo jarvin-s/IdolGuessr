@@ -11,6 +11,7 @@ import {
     type ClassicCandidate,
 } from '@/lib/classic'
 import type { DuelConfig } from '@/lib/duels/types'
+import { useClassicLayout } from '@/utils/classicLayout'
 import { isActiveInfiniteGenFilter } from '@/utils/genFilter'
 
 export default function DuelClassicBoard({
@@ -28,6 +29,7 @@ export default function DuelClassicBoard({
     roundNo: number
     onGuess: (idol: ClassicCandidate) => Promise<void>
 }) {
+    const { cards } = useClassicLayout()
     const [pool, setPool] = useState<ClassicCandidate[]>([])
     const [pending, setPending] = useState(false)
     const [newestId, setNewestId] = useState<number | null>(null)
@@ -112,7 +114,12 @@ export default function DuelClassicBoard({
                 />
             </div>
             <ColorLegend />
-            <GuessGrid guesses={guesses} newestId={newestId} fit />
+            <GuessGrid
+                guesses={guesses}
+                newestId={newestId}
+                fit={!cards}
+                cards={cards}
+            />
         </div>
     )
 }

@@ -104,6 +104,7 @@ export default function InfinitePage() {
         poolExhausted,
         unlimitedCurrentStreak,
         guesses,
+        guessNames,
     } = useGameController()
 
     const inputTip = useInputModeTip({
@@ -246,6 +247,7 @@ export default function InfinitePage() {
                             highestStreak={lostStreak}
                             onPlayAgain={() => setShowFilterModal(true)}
                             guesses={guesses}
+                            guessNames={guessNames}
                         />
                     </div>
 

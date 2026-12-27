@@ -4,7 +4,9 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { useFeedbackUnread } from '@/hooks/useFeedbackUnread'
+import { useClassicLayoutTip } from '@/utils/classicLayout'
 import AccountPill from './navbar/AccountPill'
+import ClassicLayoutTip from './navbar/ClassicLayoutTip'
 import MenuPanel from './navbar/MenuPanel'
 import MenuToggle from './navbar/MenuToggle'
 import NavBar from './navbar/NavBar'
@@ -50,6 +52,7 @@ export default function Navbar({
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [feedbackOpen, setFeedbackOpen] = useState(false)
     const menu = useNavMenu(onMenuActiveChange)
+    const layoutTip = useClassicLayoutTip()
 
     const accountLabel = isGuest
         ? 'Sign in'
@@ -132,7 +135,10 @@ export default function Navbar({
                         onShowFeedback={onShowFeedback}
                         onShowHistory={onShowHistory}
                         historyLabel={historyLabel}
-                        onOpenSettings={() => setSettingsOpen(true)}
+                        onOpenSettings={() => {
+                            layoutTip.dismiss()
+                            setSettingsOpen(true)
+                        }}
                         onOpenFeedback={() => setFeedbackOpen(true)}
                     />
                     {menu.present ? (
@@ -141,6 +147,14 @@ export default function Navbar({
                             onClick={() => menu.closeMenu()}
                         />
                     ) : null}
+                    <ClassicLayoutTip
+                        visible={layoutTip.visible && !menu.present}
+                        onDismiss={layoutTip.dismiss}
+                        onOpenSettings={() => {
+                            layoutTip.dismiss()
+                            setSettingsOpen(true)
+                        }}
+                    />
                 </div>
             </div>
             <NavModals

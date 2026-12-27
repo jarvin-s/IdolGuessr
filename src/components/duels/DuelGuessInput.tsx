@@ -9,20 +9,16 @@ const NAMES = new Set((idolNames as string[]).map((name) => name.toUpperCase()))
 export default function DuelGuessInput({
     onSubmit,
     disabled,
-    guessesLeft,
-    maxGuesses,
     done,
     correct,
-    used,
+    correctAnswer = '',
     roundNo,
 }: {
     onSubmit: (guess: string) => Promise<{ correct: boolean } | void>
     disabled: boolean
-    guessesLeft: number
-    maxGuesses: number
     done: boolean
     correct: boolean
-    used: number
+    correctAnswer?: string
     roundNo: number
 }) {
     const [notInList, setNotInList] = useState(false)
@@ -40,13 +36,14 @@ export default function DuelGuessInput({
 
     const submit = async (guess: string) => {
         if (done || disabled || busy) return
-        if (!NAMES.has(guess.trim().toUpperCase())) {
+        const normalizedGuess = guess.trim().toUpperCase()
+        if (!NAMES.has(normalizedGuess)) {
             setNotInList(true)
             return
         }
         setBusy(true)
         try {
-            const result = await onSubmit(guess)
+            const result = await onSubmit(normalizedGuess)
             if (result && result.correct === false) setFlash(true)
         } finally {
             setBusy(false)
@@ -55,38 +52,30 @@ export default function DuelGuessInput({
 
     return (
         <div className='w-full'>
-            {done ? (
+            {done && !correct ? (
                 <p className='py-3 text-center text-sm font-medium text-zinc-500'>
-                    {correct ? 'You got it.' : 'No guesses left.'} Waiting for others...
+                    No guesses left. Waiting for others...
                 </p>
             ) : (
-                <IdolTextInput
-                    onSubmit={(guess) => void submit(guess)}
-                    disabled={disabled}
-                    busy={busy}
-                    notInList={notInList}
-                    isAnimating={flash}
-                    resetKey={roundNo}
-                />
+                <>
+                    <IdolTextInput
+                        onSubmit={(guess) => void submit(guess)}
+                        disabled={disabled || done}
+                        busy={busy}
+                        notInList={notInList}
+                        isAnimating={flash}
+                        gameWon={correct}
+                        correctAnswer={correctAnswer}
+                        revealOnWin
+                        resetKey={roundNo}
+                    />
+                    {correct ? (
+                        <p className='pt-2 text-center text-sm font-medium text-zinc-500'>
+                            Waiting for others...
+                        </p>
+                    ) : null}
+                </>
             )}
-            <div className='mt-2 flex justify-center gap-2' aria-label={`${guessesLeft} guesses left`}>
-                {Array.from({ length: maxGuesses }, (_, index) => {
-                    const filled = index < used
-                    const isCorrect = correct && index === used - 1
-                    return (
-                        <span
-                            key={index}
-                            className={`h-3 w-3 rounded-full ${
-                                !filled
-                                    ? 'bg-zinc-300 dark:bg-zinc-700'
-                                    : isCorrect
-                                      ? 'bg-emerald-500'
-                                      : 'bg-red-500'
-                            }`}
-                        />
-                    )
-                })}
-            </div>
         </div>
     )
 }

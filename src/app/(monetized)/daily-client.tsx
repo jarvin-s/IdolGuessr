@@ -78,6 +78,7 @@ export default function DailyClient({
     const [historyGuesses, setHistoryGuesses] = useState<
         Array<'correct' | 'incorrect' | 'empty'>
     >(['empty', 'empty', 'empty', 'empty', 'empty', 'empty'])
+    const [historyGuessNames, setHistoryGuessNames] = useState<string[]>([])
     const [historyGameWon, setHistoryGameWon] = useState(false)
     const [historyGameLost, setHistoryGameLost] = useState(false)
     const [historyCurrentGuess, setHistoryCurrentGuess] = useState('')
@@ -100,6 +101,7 @@ export default function DailyClient({
         gameWon,
         gameLost,
         guesses,
+        guessNames,
         currentGuess,
         correctAnswer,
         lastIncorrectGuess,
@@ -203,6 +205,7 @@ export default function DailyClient({
                 'empty',
                 'empty',
             ])
+            setHistoryGuessNames([])
             setHistoryGameWon(false)
             setHistoryGameLost(false)
             setHistoryDisabledLetters(new Set())
@@ -220,6 +223,7 @@ export default function DailyClient({
             'empty',
             'empty',
         ])
+        setHistoryGuessNames([])
         setHistoryGameWon(false)
         setHistoryGameLost(false)
         setHistoryCurrentGuess('')
@@ -277,6 +281,7 @@ export default function DailyClient({
                                     : current
                             )
                         }
+                        setHistoryGuessNames((prev) => [...prev, normalizedGuess])
 
                         setHistoryIsAnimating(true)
 
@@ -573,6 +578,14 @@ export default function DailyClient({
                             highestStreak={lostStreak}
                             onPlayAgain={handlePlayAgain}
                             guesses={isInHistoryMode ? historyGuesses : guesses}
+                            guessNames={
+                                isInHistoryMode
+                                    ? historyGuessNames
+                                    : gameMode === 'unlimited'
+                                      ? guessNames
+                                      : todayCompletionData?.guessAttempts ||
+                                        loadGuessAttempts()
+                            }
                         />
                     </div>
 

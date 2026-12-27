@@ -93,7 +93,7 @@ export default function GuessCard({
                 ) : (
                     <div className='h-10 w-10 shrink-0 rounded-full bg-zinc-800' />
                 )}
-                <h2 className='min-w-0 truncate text-xl font-bold'>
+                <h2 className='min-w-0 truncate text-xl font-bold md:text-2xl'>
                     {guess.name}
                 </h2>
             </header>

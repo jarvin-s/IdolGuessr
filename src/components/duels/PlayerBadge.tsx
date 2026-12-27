@@ -3,6 +3,8 @@
 import Image from 'next/image'
 import { motion, useReducedMotion } from 'motion/react'
 import TruncatedName from '@/components/duels/TruncatedName'
+import StatusMark from '@/components/duels/StatusMark'
+import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 import type { DuelPlayer } from '@/lib/duels/types'
 
 export default function PlayerBadge({
@@ -31,10 +33,8 @@ export default function PlayerBadge({
                     ? { duration: 0.15 }
                     : { type: 'spring', stiffness: 260, damping: 16 }
             }
-            className='text-emerald-500'
-            aria-label='Correct'
         >
-            ✓
+            <StatusMark kind='correct' />
         </motion.span>
     ) : wrong ? (
         <motion.span
@@ -45,10 +45,8 @@ export default function PlayerBadge({
                     ? { duration: 0.15 }
                     : { type: 'spring', stiffness: 260, damping: 16 }
             }
-            className='font-bold text-red-500'
-            aria-label='Incorrect'
         >
-            ✕
+            <StatusMark kind='wrong' />
         </motion.span>
     ) : null
 
@@ -64,15 +62,7 @@ export default function PlayerBadge({
                 className='h-full w-full rounded-full object-cover'
             />
             {mark ? (
-                <span
-                    className={`absolute -right-0.5 -bottom-0.5 flex items-center justify-center rounded-full bg-zinc-950 leading-none ${
-                        compact
-                            ? 'h-5 w-5 text-sm'
-                            : 'h-5 w-5 text-sm'
-                    }`}
-                >
-                    {mark}
-                </span>
+                <span className='absolute -right-0.5 -bottom-0.5'>{mark}</span>
             ) : null}
         </span>
     ) : (
@@ -91,10 +81,21 @@ export default function PlayerBadge({
             animate={{ opacity: dim ? 0.4 : 1 }}
             transition={reduce ? { duration: 0.15 } : undefined}
         >
-            {identity}
-            {player.avatar_url ? (
-                <span className='sr-only'>{player.nickname}</span>
-            ) : null}
+            <PlayerProfileLink
+                userId={player.user_id}
+                enabled={Boolean(player.has_public_profile)}
+                nickname={player.nickname}
+                avatarUrl={player.avatar_url}
+                newTab
+                className={`flex min-w-0 items-center gap-1.5 ${
+                    align === 'right' ? 'flex-row-reverse text-right' : ''
+                }`}
+            >
+                {identity}
+                {player.avatar_url ? (
+                    <span className='sr-only'>{player.nickname}</span>
+                ) : null}
+            </PlayerProfileLink>
             {player.avatar_url ? null : mark}
         </motion.div>
     )

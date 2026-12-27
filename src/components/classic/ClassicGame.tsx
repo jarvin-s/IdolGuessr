@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import {
     useCallback,
     useEffect,
-    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -22,6 +21,7 @@ import ClassicWinModal from '@/components/classic/ClassicWinModal'
 import IdolSearchInput from '@/components/classic/IdolSearchInput'
 import GameHeader from '@/components/game/GameHeader'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
+import { useClassicLayout } from '@/utils/classicLayout'
 import FeedbackModal from '@/components/modals/FeedbackModal'
 import SurveyModal from '@/components/modals/SurveyModal'
 import ClassicHelpModal from '@/components/classic/ClassicHelpModal'
@@ -111,18 +111,6 @@ function filterLabel(group: ClassicGroup) {
     return 'All groups'
 }
 
-function useMobileScreen() {
-    const [mobile, setMobile] = useState(false)
-    useLayoutEffect(() => {
-        const media = window.matchMedia('(max-width: 767px)')
-        const sync = () => setMobile(media.matches)
-        sync()
-        media.addEventListener('change', sync)
-        return () => media.removeEventListener('change', sync)
-    }, [])
-    return mobile
-}
-
 function classicStreak(mode: ClassicMode): StreakRow | null {
     return (
         getStreaks().find(
@@ -138,7 +126,7 @@ function averageGuesses(row: StreakRow | null) {
 
 export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     const router = useRouter()
-    const mobile = useMobileScreen()
+    const { cards } = useClassicLayout()
     const { attributeReveal } = useColorblind()
     const [game, setGame] = useState<ClassicState | null>(null)
     const [pool, setPool] = useState<ClassicCandidate[]>([])
@@ -776,7 +764,7 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                             guesses={activeGame?.guesses ?? []}
                             newestId={newestId}
                             onRevealEnd={finishReveal}
-                            cards={mobile}
+                            cards={cards}
                         />
                     </>
                 )}
