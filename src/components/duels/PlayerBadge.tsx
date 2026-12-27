@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { motion, useReducedMotion } from 'motion/react'
 import TruncatedName from '@/components/duels/TruncatedName'
+import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 import type { DuelPlayer } from '@/lib/duels/types'
 
 export default function PlayerBadge({
@@ -91,10 +92,20 @@ export default function PlayerBadge({
             animate={{ opacity: dim ? 0.4 : 1 }}
             transition={reduce ? { duration: 0.15 } : undefined}
         >
-            {identity}
-            {player.avatar_url ? (
-                <span className='sr-only'>{player.nickname}</span>
-            ) : null}
+            <PlayerProfileLink
+                userId={player.user_id}
+                enabled={Boolean(player.has_public_profile)}
+                nickname={player.nickname}
+                avatarUrl={player.avatar_url}
+                className={`flex min-w-0 items-center gap-1.5 ${
+                    align === 'right' ? 'flex-row-reverse text-right' : ''
+                }`}
+            >
+                {identity}
+                {player.avatar_url ? (
+                    <span className='sr-only'>{player.nickname}</span>
+                ) : null}
+            </PlayerProfileLink>
             {player.avatar_url ? null : mark}
         </motion.div>
     )

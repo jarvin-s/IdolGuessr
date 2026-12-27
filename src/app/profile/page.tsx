@@ -1,20 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/auth/AuthProvider'
 import SignInButton from '@/components/auth/SignInButton'
-import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
-import ClassicIcon from '@/components/icons/ClassicIcon'
-import FireIcon from '@/components/icons/FireIcon'
-import HangulIcon from '@/components/icons/HangulIcon'
-import EncoreIcon from '@/components/icons/EncoreIcon'
-import MaskIcon from '@/components/icons/MaskIcon'
-import ModeCard from '@/components/profile/ModeCard'
-import type { StatItem } from '@/components/profile/StatGrid'
-import RankBadge from '@/components/ranked/RankBadge'
-import BetaTag from '@/components/ui/BetaTag'
+import ProfileStatsBoard, {
+    ProfileCardSkeleton,
+    type ProfileLoad,
+    type ProfileDuelStats,
+    type ProfilePartyStats,
+} from '@/components/profile/ProfileStatsBoard'
 import { useNicknameCheck } from '@/hooks/useNicknameCheck'
 import {
     AVATAR_ACCEPT,
@@ -23,7 +19,6 @@ import {
     avatarKind,
 } from '@/lib/avatarFile'
 import { fetchDuelLeaderboard, fetchMyPartyStats } from '@/lib/duels/api'
-import type { DuelLeaderboardMe } from '@/lib/duels/types'
 import {
     getRanked,
     getStreaks,
@@ -32,21 +27,9 @@ import {
     subscribePlayer,
     type StreakRow,
 } from '@/lib/player'
-import {
-    averageGuesses,
-    countOrDash,
-    distributionAverage,
-    findProfileStreak,
-    formatJoinedDate,
-    fractionWinRate,
-    winRate,
-} from '@/lib/profileStats'
-import { formatWinRate, placementLabel } from '@/lib/ranked/format'
+import { formatJoinedDate } from '@/lib/profileStats'
 import type { RankedStats } from '@/lib/ranked/types'
 import {
-    DIFFICULTIES,
-    DIFFICULTY_LABELS,
-    IMAGE_MODE_LABELS,
     isImageMode,
     isInfiniteDifficulty,
     type ImageMode,
@@ -54,52 +37,6 @@ import {
 } from '@/utils/difficulty'
 
 const NICKNAME_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
-const LOADING = '…'
-
-const VISUAL_MODES: DropdownOption<'daily' | 'infinite'>[] = [
-    { value: 'daily', label: 'Daily' },
-    { value: 'infinite', label: 'Infinite' },
-]
-
-const CLASSIC_MODES: DropdownOption<'daily' | 'infinite'>[] = [
-    { value: 'daily', label: 'Daily' },
-    { value: 'infinite', label: 'Infinite' },
-]
-
-const DUEL_BOARDS: DropdownOption<'unranked' | 'ranked'>[] = [
-    { value: 'unranked', label: 'Unranked' },
-    { value: 'ranked', label: 'Ranked' },
-]
-
-const DIFFICULTY_OPTIONS: DropdownOption<InfiniteDifficulty>[] =
-    DIFFICULTIES.map((value) => ({
-        value,
-        label: DIFFICULTY_LABELS[value],
-    }))
-
-const IMAGE_OPTIONS: DropdownOption<ImageMode>[] = (
-    Object.keys(IMAGE_MODE_LABELS) as ImageMode[]
-).map((value) => ({
-    value,
-    label: IMAGE_MODE_LABELS[value],
-}))
-
-type PartyStats = {
-    wins: number
-    losses: number
-    games: number
-    win_rate: number
-}
-
-type DuelLoad =
-    | { status: 'loading' }
-    | { status: 'error' }
-    | { status: 'ready'; me: DuelLeaderboardMe | null }
-
-type PartyLoad =
-    | { status: 'loading' }
-    | { status: 'error' }
-    | { status: 'ready'; stats: PartyStats | null }
 
 function nicknameAvailableAt(
     changedAt: string | null | undefined
@@ -110,120 +47,18 @@ function nicknameAvailableAt(
     return new Date(changed.getTime() + NICKNAME_COOLDOWN_MS)
 }
 
-function CurrentStreakLabel() {
-    return (
-        <span className='inline-flex items-center justify-center gap-1'>
-            <FireIcon size={12} />
-            Current streak
-        </span>
-    )
-}
-
-function ImportedNote({ value }: { value: number }) {
-    return (
-        <p className='mt-3 min-h-4 text-center text-xs text-gray-500 dark:text-zinc-400'>
-            {value > 0 ? `Imported best ${value}` : '\u00a0'}
-        </p>
-    )
-}
-
-function GuessDistribution({
-    distribution,
-}: {
-    distribution: Record<string, number> | null | undefined
-}) {
-    return (
-        <div>
-            <p className='text-xs font-medium text-gray-500 dark:text-zinc-400'>
-                Guesses
-            </p>
-            <ul className='mt-2 grid grid-cols-6 gap-2 text-center text-sm'>
-                {[1, 2, 3, 4, 5, 6].map((count) => (
-                    <li
-                        key={count}
-                        className='rounded bg-gray-100 py-2 dark:bg-zinc-800'
-                    >
-                        <div className='font-bold tabular-nums'>
-                            {distribution?.[String(count)] ?? 0}
-                        </div>
-                        <div className='text-xs text-gray-500 dark:text-zinc-400'>
-                            {count}
-                        </div>
-                    </li>
-                ))}
-            </ul>
-        </div>
-    )
-}
-
-function CardSkeleton() {
-    return (
-        <div className='h-44 animate-pulse rounded-xl border border-gray-200 bg-gray-50 dark:border-zinc-700 dark:bg-zinc-900/60' />
-    )
-}
-
-function stat(id: string, value: string, label: ReactNode): StatItem {
-    return { id, value, label }
-}
-
-function streakStats(
-    row: StreakRow | null,
-    fields: Array<'current' | 'best'>
-): StatItem[] {
-    return fields.map((field) =>
-        field === 'current'
-            ? stat(
-                  'current',
-                  String(row?.current_streak ?? 0),
-                  <CurrentStreakLabel />
-              )
-            : stat('best', String(row?.max_streak ?? 0), 'Best streak')
-    )
-}
-
-function RankedBox({ ranked }: { ranked: RankedStats | null }) {
-    const rating = ranked?.rating ?? null
-    const gamesPlayed = ranked?.games_played ?? 0
-    const record = `${ranked?.wins ?? 0}–${ranked?.losses ?? 0}`
-
-    return (
-        <div className='flex items-center gap-3 rounded-lg bg-gray-100 p-3 dark:bg-zinc-950/60'>
-            <div className='shrink-0'>
-                {rating != null ? (
-                    <RankBadge rating={rating} size='lg' />
-                ) : (
-                    <BetaTag />
-                )}
-            </div>
-            <div className='min-w-0 flex-1 text-right'>
-                <p className='flex items-center justify-end gap-2 truncate text-lg font-bold tabular-nums'>
-                    <span className='truncate'>
-                        {rating != null ? rating : placementLabel(gamesPlayed)}
-                    </span>
-                    {rating != null ? <BetaTag /> : null}
-                </p>
-                <p className='mt-0.5 text-xs font-medium text-gray-600 tabular-nums dark:text-zinc-300'>
-                    {record}
-                </p>
-            </div>
-        </div>
-    )
-}
-
 export default function ProfilePage() {
     const { profile, isGuest, signOut, ready } = useAuth()
     const [streaks, setStreaks] = useState<StreakRow[]>(() => getStreaks())
     const [ranked, setRanked] = useState<RankedStats | null>(() => getRanked())
-    const [visualMode, setVisualMode] = useState<'daily' | 'infinite'>('daily')
     const [difficulty, setDifficulty] = useState<InfiniteDifficulty>('normal')
     const [imageMode, setImageMode] = useState<ImageMode>('pixelated')
-    const [encoreMode, setEncoreMode] = useState<'daily' | 'infinite'>('daily')
-    const [classicMode, setClassicMode] = useState<'daily' | 'infinite'>(
-        'daily'
-    )
-    const [board, setBoard] = useState<'unranked' | 'ranked'>('unranked')
-    const [duel, setDuel] = useState<DuelLoad>({ status: 'loading' })
-    const [party, setParty] = useState<PartyLoad>({ status: 'loading' })
+    const [duel, setDuel] = useState<ProfileLoad<ProfileDuelStats>>({
+        status: 'loading',
+    })
+    const [party, setParty] = useState<ProfileLoad<ProfilePartyStats>>({
+        status: 'loading',
+    })
     const [nickname, setNickname] = useState(profile?.nickname ?? '')
     const [message, setMessage] = useState('')
     const [saving, setSaving] = useState(false)
@@ -261,7 +96,18 @@ export default function ProfilePage() {
         setDuel({ status: 'loading' })
         void fetchDuelLeaderboard(1, 0)
             .then((data) => {
-                if (!cancelled) setDuel({ status: 'ready', me: data.me })
+                if (!cancelled)
+                    setDuel({
+                        status: 'ready',
+                        data: data.me
+                            ? {
+                                  wins: data.me.wins,
+                                  losses: data.me.losses,
+                                  matches: data.me.matches,
+                                  win_rate: data.me.win_rate,
+                              }
+                            : null,
+                    })
             })
             .catch(() => {
                 if (!cancelled) setDuel({ status: 'error' })
@@ -277,7 +123,7 @@ export default function ProfilePage() {
         setParty({ status: 'loading' })
         void fetchMyPartyStats()
             .then((stats) => {
-                if (!cancelled) setParty({ status: 'ready', stats })
+                if (!cancelled) setParty({ status: 'ready', data: stats })
             })
             .catch(() => {
                 if (!cancelled) setParty({ status: 'error' })
@@ -358,23 +204,6 @@ export default function ProfilePage() {
         }
     }
 
-    const daily = findProfileStreak(streaks, 'daily')
-    const infinite = findProfileStreak(
-        streaks,
-        'infinite',
-        difficulty,
-        imageMode
-    )
-    const classic = findProfileStreak(streaks, 'classic', classicMode)
-    const song = findProfileStreak(streaks, 'encore', encoreMode)
-    const hangul = findProfileStreak(streaks, 'hangul')
-    const visualRow = visualMode === 'daily' ? daily : infinite
-    const duelMe = duel.status === 'ready' ? duel.me : null
-    const duelMatches = duelMe?.matches ?? 0
-    const partyStats = party.status === 'ready' ? party.stats : null
-    const partyGames = partyStats?.games ?? 0
-    const rankedGames = ranked?.games_played ?? 0
-
     return (
         <main className='mx-auto min-h-screen max-w-[960px] px-3.5 py-10 sm:px-7'>
             <Link
@@ -405,7 +234,7 @@ export default function ProfilePage() {
                     <div className='mx-auto size-28 animate-pulse rounded-full bg-gray-200 dark:bg-zinc-800' />
                     <div className='mx-auto h-9 w-40 animate-pulse rounded bg-gray-200 dark:bg-zinc-800' />
                     {Array.from({ length: 5 }, (_, index) => (
-                        <CardSkeleton key={index} />
+                        <ProfileCardSkeleton key={index} />
                     ))}
                 </div>
             ) : (
@@ -547,393 +376,14 @@ export default function ProfilePage() {
                         </div>
                     ) : null}
 
-                    <div className='mt-6 space-y-3'>
-                        <ModeCard
-                            title='Visual'
-                            icon={<MaskIcon src='/icons/image.svg' size={28} />}
-                            controls={
-                                <>
-                                    <Dropdown
-                                        size='sm'
-                                        hideLabel
-                                        label='Mode'
-                                        options={VISUAL_MODES}
-                                        value={visualMode}
-                                        onChange={setVisualMode}
-                                    />
-                                    {visualMode === 'infinite' ? (
-                                        <>
-                                            <Dropdown
-                                                size='sm'
-                                                hideLabel
-                                                label='Difficulty'
-                                                options={DIFFICULTY_OPTIONS}
-                                                value={difficulty}
-                                                onChange={setDifficulty}
-                                            />
-                                            <Dropdown
-                                                size='sm'
-                                                hideLabel
-                                                label='Image'
-                                                options={IMAGE_OPTIONS}
-                                                value={imageMode}
-                                                onChange={setImageMode}
-                                            />
-                                        </>
-                                    ) : null}
-                                </>
-                            }
-                            stats={
-                                visualMode === 'daily'
-                                    ? [
-                                          stat(
-                                              'games',
-                                              String(daily?.total_games ?? 0),
-                                              'Games'
-                                          ),
-                                          stat(
-                                              'rate',
-                                              winRate(
-                                                  daily?.total_wins ?? 0,
-                                                  daily?.total_games ?? 0
-                                              ),
-                                              'Win rate'
-                                          ),
-                                          stat(
-                                              'avg',
-                                              distributionAverage(
-                                                  daily?.guess_distribution
-                                              ),
-                                              'Avg. guesses'
-                                          ),
-                                      ]
-                                    : [
-                                          stat(
-                                              'rounds',
-                                              String(
-                                                  infinite?.total_games ?? 0
-                                              ),
-                                              'Rounds'
-                                          ),
-                                          stat(
-                                              'rate',
-                                              winRate(
-                                                  infinite?.total_wins ?? 0,
-                                                  infinite?.total_games ?? 0
-                                              ),
-                                              'Win rate'
-                                          ),
-                                          stat(
-                                              'best',
-                                              String(infinite?.max_streak ?? 0),
-                                              'Best streak'
-                                          ),
-                                      ]
-                            }
-                            streaks={streakStats(
-                                visualRow,
-                                visualMode === 'daily'
-                                    ? ['current', 'best']
-                                    : ['current']
-                            )}
-                            note={
-                                <ImportedNote
-                                    value={visualRow?.imported_max_streak ?? 0}
-                                />
-                            }
-                            status={
-                                (visualRow?.total_games ?? 0) > 0
-                                    ? null
-                                    : 'No games yet'
-                            }
-                            footer={
-                                visualMode === 'daily' ? (
-                                    <GuessDistribution
-                                        distribution={daily?.guess_distribution}
-                                    />
-                                ) : null
-                            }
-                        />
-
-                        <ModeCard
-                            title='Classic'
-                            icon={<ClassicIcon size={28} />}
-                            controls={
-                                <Dropdown
-                                    size='sm'
-                                    hideLabel
-                                    label='Mode'
-                                    options={CLASSIC_MODES}
-                                    value={classicMode}
-                                    onChange={setClassicMode}
-                                />
-                            }
-                            stats={[
-                                stat(
-                                    'games',
-                                    String(classic?.total_games ?? 0),
-                                    'Games'
-                                ),
-                                stat(
-                                    'rate',
-                                    winRate(
-                                        classic?.total_wins ?? 0,
-                                        classic?.total_games ?? 0
-                                    ),
-                                    'Win rate'
-                                ),
-                                stat(
-                                    'avg',
-                                    averageGuesses(
-                                        classic
-                                            ? {
-                                                  mode: 'classic',
-                                                  total_wins:
-                                                      classic.total_wins,
-                                                  win_guesses:
-                                                      classic.win_guesses,
-                                              }
-                                            : null
-                                    ),
-                                    'Avg. guesses'
-                                ),
-                            ]}
-                            streaks={streakStats(classic, ['current', 'best'])}
-                            note={
-                                <ImportedNote
-                                    value={classic?.imported_max_streak ?? 0}
-                                />
-                            }
-                            status={
-                                (classic?.total_games ?? 0) > 0
-                                    ? null
-                                    : 'No games yet'
-                            }
-                        />
-
-                        <ModeCard
-                            title='Encore'
-                            icon={<EncoreIcon size={28} />}
-                            controls={
-                                <Dropdown
-                                    size='sm'
-                                    hideLabel
-                                    label='Mode'
-                                    options={CLASSIC_MODES}
-                                    value={encoreMode}
-                                    onChange={setEncoreMode}
-                                />
-                            }
-                            stats={[
-                                stat(
-                                    'games',
-                                    String(song?.total_games ?? 0),
-                                    'Games'
-                                ),
-                                stat(
-                                    'rate',
-                                    winRate(
-                                        song?.total_wins ?? 0,
-                                        song?.total_games ?? 0
-                                    ),
-                                    'Win rate'
-                                ),
-                                stat(
-                                    'avg',
-                                    encoreMode === 'daily'
-                                        ? distributionAverage(
-                                              song?.guess_distribution,
-                                              5
-                                          )
-                                        : averageGuesses(
-                                              song
-                                                  ? {
-                                                        mode: 'encore',
-                                                        total_wins:
-                                                            song.total_wins,
-                                                        win_guesses:
-                                                            song.win_guesses,
-                                                    }
-                                                  : null
-                                          ),
-                                    'Average clip'
-                                ),
-                            ]}
-                            streaks={streakStats(song, ['current', 'best'])}
-                            status={
-                                (song?.total_games ?? 0) > 0
-                                    ? null
-                                    : 'No games yet'
-                            }
-                        />
-
-                        <ModeCard
-                            title='Hangul'
-                            icon={<HangulIcon size={28} />}
-                            stats={[
-                                stat(
-                                    'rounds',
-                                    String(hangul?.total_games ?? 0),
-                                    'Rounds'
-                                ),
-                                stat(
-                                    'rate',
-                                    winRate(
-                                        hangul?.total_wins ?? 0,
-                                        hangul?.total_games ?? 0
-                                    ),
-                                    'Win rate'
-                                ),
-                                stat(
-                                    'best',
-                                    String(hangul?.max_streak ?? 0),
-                                    'Best streak'
-                                ),
-                            ]}
-                            streaks={streakStats(hangul, ['current'])}
-                            note={
-                                <ImportedNote
-                                    value={hangul?.imported_max_streak ?? 0}
-                                />
-                            }
-                            status={
-                                (hangul?.total_games ?? 0) > 0
-                                    ? null
-                                    : 'No games yet'
-                            }
-                        />
-
-                        <ModeCard
-                            title='Duels'
-                            icon={<MaskIcon src='/icons/duel.svg' size={28} />}
-                            controls={
-                                <Dropdown
-                                    size='sm'
-                                    hideLabel
-                                    label='Board'
-                                    options={DUEL_BOARDS}
-                                    value={board}
-                                    onChange={setBoard}
-                                />
-                            }
-                            stats={
-                                board === 'unranked'
-                                    ? [
-                                          stat(
-                                              'games',
-                                              duel.status === 'loading'
-                                                  ? LOADING
-                                                  : duel.status === 'error'
-                                                    ? '–'
-                                                    : String(duelMatches),
-                                              'Games'
-                                          ),
-                                          stat(
-                                              'wins',
-                                              duel.status === 'loading'
-                                                  ? LOADING
-                                                  : duel.status === 'error'
-                                                    ? '–'
-                                                    : String(duelMe?.wins ?? 0),
-                                              'Wins'
-                                          ),
-                                          stat(
-                                              'rate',
-                                              duel.status === 'loading'
-                                                  ? LOADING
-                                                  : duel.status === 'error'
-                                                    ? '–'
-                                                    : fractionWinRate(
-                                                          duelMe?.win_rate ?? 0,
-                                                          duelMatches
-                                                      ),
-                                              'Win rate'
-                                          ),
-                                      ]
-                                    : [
-                                          stat(
-                                              'games',
-                                              String(rankedGames),
-                                              'Games'
-                                          ),
-                                          stat(
-                                              'wins',
-                                              String(ranked?.wins ?? 0),
-                                              'Wins'
-                                          ),
-                                          stat(
-                                              'rate',
-                                              formatWinRate(
-                                                  ranked?.wins ?? 0,
-                                                  ranked?.losses ?? 0
-                                              ),
-                                              'Win rate'
-                                          ),
-                                      ]
-                            }
-                            status={
-                                board === 'unranked'
-                                    ? duel.status === 'error'
-                                        ? "Couldn't load these stats."
-                                        : duel.status === 'ready' &&
-                                            duelMatches <= 0
-                                          ? 'No games yet'
-                                          : null
-                                    : rankedGames <= 0
-                                      ? 'No games yet'
-                                      : null
-                            }
-                            footer={
-                                board === 'ranked' ? (
-                                    <RankedBox ranked={ranked} />
-                                ) : null
-                            }
-                        />
-
-                        <ModeCard
-                            title='Party'
-                            icon={
-                                <MaskIcon src='/icons/people.svg' size={28} />
-                            }
-                            stats={[
-                                stat(
-                                    'games',
-                                    party.status === 'loading'
-                                        ? LOADING
-                                        : countOrDash(partyGames, partyGames),
-                                    'Games'
-                                ),
-                                stat(
-                                    'wins',
-                                    party.status === 'loading'
-                                        ? LOADING
-                                        : countOrDash(
-                                              partyStats?.wins ?? 0,
-                                              partyGames
-                                          ),
-                                    'Wins'
-                                ),
-                                stat(
-                                    'rate',
-                                    party.status === 'loading'
-                                        ? LOADING
-                                        : fractionWinRate(
-                                              partyStats?.win_rate ?? 0,
-                                              partyGames
-                                          ),
-                                    'Win rate'
-                                ),
-                            ]}
-                            status={
-                                party.status === 'error'
-                                    ? "Couldn't load these stats."
-                                    : party.status === 'ready' &&
-                                        partyGames <= 0
-                                      ? 'No games yet'
-                                      : undefined
-                            }
-                        />
-                    </div>
+                    <ProfileStatsBoard
+                        streaks={streaks}
+                        ranked={ranked}
+                        duel={duel}
+                        party={party}
+                        defaultDifficulty={difficulty}
+                        defaultImageMode={imageMode}
+                    />
 
                     <section className='mt-8 space-y-3' aria-label='Account'>
                         <div className='flex gap-2'>

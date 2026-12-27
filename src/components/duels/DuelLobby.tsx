@@ -12,6 +12,7 @@ import DuelReconnectNotice from '@/components/duels/DuelReconnectNotice'
 import AwardBadge from '@/components/duels/AwardBadge'
 import SeatBadge from '@/components/duels/SeatBadge'
 import TruncatedName from '@/components/duels/TruncatedName'
+import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 import { normalizeDuelConfig, saveDuelConfig } from '@/lib/duels/config'
 import type {
     DuelConfig,
@@ -323,6 +324,13 @@ function PlayerSeat({
             transition={{ duration: reduce ? 0.15 : 0.28 }}
             className='flex w-full max-w-full flex-col items-center sm:w-max'
         >
+            <PlayerProfileLink
+                userId={member.user_id}
+                enabled={Boolean(member.has_public_profile)}
+                nickname={member.nickname}
+                avatarUrl={member.avatar_url}
+                className='flex w-full max-w-full flex-col items-center'
+            >
             <span className='relative shrink-0'>
                 {member.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -353,6 +361,7 @@ function PlayerSeat({
                 {self ? <SeatBadge kind='you' /> : null}
                 <LobbyAwards badges={member.badges ?? []} />
             </span>
+            </PlayerProfileLink>
             {canManage ? (
                 <span className='mt-1 flex items-center'>
                     <button

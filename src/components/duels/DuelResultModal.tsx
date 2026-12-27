@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import Confetti from 'react-confetti'
 import SeatBadge from '@/components/duels/SeatBadge'
+import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 import RankedResult from '@/components/ranked/RankedResult'
 import PinkButton from '@/components/ui/PinkButton'
 import type { DuelPlayer, DuelPlayerStats } from '@/lib/duels/types'
@@ -109,7 +110,15 @@ export default function DuelResultModal({
                                         className='flex items-center justify-between gap-3 border-b border-zinc-100 py-1.5 last:border-0 dark:border-zinc-800'
                                     >
                                         <span className='flex min-w-0 items-center gap-1.5'>
-                                            <span className='truncate text-sm font-bold'>{row.nickname}</span>
+                                            <PlayerProfileLink
+                                                userId={row.id}
+                                                enabled={row.publicProfile}
+                                                nickname={row.nickname}
+                                                avatarUrl={row.avatar_url}
+                                                className='min-w-0'
+                                            >
+                                                <span className='truncate text-sm font-bold'>{row.nickname}</span>
+                                            </PlayerProfileLink>
                                             {row.me ? <SeatBadge kind='you' /> : null}
                                         </span>
                                         <span className='shrink-0 text-right text-xs leading-tight text-zinc-500 tabular-nums'>
@@ -175,6 +184,8 @@ function boardSections(
                     return {
                         id: player.user_id,
                         nickname: player.nickname,
+                        avatar_url: player.avatar_url,
+                        publicProfile: Boolean(player.has_public_profile),
                         me: player.user_id === selfId,
                         correct: stat?.correct ?? 0,
                         avg: stat?.avg_seconds == null ? null : Number(stat.avg_seconds),

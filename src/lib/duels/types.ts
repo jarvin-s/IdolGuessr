@@ -50,6 +50,7 @@ export interface DuelPlayer {
     ready?: boolean
     online?: boolean | null
     last_seen_at?: string | null
+    has_public_profile?: boolean
 }
 
 export interface DuelLobby {
@@ -149,6 +150,7 @@ export interface DuelGuessResult {
 
 export interface DuelLeaderboardRow {
     rank: number
+    user_id?: string | null
     nickname: string
     avatar_url: string | null
     wins: number

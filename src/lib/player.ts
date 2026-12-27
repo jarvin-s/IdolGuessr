@@ -1123,6 +1123,7 @@ export async function fetchLeaderboard(
     return data as {
         rows: Array<{
             rank: number
+            user_id?: string | null
             nickname: string
             avatar_url: string | null
             max_streak: number

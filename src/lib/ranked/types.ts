@@ -13,6 +13,7 @@ export interface RankedResult {
 
 export interface RankedLeaderboardRow {
     position: number
+    user_id?: string | null
     nickname: string | null
     avatar_url: string | null
     rating: number

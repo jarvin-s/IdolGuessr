@@ -1,5 +1,6 @@
 export type ChartRow = {
     rank: number
+    user_id?: string | null
     nickname: string
     avatar_url: string | null
     is_me: boolean

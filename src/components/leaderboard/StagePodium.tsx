@@ -6,6 +6,7 @@ import TierPill from '@/components/leaderboard/TierPill'
 import YouBadge from '@/components/leaderboard/YouBadge'
 import { maleoTrials, proximaNovaBold } from '@/components/leaderboard/fonts'
 import { padRank, type ChartRow } from '@/components/leaderboard/chart'
+import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 
 const PODIUM = [2, 1, 3] as const
 
@@ -83,20 +84,35 @@ export default function StagePodium({
                                 </span>
                             </div>
                             <div className='mt-2.5'>
-                                <PlayerAvatar
+                                <PlayerProfileLink
+                                    userId={entry.user_id}
+                                    enabled={Boolean(entry.user_id)}
                                     nickname={entry.nickname}
-                                    src={entry.avatar_url}
-                                    size={first ? 84 : 64}
-                                    ringClass={ringClass(rank)}
-                                />
+                                    avatarUrl={entry.avatar_url}
+                                >
+                                    <PlayerAvatar
+                                        nickname={entry.nickname}
+                                        src={entry.avatar_url}
+                                        size={first ? 84 : 64}
+                                        ringClass={ringClass(rank)}
+                                    />
+                                </PlayerProfileLink>
                             </div>
-                            <p
-                                className={`${proximaNovaBold.className} mt-2 max-w-full truncate px-1 text-center ${
-                                    first ? 'text-base' : 'text-sm'
-                                }`}
+                            <PlayerProfileLink
+                                userId={entry.user_id}
+                                enabled={Boolean(entry.user_id)}
+                                nickname={entry.nickname}
+                                avatarUrl={entry.avatar_url}
+                                className='mt-2 max-w-full px-1'
                             >
-                                {entry.nickname}
-                            </p>
+                                <p
+                                    className={`${proximaNovaBold.className} max-w-full truncate text-center ${
+                                        first ? 'text-base' : 'text-sm'
+                                    }`}
+                                >
+                                    {entry.nickname}
+                                </p>
+                            </PlayerProfileLink>
                             {entry.is_me ? (
                                 <div className='mt-1'>
                                     <YouBadge />

@@ -5,6 +5,7 @@ import TierPill from '@/components/leaderboard/TierPill'
 import YouBadge from '@/components/leaderboard/YouBadge'
 import { maleoTrials, proximaNovaBold } from '@/components/leaderboard/fonts'
 import { padRank, type ChartRow } from '@/components/leaderboard/chart'
+import PlayerProfileLink from '@/components/profile/PlayerProfileLink'
 
 export default function LeaderboardList({
     rows,
@@ -61,22 +62,38 @@ export default function LeaderboardList({
                             >
                                 #{padRank(row.rank)}
                             </span>
-                            <PlayerAvatar
+                            <PlayerProfileLink
+                                userId={row.user_id}
+                                enabled={Boolean(row.user_id)}
                                 nickname={row.nickname}
-                                src={row.avatar_url}
-                                size={32}
-                                ringClass={
-                                    row.is_me
-                                        ? 'border-2 border-pink-600 dark:border-pink-500'
-                                        : 'border-2 border-zinc-300 dark:border-zinc-600'
-                                }
-                            />
+                                avatarUrl={row.avatar_url}
+                                className='inline-flex'
+                            >
+                                <PlayerAvatar
+                                    nickname={row.nickname}
+                                    src={row.avatar_url}
+                                    size={32}
+                                    ringClass={
+                                        row.is_me
+                                            ? 'border-2 border-pink-600 dark:border-pink-500'
+                                            : 'border-2 border-zinc-300 dark:border-zinc-600'
+                                    }
+                                />
+                            </PlayerProfileLink>
                             <span className='flex min-w-0 items-center gap-2'>
-                                <span
-                                    className={`${proximaNovaBold.className} truncate text-sm`}
+                                <PlayerProfileLink
+                                    userId={row.user_id}
+                                    enabled={Boolean(row.user_id)}
+                                    nickname={row.nickname}
+                                    avatarUrl={row.avatar_url}
+                                    className='min-w-0'
                                 >
-                                    {row.nickname}
-                                </span>
+                                    <span
+                                        className={`${proximaNovaBold.className} truncate text-sm`}
+                                    >
+                                        {row.nickname}
+                                    </span>
+                                </PlayerProfileLink>
                                 {row.is_me ? <YouBadge /> : null}
                                 {row.rating != null ? (
                                     <span className='hidden sm:inline-flex'>
