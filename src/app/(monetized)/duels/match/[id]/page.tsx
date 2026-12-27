@@ -11,6 +11,9 @@ import DuelGuessInput from '@/components/duels/DuelGuessInput'
 import DuelHud from '@/components/duels/DuelHud'
 import DuelResultModal from '@/components/duels/DuelResultModal'
 import DuelRoundImage from '@/components/duels/DuelRoundImage'
+import VisualGuessIndicator, {
+    visualGuessSlots,
+} from '@/components/game/VisualGuessIndicator'
 import MatchCountdown from '@/components/duels/MatchCountdown'
 import RoundResultOverlay from '@/components/duels/RoundResultOverlay'
 import { MAX_GUESSES } from '@/lib/duels/constants'
@@ -368,6 +371,16 @@ export default function DuelMatchPage() {
                                     onDamageApplied={displayed.apply}
                                 />
                             ) : null}
+                            {round && playing ? (
+                                <VisualGuessIndicator
+                                    guesses={visualGuessSlots(
+                                        round.my_guesses,
+                                        round.max_guesses ?? MAX_GUESSES,
+                                        solved,
+                                    )}
+                                    guessNames={round.my_guesses}
+                                />
+                            ) : null}
                         </div>
                         {round && !showResult && match.phase !== 'final_result' ? (
                             <DuelGuessInput
@@ -376,11 +389,8 @@ export default function DuelMatchPage() {
                                     return result ? { correct: result.correct } : undefined
                                 }}
                                 disabled={match.phase !== 'playing'}
-                                guessesLeft={Math.max(0, (round.max_guesses ?? MAX_GUESSES) - round.my_guesses.length)}
-                                maxGuesses={round.max_guesses ?? MAX_GUESSES}
                                 done={round.my_done}
                                 correct={round.correct_players.includes(selfId)}
-                                used={round.my_guesses.length}
                                 roundNo={round.round_no}
                             />
                         ) : null}

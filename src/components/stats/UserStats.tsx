@@ -70,6 +70,7 @@ export interface UnlimitedGameState {
     hintUsedOnIdol?: string
     skipsRemaining?: number
     guesses: Array<'correct' | 'incorrect' | 'empty'>
+    guessNames?: string[]
     savedAt: string
     prefetchedImages?: Array<{
         id: number

@@ -171,6 +171,7 @@ export function useGameController(
     } = useGameProgress(dailyImage, correctAnswer, gameMode)
 
     const unlimitedStats = useUnlimitedStats(difficulty, imageMode)
+    const [guessNames, setGuessNames] = useState<string[]>([])
 
     const [timer, setTimer] = useState('00:00:00')
     const serverOffsetRef = useRef<number>(0)
@@ -257,6 +258,7 @@ export function useGameController(
         setCurrentGuess('')
         setLastIncorrectGuess('')
         setGuesses(['empty', 'empty', 'empty', 'empty', 'empty', 'empty'])
+        setGuessNames([])
         setIsAnimating(false)
         setShowConfetti(false)
         setGameWon(false)
@@ -355,6 +357,7 @@ export function useGameController(
                         setPrefetchedImages(newImages)
                         setCurrentImageIndex(1)
                         guessesLoadedRef.current = true
+                        setGuessNames([])
                         setDailyImage(newImages[0])
                         setSkipsRemaining(activeConfig.skips)
                         setHintsRemaining(activeConfig.hints)
@@ -401,6 +404,7 @@ export function useGameController(
                         setPrefetchedImages(newImages)
                         setCurrentImageIndex(1)
                         guessesLoadedRef.current = true
+                        setGuessNames([])
                         setDailyImage(newImages[0])
                         setSkipsRemaining(activeConfig.skips)
                         setHintsRemaining(activeConfig.hints)
@@ -434,6 +438,7 @@ export function useGameController(
                 setGameWon(hasWon)
                 setGameLost(hasLost)
                 setGuesses(savedGuesses)
+                setGuessNames(savedGameState.guessNames ?? [])
 
                 Promise.resolve().then(() => {
                     setDailyImage(savedImage)
@@ -509,6 +514,7 @@ export function useGameController(
                     setPrefetchedImages(newImages)
                     setCurrentImageIndex(1)
                     guessesLoadedRef.current = true
+                    setGuessNames([])
                     setDailyImage(newImages[0])
                     setSkipsRemaining(activeConfig.skips)
                     setHintsRemaining(activeConfig.hints)
@@ -630,6 +636,7 @@ export function useGameController(
             if (mode === 'daily') {
                 setCurrentGuess('')
                 setLastIncorrectGuess('')
+                setGuessNames([])
                 setGuesses([
                     'empty',
                     'empty',
@@ -656,6 +663,7 @@ export function useGameController(
                 lastStreakMilestoneRef.current = 0
                 setCurrentGuess('')
                 setLastIncorrectGuess('')
+                setGuessNames([])
                 setGuesses(emptyGuesses(nextConfig.maxGuesses))
                 setIsAnimating(false)
                 setShowConfetti(false)
@@ -781,6 +789,7 @@ export function useGameController(
             const startRound = () => {
                 setCurrentGuess('')
                 setLastIncorrectGuess('')
+                setGuessNames([])
                 setGuesses(freshGuesses)
                 setIsAnimating(false)
                 setShowConfetti(false)
@@ -1248,6 +1257,7 @@ export function useGameController(
                     const isCorrect = verdict.correct
                     const matchedAnswer = (verdict.answer || '').toUpperCase()
                     if (matchedAnswer) setCorrectAnswer(matchedAnswer)
+                    setGuessNames((prev) => [...prev, normalizedGuess])
                     const guessLimit = gameMode === 'unlimited' ? maxGuesses : 6
                     const guessNumber = verdict.guessCount || guessLimit - remainingGuesses + 1
 
@@ -1602,6 +1612,7 @@ export function useGameController(
                         guessesLoadedRef.current = false
                         justLoadedGuessesRef.current = false
                         setGuesses(emptyGuesses(maxGuesses))
+                        setGuessNames([])
                         setGameWon(false)
                         setGameLost(false)
                         setCurrentGuess('')
@@ -1635,6 +1646,7 @@ export function useGameController(
                     setGameWon(hasWon)
                     setGameLost(hasLost)
                     setGuesses(savedGuesses)
+                    setGuessNames(savedGameState.guessNames ?? [])
 
                     Promise.resolve().then(() => {
                         setDailyImage(savedImage)
@@ -1655,6 +1667,7 @@ export function useGameController(
                     guessesLoadedRef.current = false
                     justLoadedGuessesRef.current = false
                     setGuesses(emptyGuesses(maxGuesses))
+                    setGuessNames([])
                     setGameWon(false)
                     setGameLost(false)
                     setCurrentGuess('')
@@ -1776,6 +1789,7 @@ export function useGameController(
         gameWon,
         gameLost,
         guesses,
+        guessNames,
         // input/output state
         currentGuess,
         correctAnswer,

@@ -29,6 +29,7 @@ export function useChallengeController(challengeId: string) {
   const [guesses, setGuesses] = useState<Array<'correct' | 'incorrect' | 'empty'>>([
     'empty', 'empty', 'empty', 'empty', 'empty', 'empty'
   ])
+  const [guessNames, setGuessNames] = useState<string[]>([])
   const [isAnimating, setIsAnimating] = useState(false)
   const [gameWon, setGameWon] = useState(false)
   const [gameLost, setGameLost] = useState(false)
@@ -101,6 +102,7 @@ export function useChallengeController(challengeId: string) {
           if (index < 6) slots[index] = 'incorrect'
         })
         setGuesses(slots)
+        setGuessNames(saved.current_guesses ?? [])
         setAttemptStarted(
           Boolean(saved.started) ||
             saved.index > 0 ||
@@ -137,6 +139,7 @@ export function useChallengeController(challengeId: string) {
       setCurrentGuess('')
       setLastIncorrectGuess('')
       setGuesses(['empty', 'empty', 'empty', 'empty', 'empty', 'empty'])
+      setGuessNames([])
       setGameWon(false)
       setGameLost(false)
       setIsAnimating(false)
@@ -226,6 +229,7 @@ export function useChallengeController(challengeId: string) {
         })
         if (error || !data) return
         const isCorrect = Boolean((data as { correct?: boolean }).correct)
+        setGuessNames((prev) => [...prev, normalizedGuess])
         const answer = String((data as { answer?: string }).answer || '')
         if (answer) currentIdol.name = answer
         const groupName = String((data as { group_name?: string }).group_name || '')
@@ -372,6 +376,7 @@ export function useChallengeController(challengeId: string) {
     correctAnswer,
     lastIncorrectGuess,
     guesses,
+    guessNames,
     remainingGuesses,
     isAnimating,
     gameWon,

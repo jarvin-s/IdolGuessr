@@ -326,6 +326,9 @@ export function getUnlimitedGame(difficulty: InfiniteDifficulty, mode: ImageMode
             hintsRemaining: game.hints_remaining ?? undefined,
             skipsRemaining: game.skips_remaining ?? undefined,
             guesses: padGuesses(game.guesses, max),
+            guessNames: Array.isArray(game.guess_text)
+                ? game.guess_text.filter((name): name is string => typeof name === 'string')
+                : [],
             savedAt: new Date().toISOString(),
             currentImageIndex: queue.length > 0 ? resumed.cursor + 1 : undefined,
             prefetchedImages: queue.length
@@ -824,6 +827,7 @@ export async function judgeRoundGuess(input: {
         const difficulty = input.pool === 'hangul' ? '' : input.difficulty ?? 'normal'
         const imageMode = input.pool === 'hangul' ? '' : input.imageMode ?? 'pixelated'
         const verdict = mapVerdict(data as Record<string, unknown>, mode, difficulty, imageMode)
+        rememberRoundGuess(input.pool, difficulty, imageMode, input.guess, verdict.correct)
         if (verdict.status === 'lost') {
             markRunEnded(mode, difficulty, imageMode, streakBefore)
         }
@@ -856,6 +860,38 @@ export async function consumeRoundSkip(pool: 'unlimited' | 'hangul', difficulty 
 export async function consumeRoundHint(pool: 'unlimited' | 'hangul', difficulty = '', imageMode = '') {
     if (pool === 'hangul') return null
     return revealInfiniteGroup(difficulty, imageMode)
+}
+
+function rememberRoundGuess(
+    pool: 'unlimited' | 'hangul',
+    difficulty: string,
+    imageMode: string,
+    guess: string,
+    correct: boolean,
+) {
+    if (!overview) return
+    const mode = pool === 'hangul' ? 'hangul' : 'infinite'
+    const rowDifficulty = pool === 'hangul' ? '' : difficulty || 'normal'
+    const rowImageMode = pool === 'hangul' ? '' : imageMode || 'pixelated'
+    const index = overview.active_games.findIndex(
+        (row) => row.mode === mode && row.difficulty === rowDifficulty && row.image_mode === rowImageMode,
+    )
+    if (index < 0) return
+    const current = overview.active_games[index]
+    const guessText = Array.isArray(current.guess_text) ? current.guess_text : []
+    const statuses = Array.isArray(current.guesses)
+        ? current.guesses.filter(
+              (value): value is 'correct' | 'incorrect' | 'empty' =>
+                  value === 'correct' || value === 'incorrect' || value === 'empty',
+          )
+        : []
+    const active_games = overview.active_games.slice()
+    active_games[index] = {
+        ...current,
+        guess_text: [...guessText, guess],
+        guesses: [...statuses, correct ? 'correct' : 'incorrect'],
+    }
+    overview = { ...overview, active_games }
 }
 
 function applyLocalLoss(pool: 'unlimited' | 'hangul', difficulty: string, imageMode: string) {

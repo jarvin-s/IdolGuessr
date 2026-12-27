@@ -44,6 +44,7 @@ export default function ChallengePlayPage() {
         correctAnswer,
         lastIncorrectGuess,
         guesses,
+        guessNames,
         remainingGuesses,
         isAnimating,
         gameWon,
@@ -211,6 +212,7 @@ export default function ChallengePlayPage() {
                             highestStreak={0}
                             onPlayAgain={() => {}}
                                 guesses={guesses}
+                                guessNames={guessNames}
                             />
                         </div>
 
