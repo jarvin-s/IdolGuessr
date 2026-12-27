@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import localFont from 'next/font/local'
 import { useColorblind } from '@/components/theme/ColorblindProvider'
+import { useClassicLayout } from '@/utils/classicLayout'
 import { useInputMode } from '@/utils/inputMode'
 
 function SettingInfo({ label, children }: { label: string; children: string }) {
@@ -123,6 +124,7 @@ export default function SettingsModal({
         attributeReveal,
         setAttributeReveal,
     } = useColorblind()
+    const { cards, setCards } = useClassicLayout()
 
     if (!isOpen) return null
 
@@ -213,6 +215,22 @@ export default function SettingsModal({
                         />
                     </div>
                     ) : null}
+                    <div className='mt-4 flex items-center justify-between gap-4'>
+                        <div className='flex min-w-0 items-center gap-2'>
+                            <p className='text-sm font-semibold text-black md:text-lg dark:text-zinc-100'>
+                                Classic cards
+                            </p>
+                            <SettingInfo label='About Classic cards'>
+                                Shows each Classic guess as a card. Turn this
+                                off to use the horizontal attribute row.
+                            </SettingInfo>
+                        </div>
+                        <SettingSwitch
+                            checked={cards}
+                            label='Classic cards'
+                            onToggle={() => setCards(!cards)}
+                        />
+                    </div>
                 </div>
 
                 {classic ? null : (

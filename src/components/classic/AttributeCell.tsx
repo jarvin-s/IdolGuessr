@@ -121,9 +121,12 @@ function NationalityValue({
                 const correct = split && hits.has(part.toLowerCase())
                 const fade = split && !correct ? 'opacity-40' : ''
                 const label = country?.name ?? part
-                const labelClass = correct
-                    ? `rounded-md px-1.5 py-0.5 text-xs leading-none font-semibold text-white ${matchedClass}`
+                const sizeClass = compact
+                    ? 'text-xs leading-none md:text-sm'
                     : 'text-xs leading-none'
+                const labelClass = correct
+                    ? `rounded-md px-1.5 py-0.5 font-semibold text-white ${sizeClass} ${matchedClass}`
+                    : sizeClass
                 if (!country) {
                     return (
                         <span key={part} className={fade}>
@@ -141,7 +144,9 @@ function NationalityValue({
                             alt={country.name}
                             width={0}
                             height={0}
-                            className={compact ? 'h-8 w-8' : 'h-10 w-10'}
+                            className={
+                                compact ? 'h-8 w-8 md:h-9 md:w-9' : 'h-10 w-10'
+                            }
                         />
                         <span className={labelClass}>{label}</span>
                     </span>
@@ -249,7 +254,7 @@ export default function AttributeCell({
             <div
                 className={
                     card
-                        ? `relative flex h-full min-h-[4.75rem] flex-col items-center overflow-hidden rounded-xl px-1.5 pt-2 pb-2 text-center text-white ${palette[status]}`
+                        ? `relative flex h-full min-h-[4.75rem] flex-col items-center overflow-hidden rounded-xl px-1.5 pt-2 pb-2 text-center text-white md:min-h-[5.5rem] md:px-2 md:pt-2.5 md:pb-2.5 ${palette[status]}`
                         : `absolute inset-0 flex items-center justify-center overflow-hidden rounded-md px-2 text-center text-sm font-semibold text-white ${palette[status]}`
                 }
                 style={{
@@ -278,7 +283,7 @@ export default function AttributeCell({
                 )}
                 {card && label ? (
                     <span
-                        className={`relative z-10 w-full shrink-0 text-[9px] leading-none tracking-[0.14em] uppercase`}
+                        className={`relative z-10 w-full shrink-0 text-[9px] leading-none tracking-[0.14em] uppercase md:text-xs`}
                     >
                         {label}
                     </span>

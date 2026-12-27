@@ -583,6 +583,7 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                     onVolumeChange={setVolume}
                     disabled={!previewUrl || loading || roundLoading}
                     largePlayButton
+                    playButtonClassName='bg-pink-600 text-white hover:bg-pink-700'
                     className='flex items-center justify-center gap-4'
                 />
 

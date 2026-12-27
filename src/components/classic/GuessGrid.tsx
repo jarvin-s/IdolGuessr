@@ -43,7 +43,9 @@ export default function GuessGrid({
 
     if (cards) {
         return (
-            <div className={`mt-6 flex flex-col gap-3 ${proximaNova.className}`}>
+            <div
+                className={`mx-auto mt-6 flex w-full max-w-md flex-col gap-3 ${proximaNova.className}`}
+            >
                 {rows.map((guess) => (
                     <GuessCard
                         key={guess.id}

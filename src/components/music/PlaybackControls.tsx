@@ -43,6 +43,7 @@ export interface PlaybackControlsProps {
     disabled?: boolean
     leftSlot?: ReactNode
     largePlayButton?: boolean
+    playButtonClassName?: string
     className?: string
 }
 
@@ -56,6 +57,7 @@ export default function PlaybackControls({
     disabled = false,
     leftSlot,
     largePlayButton = false,
+    playButtonClassName = 'bg-black text-white dark:bg-white dark:text-black',
     className = 'mt-2 flex items-center justify-center gap-3',
 }: PlaybackControlsProps) {
     return (
@@ -66,7 +68,7 @@ export default function PlaybackControls({
                 onClick={onTogglePlay}
                 disabled={disabled}
                 aria-label={playing ? stopAriaLabel : playAriaLabel}
-                className={`flex cursor-pointer items-center justify-center rounded-full bg-black text-white transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-black ${
+                className={`flex cursor-pointer items-center justify-center rounded-full transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${playButtonClassName} ${
                     largePlayButton ? 'h-12 w-12 shadow-md' : 'h-7 w-7'
                 }`}
             >
