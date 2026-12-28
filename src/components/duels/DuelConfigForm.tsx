@@ -245,28 +245,38 @@ export default function DuelConfigForm({
             {song ? (
                 <div className='space-y-4'>
                     <div>
-                        <label
-                            className={disabled
-                                ? 'flex cursor-not-allowed items-center gap-2 text-sm font-medium text-gray-700 opacity-50 dark:text-zinc-300'
-                                : 'flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-zinc-300'}
-                        >
-                            <input
-                                type='checkbox'
-                                checked={popular}
-                                onChange={(event) => {
-                                    setGroupsOpen(false)
-                                    onChange({
-                                        ...value,
-                                        encore_pool: event.target.checked
-                                            ? 'popular'
-                                            : 'all',
-                                    })
-                                }}
-                                disabled={disabled}
-                                className='h-4 w-4 accent-pink-600 disabled:cursor-not-allowed'
-                            />
-                            Top 100 popular songs
-                        </label>
+                        <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                            <label
+                                className={disabled
+                                    ? 'flex cursor-not-allowed items-center gap-2 text-sm font-medium text-gray-700 opacity-50 dark:text-zinc-300'
+                                    : 'flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-zinc-300'}
+                            >
+                                <input
+                                    type='checkbox'
+                                    checked={popular}
+                                    onChange={(event) => {
+                                        setGroupsOpen(false)
+                                        onChange({
+                                            ...value,
+                                            encore_pool: event.target.checked
+                                                ? 'popular'
+                                                : 'all',
+                                        })
+                                    }}
+                                    disabled={disabled}
+                                    className='h-4 w-4 accent-pink-600 disabled:cursor-not-allowed'
+                                />
+                                Top 100 popular songs
+                            </label>
+                            <a
+                                href='/encore/top-100'
+                                target='_blank'
+                                rel='noopener noreferrer'
+                                className='text-sm font-medium text-pink-600 underline-offset-2 hover:underline dark:text-pink-400'
+                            >
+                                See Top 100
+                            </a>
+                        </div>
                         {popular ? (
                             <p className='mt-2 text-xs text-gray-500 dark:text-zinc-400'>
                                 Uses the current most popular K-pop songs.

@@ -1,56 +1,106 @@
 -- 014_party_encore_popular.sql
 -- Adds a refreshable Top 100 popular K-pop pool for Party Encore rounds.
 -- Marks music_tracks.in_encore_popular the same way in_unshuffled / in_encore
--- already mark catalogue membership. When this pool is selected, Party
--- group type, generation, and specific-group filters are ignored. Previous
--- filters are retained so they apply again when the pool is deselected.
+-- already mark catalogue membership, and stores encore_popular_rank (1..100)
+-- so the public chart can stay in ranked order after a refresh.
+-- When this pool is selected, Party group type, generation, and specific-group
+-- filters are ignored. Previous filters are retained so they apply again when
+-- the pool is deselected.
 -- Solo Encore, Unshuffled, Visual, Classic, ranked queue,
 -- host rules, and duel cron are unchanged.
 -- Apply to the target database after merge. Do not run this from the app.
--- Refresh later: set in_encore_popular = false, then set it true for the new
--- track ids. The music_tracks_bump trigger updates music_catalog_meta.
+-- Refresh later: set in_encore_popular = false and encore_popular_rank = null,
+-- then set both for the new track ids and ranks.
+-- The music_tracks_bump trigger updates music_catalog_meta.
 
 begin;
 
 alter table public.music_tracks
     add column if not exists in_encore_popular boolean not null default false;
 
+alter table public.music_tracks
+    add column if not exists encore_popular_rank smallint;
+
+alter table public.music_tracks
+    drop constraint if exists music_tracks_encore_popular_rank_check;
+
 create index if not exists music_tracks_encore_popular_idx
     on public.music_tracks (id)
     where in_encore_popular and in_encore and playable;
 
--- Seed the 2026-12-27 Top 100. Idempotent: clear the flag, then mark these ids.
+-- Seed the 2026-12-27 Top 100. Idempotent: clear the flag and rank, then mark these ids.
 update public.music_tracks
-set in_encore_popular = false
-where in_encore_popular;
+set in_encore_popular = false,
+    encore_popular_rank = null
+where in_encore_popular
+   or encore_popular_rank is not null;
 
-update public.music_tracks
-set in_encore_popular = true
-where id in (
-    1530, 159, 4672, 174, 1046, 160, 148, 4552, 4143, 209,
-    165, 836, 237, 2297, 1988, 69, 13, 4689, 306, 67,
-    4720, 2295, 2962, 2296, 2302, 4144, 5, 238, 2862, 6,
-    4571, 228, 60, 1222, 243, 245, 2299, 2300, 2305, 4556,
-    2303, 4139, 1991, 2298, 2301, 1815, 2308, 2309, 141, 147,
-    227, 2312, 66, 68, 240, 1416, 175, 239, 154, 298,
-    875, 1177, 162, 1483, 177, 307, 210, 161, 164, 22,
-    2863, 44, 2294, 300, 226, 136, 52, 80, 176, 77,
-    254, 1816, 19, 357, 212, 182, 297, 54, 85, 135,
-    178, 241, 70, 4688, 211, 179, 255, 81, 834, 358
-);
+update public.music_tracks t
+set in_encore_popular = true,
+    encore_popular_rank = v.rank
+from (
+    values
+        (1530, 1), (159, 2), (4672, 3), (174, 4), (1046, 5),
+        (160, 6), (148, 7), (4552, 8), (4143, 9), (209, 10),
+        (165, 11), (836, 12), (237, 13), (2297, 14), (1988, 15),
+        (69, 16), (13, 17), (4689, 18), (306, 19), (67, 20),
+        (4720, 21), (2295, 22), (2962, 23), (2296, 24), (2302, 25),
+        (4144, 26), (5, 27), (238, 28), (2862, 29), (6, 30),
+        (4571, 31), (228, 32), (60, 33), (1222, 34), (243, 35),
+        (245, 36), (2299, 37), (2300, 38), (2305, 39), (4556, 40),
+        (2303, 41), (4139, 42), (1991, 43), (2298, 44), (2301, 45),
+        (1815, 46), (2308, 47), (2309, 48), (141, 49), (147, 50),
+        (227, 51), (2312, 52), (66, 53), (68, 54), (240, 55),
+        (1416, 56), (175, 57), (239, 58), (154, 59), (298, 60),
+        (875, 61), (1177, 62), (162, 63), (1483, 64), (177, 65),
+        (307, 66), (210, 67), (161, 68), (164, 69), (22, 70),
+        (2863, 71), (44, 72), (2294, 73), (300, 74), (226, 75),
+        (136, 76), (52, 77), (80, 78), (176, 79), (77, 80),
+        (254, 81), (1816, 82), (19, 83), (357, 84), (212, 85),
+        (182, 86), (297, 87), (54, 88), (85, 89), (135, 90),
+        (178, 91), (241, 92), (70, 93), (4688, 94), (211, 95),
+        (179, 96), (255, 97), (81, 98), (834, 99), (358, 100)
+) as v(id, rank)
+where t.id = v.id;
+
+alter table public.music_tracks
+    add constraint music_tracks_encore_popular_rank_check
+    check (
+        (
+            in_encore_popular
+            and encore_popular_rank between 1 and 100
+        )
+        or (
+            not in_encore_popular
+            and encore_popular_rank is null
+        )
+    );
+
+create unique index if not exists music_tracks_encore_popular_rank_key
+    on public.music_tracks (encore_popular_rank)
+    where encore_popular_rank is not null;
 
 do $$
 declare
     v_count integer;
+    v_ranks integer;
 begin
     select count(*) into v_count
     from public.music_tracks
     where in_encore_popular
       and in_encore
       and playable
-      and preview_url is not null;
+      and preview_url is not null
+      and encore_popular_rank between 1 and 100;
     if v_count <> 100 then
         raise exception 'expected 100 popular encore tracks, found %', v_count;
+    end if;
+
+    select count(distinct encore_popular_rank) into v_ranks
+    from public.music_tracks
+    where in_encore_popular;
+    if v_ranks <> 100 then
+        raise exception 'expected 100 unique popular ranks, found %', v_ranks;
     end if;
 end $$;
 
@@ -442,11 +492,40 @@ begin
 end;
 $function$;
 
+create or replace function public.get_encore_popular_chart()
+returns jsonb
+language sql
+stable
+security definer
+set search_path to 'public'
+as $function$
+    select coalesce(
+        jsonb_agg(
+            jsonb_build_object(
+                'rank', t.encore_popular_rank,
+                'id', t.id,
+                'title', t.title,
+                'artist_name', t.artist_name,
+                'group_name', t.group_name,
+                'artwork_url', t.artwork_url
+            )
+            order by t.encore_popular_rank
+        ),
+        '[]'::jsonb
+    )
+    from public.music_tracks t
+    where t.in_encore_popular
+      and t.encore_popular_rank is not null;
+$function$;
+
 revoke all on function public.get_encore_groups(boolean) from public;
 grant execute on function public.get_encore_groups(boolean) to anon, authenticated, service_role;
 
 revoke all on function public.get_encore_catalog() from public;
 grant execute on function public.get_encore_catalog() to anon, authenticated, service_role;
+
+revoke all on function public.get_encore_popular_chart() from public;
+grant execute on function public.get_encore_popular_chart() to anon, authenticated, service_role;
 
 revoke all on function public._duel_normalize_config(jsonb) from public;
 revoke all on function public._duel_pick_encore(jsonb, bigint[]) from public;

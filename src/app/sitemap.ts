@@ -35,6 +35,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
                       url: `${baseUrl}/encore`,
                       lastModified: new Date(),
                   },
+                  {
+                      url: `${baseUrl}/encore/top-100`,
+                      lastModified: new Date(),
+                  },
               ]
             : []),
         {
