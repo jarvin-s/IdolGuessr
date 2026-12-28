@@ -59,10 +59,10 @@ export default function EncoreTop100Chart() {
                 <h1
                     className={`${maleoTrials.className} text-[40px] leading-[0.9] tracking-[0.04em] uppercase sm:text-[52px]`}
                 >
-                    Top 100 popular
+                    Top 100
                 </h1>
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
-                    The current most popular K-pop songs, ranked 1 to 100.
+                    The most popular K-pop songs currently.
                 </p>
                 <label className='mt-6 block'>
                     <span className='sr-only'>Search the Top 100</span>
@@ -71,7 +71,7 @@ export default function EncoreTop100Chart() {
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                         placeholder='Search title or artist'
-                        className='w-full rounded-md border-2 border-gray-200 bg-white px-3 py-2 text-base outline-none transition-colors focus:border-pink-600 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-pink-500'
+                        className='w-full rounded-full border-2 border-gray-200 bg-white px-3 py-2 text-base outline-none transition-colors focus:border-pink-600 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-pink-500'
                     />
                 </label>
                 {loading ? (
