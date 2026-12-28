@@ -203,6 +203,53 @@ export async function getEncoreDaily(): Promise<EncoreDailyRound> {
     return data as EncoreDailyRound
 }
 
+export interface EncoreDailyDates {
+    dates: string[]
+    firstDate: string | null
+    lastDate: string | null
+}
+
+export async function getAvailableEncoreDailyDates(): Promise<EncoreDailyDates> {
+    const { data, error } = await supabase.rpc(
+        'get_available_encore_daily_dates'
+    )
+    if (error) return { dates: [], firstDate: null, lastDate: null }
+    const dates = ((data ?? []) as { play_date?: string }[])
+        .map((row) => String(row.play_date ?? '').slice(0, 10))
+        .filter((date) => date.length === 10)
+    return {
+        dates,
+        firstDate: dates.length > 0 ? dates[0] : null,
+        lastDate: dates.length > 0 ? dates[dates.length - 1] : null,
+    }
+}
+
+export async function getEncoreDailyByDate(
+    date: string
+): Promise<EncoreDailyRound> {
+    await ensureAuthenticated()
+    const { data, error } = await supabase.rpc('get_encore_daily_by_date', {
+        p_play_date: date,
+    })
+    if (error) throw error
+    return data as EncoreDailyRound
+}
+
+export async function submitEncoreHistoryGuess(
+    date: string,
+    guessId: number | null,
+    guesses: EncoreGuessEntry[]
+): Promise<EncoreGuessResponse> {
+    await ensureAuthenticated()
+    const { data, error } = await supabase.rpc('submit_encore_history_guess', {
+        p_play_date: date,
+        p_guess_id: guessId,
+        p_guesses: guesses,
+    })
+    if (error) throw error
+    return data as EncoreGuessResponse
+}
+
 export async function startEncoreRound(
     groups: string[] = [],
     exclude: number[] = []

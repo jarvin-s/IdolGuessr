@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import type { MusicGame, PlayMode } from '@/lib/music'
 import NextDailyCountdown from '@/components/game/NextDailyCountdown'
 
@@ -20,6 +21,8 @@ export interface MusicResultModalProps {
     onNextSong?: () => void
     onPlayAgain?: () => void
     onExitHistory?: () => void
+    onPastSongs?: () => void
+    infiniteHref?: string
     onClose: () => void
 }
 
@@ -39,8 +42,37 @@ export default function MusicResultModal({
     onNextSong,
     onPlayAgain,
     onExitHistory,
+    onPastSongs,
+    infiniteHref,
     onClose,
 }: MusicResultModalProps) {
+    const playMore =
+        mode === 'daily' && (onPastSongs || infiniteHref) ? (
+            <div className='mt-4'>
+                <p className='text-sm text-gray-600 dark:text-zinc-400'>
+                    Play a past day, or keep going in Infinite.
+                </p>
+                <div className='mt-3 flex flex-col gap-2'>
+                    {onPastSongs ? (
+                        <button
+                            type='button'
+                            onClick={onPastSongs}
+                            className='w-full cursor-pointer rounded-full border-2 border-pink-700 py-3 font-semibold text-pink-700 transition-colors hover:bg-pink-700/10'
+                        >
+                            Past songs
+                        </button>
+                    ) : null}
+                    {infiniteHref ? (
+                        <Link
+                            href={infiniteHref}
+                            className='flex w-full cursor-pointer items-center justify-center rounded-full bg-pink-600 py-3 font-semibold text-white transition-colors hover:bg-pink-700'
+                        >
+                            Play Infinite
+                        </Link>
+                    ) : null}
+                </div>
+            </div>
+        ) : null
     if (!open) return null
 
     return (
@@ -82,6 +114,7 @@ export default function MusicResultModal({
                             endAt={dailyCountdown.endAt}
                             serverNow={dailyCountdown.serverNow}
                         />
+                        {playMore}
                         <button
                             type='button'
                             onClick={onClose}
@@ -101,6 +134,7 @@ export default function MusicResultModal({
                                 Back to today
                             </button>
                         )}
+                        {playMore}
                         <button
                             type='button'
                             onClick={onClose}

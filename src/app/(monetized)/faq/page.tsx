@@ -86,15 +86,15 @@ const sections: FaqSection[] = [
             {
                 question: 'Can I play puzzles from previous days?',
                 plainAnswer:
-                    'Yes. In Visual Daily or Classic Daily, open the menu and choose Past idols. In Unshuffled Daily, choose Past songs. After you finish an old Classic daily, Play another idol opens the calendar again.',
+                    'Yes. In Visual Daily or Classic Daily, open the menu and choose Past idols. In Unshuffled Daily or Encore Daily, choose Past songs. After you finish an old Classic daily, Play another idol opens the calendar again.',
                 answer: (
                     <p>
                         Yes. In Visual Daily or Classic Daily, open the menu
                         and choose <strong>Past idols</strong>. In Unshuffled
-                        Daily, choose <strong>Past songs</strong>. After you
-                        finish an old Classic daily,{' '}
-                        <strong>Play another idol</strong> opens the calendar
-                        again.
+                        Daily or Encore Daily, choose{' '}
+                        <strong>Past songs</strong>. After you finish an old
+                        Classic daily, <strong>Play another idol</strong> opens
+                        the calendar again.
                     </p>
                 ),
             },

@@ -6,6 +6,7 @@ import posthog from 'posthog-js'
 import GameHeader from '@/components/game/GameHeader'
 import EncoreFilterModal from '@/components/filters/EncoreFilterModal'
 import FeedbackModal from '@/components/modals/FeedbackModal'
+import HistoryModal from '@/components/modals/HistoryModal'
 import AppleMusicCredit from '@/components/music/AppleMusicCredit'
 import MusicResultModal from '@/components/music/MusicResultModal'
 import MusicRulesModal from '@/components/music/MusicRulesModal'
@@ -17,12 +18,14 @@ import EncoreSearchInput from '@/components/encore/EncoreSearchInput'
 import StageBar from '@/components/encore/StageBar'
 import GuessDistribution from '@/components/stats/GuessDistribution'
 import { useSnippetPlayer } from '@/hooks/useSnippetPlayer'
-import type { PlayMode } from '@/lib/music'
+import { MUSIC_GAMES, type PlayMode } from '@/lib/music'
 import { getEncoreStreak, subscribePlayer } from '@/lib/player'
 import {
     deriveStageStatuses,
+    getAvailableEncoreDailyDates,
     getEncoreCatalog,
     getEncoreDaily,
+    getEncoreDailyByDate,
     getEncoreGroups,
     pointsForStage,
     reportEncorePreviewFailure,
@@ -31,7 +34,9 @@ import {
     ENCORE_STAGES,
     startEncoreRound,
     submitEncoreGuess,
+    submitEncoreHistoryGuess,
     type EncoreAnswer,
+    type EncoreDailyRound,
     type EncoreGroup,
     type EncoreGuessEntry,
     type EncoreStreakPayload,
@@ -58,6 +63,34 @@ import { encoreShareText } from '@/utils/shareText'
 
 const RECENT_LIMIT = 50
 const REVEAL_PREVIEW_SEC = 15
+
+function formatHistoryDate(dateStr: string) {
+    const date = new Date(dateStr + 'T00:00:00')
+    return date.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+    })
+}
+
+interface TodayEncoreSession {
+    started: boolean
+    status: 'playing' | 'won' | 'lost'
+    stage: number
+    guesses: EncoreGuessEntry[]
+    answer: EncoreAnswer | null
+    previewUrl: string | null
+    clipStartMs: number
+    dailyInfo: {
+        dailyId: number
+        number: number
+        endAt: string
+        serverNow: string
+    } | null
+    resultDismissed: boolean
+    hasPlayedFirstClip: boolean
+}
 
 export default function EncoreGame({ mode }: { mode: PlayMode }) {
     const [started, setStarted] = useState(mode === 'infinite')
@@ -111,14 +144,25 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
     const [filterOpen, setFilterOpen] = useState(false)
     const [showRules, setShowRules] = useState(false)
     const [showFeedback, setShowFeedback] = useState(false)
+    const [showHistory, setShowHistory] = useState(false)
+    const [historyDate, setHistoryDate] = useState<string | null>(null)
+    const [historyDaily, setHistoryDaily] = useState<EncoreDailyRound | null>(
+        null
+    )
     const [resultDismissed, setResultDismissed] = useState(false)
     const [copied, setCopied] = useState(false)
     const [hasPlayedFirstClip, setHasPlayedFirstClip] = useState(false)
     const failureReportedRef = useRef<string | null>(null)
+    const todaySession = useRef<TodayEncoreSession | null>(null)
+    const inHistory = historyDate !== null && historyDaily !== null
 
     const handlePreviewLoadError = useCallback(() => {
         if (!previewUrl || failureReportedRef.current === previewUrl) return
         failureReportedRef.current = previewUrl
+        if (inHistory) {
+            setError('Could not load the song preview. Please try again.')
+            return
+        }
         void reportEncorePreviewFailure(
             mode,
             resolveEncoreFilterGroups(encoreGroups, {
@@ -141,7 +185,15 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
             .catch(() => {
                 setError('Could not load the song preview. Please try again.')
             })
-    }, [mode, previewUrl, selectedGroups, encoreGroups, groupType, gens])
+    }, [
+        mode,
+        previewUrl,
+        selectedGroups,
+        encoreGroups,
+        groupType,
+        gens,
+        inHistory,
+    ])
 
     const {
         playRange,
@@ -373,13 +425,14 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                         won: res.status === 'won',
                         stage: res.stage,
                         points: pts,
+                        history: inHistory,
                     })
                 } catch {
                     // Ignore analytics errors.
                 }
             }
         },
-        [mode]
+        [mode, inHistory]
     )
 
     const handleGuess = useCallback(
@@ -388,11 +441,18 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
             setSubmitting(true)
             stop()
             try {
-                const res = await submitEncoreGuess(mode, item.id)
+                const res =
+                    inHistory && historyDate
+                        ? await submitEncoreHistoryGuess(
+                              historyDate,
+                              item.id,
+                              guesses
+                          )
+                        : await submitEncoreGuess(mode, item.id)
                 setStatus(res.status)
                 setStage(res.stage)
                 setGuesses(res.guesses)
-                if (res.streak) setStreak(res.streak)
+                if (res.streak && !inHistory) setStreak(res.streak)
                 if (res.answer) setAnswer(res.answer)
                 recordCompletedTrack(res)
                 if (res.status === 'won' || res.status === 'lost') {
@@ -421,6 +481,9 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
             playRange,
             clipStartSec,
             clipStartMs,
+            inHistory,
+            historyDate,
+            guesses,
         ]
     )
 
@@ -444,6 +507,7 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
             posthog.capture('encore_game_round_skipped', {
                 mode,
                 stage: prevStage,
+                history: inHistory,
             })
         } catch {
             // Ignore analytics errors.
@@ -451,11 +515,18 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
 
         setSubmitting(true)
         try {
-            const res = await submitEncoreGuess(mode, null)
+            const res =
+                inHistory && historyDate
+                    ? await submitEncoreHistoryGuess(
+                          historyDate,
+                          null,
+                          prevGuesses
+                      )
+                    : await submitEncoreGuess(mode, null)
             setStatus(res.status)
             setStage(res.stage)
             setGuesses(res.guesses)
-            if (res.streak) setStreak(res.streak)
+            if (res.streak && !inHistory) setStreak(res.streak)
             if (res.answer) setAnswer(res.answer)
             recordCompletedTrack(res)
             if (res.status === 'lost') {
@@ -481,6 +552,8 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
         playRange,
         clipStartSec,
         clipStartMs,
+        inHistory,
+        historyDate,
     ])
 
     const handleApplyFilters = useCallback(
@@ -496,6 +569,101 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
         },
         [loadInfiniteRound, encoreGroups]
     )
+
+    const applyDailyRound = useCallback((daily: EncoreDailyRound) => {
+        setDailyInfo({
+            dailyId: daily.daily_id,
+            number: daily.number,
+            endAt: daily.end_at,
+            serverNow: daily.server_now,
+        })
+        setPreviewUrl(daily.preview_url)
+        setClipStartMs(daily.clip_start_ms ?? 0)
+        setStatus(daily.state.status)
+        setStage(daily.state.stage)
+        setGuesses(daily.state.guesses ?? [])
+        setAnswer(daily.answer ?? null)
+        setResultDismissed(false)
+        setHasPlayedFirstClip(false)
+        failureReportedRef.current = null
+    }, [])
+
+    const handleSelectHistoryDate = useCallback(
+        async (date: string) => {
+            setShowHistory(false)
+            setError('')
+            stop()
+            if (!inHistory) {
+                todaySession.current = {
+                    started,
+                    status,
+                    stage,
+                    guesses,
+                    answer,
+                    previewUrl,
+                    clipStartMs,
+                    dailyInfo,
+                    resultDismissed,
+                    hasPlayedFirstClip,
+                }
+            }
+            try {
+                const past = await getEncoreDailyByDate(date)
+                setHistoryDate(date)
+                setHistoryDaily(past)
+                applyDailyRound(past)
+                setStarted(false)
+                if (catalog.length === 0) {
+                    const items = await getEncoreCatalog(past.catalog_version)
+                    setCatalog(items)
+                }
+            } catch (err) {
+                todaySession.current = inHistory ? todaySession.current : null
+                setError(
+                    err instanceof Error
+                        ? err.message
+                        : 'There is no song for that date'
+                )
+            }
+        },
+        [
+            inHistory,
+            started,
+            status,
+            stage,
+            guesses,
+            answer,
+            previewUrl,
+            clipStartMs,
+            dailyInfo,
+            resultDismissed,
+            hasPlayedFirstClip,
+            stop,
+            applyDailyRound,
+            catalog.length,
+        ]
+    )
+
+    const handleExitHistoryMode = useCallback(() => {
+        stop()
+        const session = todaySession.current
+        todaySession.current = null
+        setHistoryDate(null)
+        setHistoryDaily(null)
+        setError('')
+        if (!session) return
+        setStarted(session.started)
+        setStatus(session.status)
+        setStage(session.stage)
+        setGuesses(session.guesses)
+        setAnswer(session.answer)
+        setPreviewUrl(session.previewUrl)
+        setClipStartMs(session.clipStartMs)
+        setDailyInfo(session.dailyInfo)
+        setResultDismissed(session.resultDismissed)
+        setHasPlayedFirstClip(session.hasPlayedFirstClip)
+        failureReportedRef.current = null
+    }, [stop])
 
     const handleShare = useCallback(() => {
         const text = encoreShareText(
@@ -517,15 +685,54 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
     return (
         <main className='min-h-screen pb-16'>
             <div className='mx-auto w-full sm:max-w-md'>
-                <GameHeader
-                    timer=''
-                    gameMode='encore'
-                    onGameModeChange={() => {}}
-                    showModeToggle={false}
-                    onShowHelp={() => setShowRules(true)}
-                    onShowFeedback={() => setShowFeedback(true)}
-                    currentStreak={streak?.current_streak ?? 0}
-                />
+                {inHistory ? (
+                    <div className='flex items-center justify-between px-4 pt-3'>
+                        <button
+                            type='button'
+                            onClick={handleExitHistoryMode}
+                            className='flex cursor-pointer items-center gap-2 rounded-full bg-gray-100 px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700'
+                        >
+                            <svg
+                                className='h-4 w-4'
+                                fill='none'
+                                stroke='currentColor'
+                                viewBox='0 0 24 24'
+                            >
+                                <path
+                                    strokeLinecap='round'
+                                    strokeLinejoin='round'
+                                    strokeWidth={2}
+                                    d='M10 19l-7-7m0 0l7-7m-7 7h18'
+                                />
+                            </svg>
+                            Back to today
+                        </button>
+                        <div className='flex flex-col items-end text-right'>
+                            <div className='text-xs font-medium text-gray-400 dark:text-zinc-500'>
+                                PAST SONG
+                            </div>
+                            <div className='text-sm font-medium text-pink-600'>
+                                {formatHistoryDate(historyDate!)}
+                            </div>
+                        </div>
+                    </div>
+                ) : (
+                    <GameHeader
+                        timer=''
+                        gameMode='encore'
+                        onGameModeChange={() => {}}
+                        showModeToggle={false}
+                        onShowHelp={() => setShowRules(true)}
+                        onShowFeedback={() => setShowFeedback(true)}
+                        onShowHistory={
+                            mode === 'daily'
+                                ? () => setShowHistory(true)
+                                : undefined
+                        }
+                        historyLabel='Past songs'
+                        currentStreak={streak?.current_streak ?? 0}
+                    />
+                )}
             </div>
 
             <div className='mx-auto mt-6 flex w-full max-w-md flex-col items-center gap-5 px-4'>
@@ -666,6 +873,7 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                             )}
 
                             {mode === 'daily' &&
+                                !inHistory &&
                                 streak &&
                                 streak.total_wins > 0 && (
                                     <div className='pt-2'>
@@ -687,17 +895,34 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                         </div>
                     }
                     dailyCountdown={
-                        mode === 'daily' && dailyInfo
+                        mode === 'daily' && dailyInfo && !inHistory
                             ? {
                                   endAt: dailyInfo.endAt,
                                   serverNow: dailyInfo.serverNow,
                               }
                             : null
                     }
+                    inHistory={inHistory}
                     loading={roundLoading}
                     onNextSong={
                         mode === 'infinite'
                             ? () => void loadInfiniteRound()
+                            : undefined
+                    }
+                    onExitHistory={
+                        inHistory ? handleExitHistoryMode : undefined
+                    }
+                    onPastSongs={
+                        mode === 'daily'
+                            ? () => {
+                                  setResultDismissed(true)
+                                  setShowHistory(true)
+                              }
+                            : undefined
+                    }
+                    infiniteHref={
+                        mode === 'daily'
+                            ? MUSIC_GAMES.encore.infinitePath
                             : undefined
                     }
                     onClose={() => setResultDismissed(true)}
@@ -711,11 +936,28 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                     mode={mode}
                     loading={loading || roundLoading}
                     error={error}
+                    past={inHistory}
+                    onPastSongs={() => setShowHistory(true)}
                     onStart={() => {
-                        saveMusicStartSeen('encore')
+                        if (!inHistory) saveMusicStartSeen('encore')
                         setStarted(true)
                         void unlock()
                     }}
+                />
+            )}
+
+            {mode === 'daily' && (
+                <HistoryModal
+                    isOpen={showHistory}
+                    onClose={() => setShowHistory(false)}
+                    onSelectDate={(date) => {
+                        void handleSelectHistoryDate(date)
+                    }}
+                    onBack={() => setShowHistory(false)}
+                    loadDates={getAvailableEncoreDailyDates}
+                    title='Past Songs'
+                    description="Select a date to play that day's song."
+                    footnote='Highlighted dates have past songs available to play'
                 />
             )}
 
