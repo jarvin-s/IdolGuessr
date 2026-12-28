@@ -62,7 +62,7 @@ export default function EncoreTop100Chart() {
                     Top 100
                 </h1>
                 <p className='mt-2 text-base text-gray-500 dark:text-zinc-400'>
-                    The most popular K-pop songs currently.
+                    The current most popular K-pop songs .
                 </p>
                 <label className='mt-6 block'>
                     <span className='sr-only'>Search the Top 100</span>
