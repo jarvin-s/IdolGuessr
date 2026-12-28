@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef } from 'react'
+import { forwardRef, useLayoutEffect, useRef } from 'react'
 import {
     AnimatePresence,
     motion,
@@ -140,6 +140,50 @@ const PartyGetReady = forwardRef<
     const teamOne = active.filter((player) => player.team === 1)
     const teamTwo = active.filter((player) => player.team === 2)
     const item = itemVariants(reduce)
+    const teamOnePanelRef = useRef<HTMLDivElement>(null)
+    const teamTwoPanelRef = useRef<HTMLDivElement>(null)
+
+    useLayoutEffect(() => {
+        const left = teamOnePanelRef.current
+        const right = teamTwoPanelRef.current
+        if (!left || !right) return
+
+        let lastHeight = ''
+        const measure = (panel: HTMLDivElement) => {
+            const previous = panel.style.minHeight
+            panel.style.minHeight = ''
+            const height = panel.offsetHeight
+            panel.style.minHeight = previous
+            return height
+        }
+        const sync = () => {
+            const height = `${Math.max(measure(left), measure(right))}px`
+            if (
+                height === lastHeight &&
+                left.style.minHeight === height &&
+                right.style.minHeight === height
+            ) {
+                return
+            }
+            lastHeight = height
+            left.style.minHeight = height
+            right.style.minHeight = height
+        }
+
+        sync()
+        const observer = new ResizeObserver(sync)
+        observer.observe(left)
+        observer.observe(right)
+        if (left.firstElementChild) observer.observe(left.firstElementChild)
+        if (right.firstElementChild) observer.observe(right.firstElementChild)
+        window.addEventListener('resize', sync)
+        return () => {
+            observer.disconnect()
+            window.removeEventListener('resize', sync)
+            left.style.minHeight = ''
+            right.style.minHeight = ''
+        }
+    }, [teamOne.length, teamTwo.length])
 
     return (
         <motion.main
@@ -245,9 +289,13 @@ const PartyGetReady = forwardRef<
                                 },
                             },
                         }}
-                        className='relative grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-0'
+                        className='relative grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-0'
                     >
-                        <motion.div variants={teamVariants(reduce, 'left')}>
+                        <motion.div
+                            ref={teamOnePanelRef}
+                            variants={teamVariants(reduce, 'left')}
+                            className='flex h-full'
+                        >
                             <TeamPanel
                                 team={1}
                                 players={teamOne}
@@ -256,7 +304,11 @@ const PartyGetReady = forwardRef<
                                 hostId={hostId}
                             />
                         </motion.div>
-                        <motion.div variants={teamVariants(reduce, 'right')}>
+                        <motion.div
+                            ref={teamTwoPanelRef}
+                            variants={teamVariants(reduce, 'right')}
+                            className='flex h-full'
+                        >
                             <TeamPanel
                                 team={2}
                                 players={teamTwo}
@@ -321,7 +373,7 @@ function TeamPanel({
 }) {
     return (
         <section
-            className={`flex min-h-[16rem] flex-col px-4 py-4 sm:min-h-[22rem] sm:px-6 sm:py-5 ${
+            className={`flex h-full min-h-[16rem] w-full flex-col px-4 py-4 sm:min-h-[22rem] sm:px-6 sm:py-5 ${
                 mine ? 'bg-[#d4146a]' : 'bg-[#222222]'
             }`}
         >

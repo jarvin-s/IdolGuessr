@@ -89,9 +89,10 @@ export interface EncoreGuessResponse {
     answer?: EncoreAnswer | null
 }
 
-const CATALOG_CACHE_KEY = 'encore-catalog-v2'
+const CATALOG_CACHE_KEY = 'encore-catalog-v3'
 let memoryCatalog: { version: number; items: EncoreCatalogItem[] } | null = null
 let memoryGroups: EncoreGroup[] | null = null
+let memoryPopularGroups: EncoreGroup[] | null = null
 
 async function ensureAuthenticated(): Promise<void> {
     const {
@@ -130,7 +131,8 @@ export async function getEncoreCatalog(
                 if (
                     parsed.version === version &&
                     Array.isArray(parsed.items) &&
-                    parsed.items.length > 0
+                    parsed.items.length > 0 &&
+                    parsed.items.every((item) => typeof item.popular === 'boolean')
                 ) {
                     memoryCatalog = { version, items: parsed.items }
                     return parsed.items
@@ -151,6 +153,7 @@ export async function getEncoreCatalog(
         search_terms: String(row.search_terms ?? ''),
         gen: row.gen != null ? Number(row.gen) : null,
         group_category: row.group_category ? String(row.group_category) : null,
+        popular: Boolean(row.popular),
     }))
 
     memoryCatalog = { version, items }
@@ -167,10 +170,14 @@ export async function getEncoreCatalog(
     return items
 }
 
-export async function getEncoreGroups(): Promise<EncoreGroup[]> {
-    if (memoryGroups) return memoryGroups
+export async function getEncoreGroups(popular = false): Promise<EncoreGroup[]> {
+    if (popular && memoryPopularGroups) return memoryPopularGroups
+    if (!popular && memoryGroups) return memoryGroups
     await ensureAuthenticated()
-    const { data, error } = await supabase.rpc('get_encore_groups')
+    const { data, error } = await supabase.rpc(
+        'get_encore_groups',
+        popular ? { p_popular: true } : undefined
+    )
     if (error) throw error
     const rows = (data ?? []) as {
         name: string
@@ -178,13 +185,15 @@ export async function getEncoreGroups(): Promise<EncoreGroup[]> {
         gen: number | null
         group_category: string | null
     }[]
-    memoryGroups = rows.map((r) => ({
+    const groups = rows.map((r) => ({
         name: r.name,
         count: Number(r.song_count),
         gen: r.gen != null ? Number(r.gen) : null,
         category: r.group_category ?? null,
     }))
-    return memoryGroups
+    if (popular) memoryPopularGroups = groups
+    else memoryGroups = groups
+    return groups
 }
 
 export async function getEncoreDaily(): Promise<EncoreDailyRound> {

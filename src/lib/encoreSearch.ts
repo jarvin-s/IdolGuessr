@@ -6,6 +6,7 @@ export interface EncoreCatalogItem {
     search_terms: string
     gen?: number | null
     group_category?: string | null
+    popular?: boolean
 }
 
 export function normalizeEncoreText(value: string): string {
