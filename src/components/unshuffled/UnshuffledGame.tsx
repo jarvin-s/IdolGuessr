@@ -791,7 +791,7 @@ export default function UnshuffledGame({ mode }: { mode: UnshuffledMode }) {
                         mode={mode}
                         title={song.songName}
                         artist={song.artistName}
-                        artworkSlot={<SolvedPicture song={song} />}
+                        artworkUrl={song.artworkUrl}
                         summary={`Solved in ${formatUnshuffledTime(displaySeconds)} with ${checksUsed} ${checksUsed === 1 ? 'check' : 'checks'}`}
                         dailyCountdown={
                             daily
@@ -913,31 +913,6 @@ function GiphyCredit({ hidden }: { hidden: boolean }) {
                 Powered by GIPHY
             </a>
         </p>
-    )
-}
-
-function SolvedPicture({ song }: { song: UnshuffledSong }) {
-    const active = useGiphyClipActive()
-    if (active && song.giphyId) {
-        return (
-            <video
-                src={giphyMp4Url(song.giphyId)}
-                muted
-                loop
-                autoPlay
-                playsInline
-                className='mx-auto h-40 w-40 rounded-lg object-cover'
-                aria-label={`${song.songName} clip`}
-            />
-        )
-    }
-    return (
-        <div
-            className='mx-auto h-40 w-40 rounded-lg bg-cover bg-center'
-            style={{ backgroundImage: `url("${song.artworkUrl}")` }}
-            role='img'
-            aria-label={`${song.songName} artwork`}
-        />
     )
 }
 

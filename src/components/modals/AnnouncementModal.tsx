@@ -7,8 +7,6 @@ const proximaNovaBold = localFont({
     src: '../../../public/fonts/proximanova_bold.otf',
 })
 
-const PLAYTEST_URL = 'https://idolguessr-multiplayer.vercel.app/'
-
 export default function AnnouncementModal() {
     const [isOpen, setIsOpen] = useState(true)
 
@@ -38,31 +36,18 @@ export default function AnnouncementModal() {
                 </button>
 
                 <h1 className={`${proximaNovaBold.className} pr-10 text-2xl`}>
-                    Interested in playtesting? 👀
+                    classic daily changed
                 </h1>
                 <p className='mt-4 text-lg leading-relaxed'>
-                    Go to{' '}
-                    <a
-                        href={PLAYTEST_URL}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        className='font-medium text-pink-600 underline underline-offset-2 hover:text-pink-700'
-                    >
-                        this link
-                    </a>{' '}
-                    to test IdolGuessr multiplayer! Keep in mind this is
-                    testing so expect bugs.
+                    i came across your responses on twitter regarding today&apos;s classic
+                    idol. i had no idea about the controversy, i&apos;ve changed it to a different member of the group
                 </p>
                 <p className='mt-4 text-lg leading-relaxed'>
-                    If you have any issues, please open a support ticket and
-                    I&apos;ll get back to you as soon as possible.
+                    sorry about that, i had no bad intentions, it was just very unfortunate timing
                 </p>
 
-                <button
-                    onClick={() => setIsOpen(false)}
-                    className='mt-6 w-full cursor-pointer rounded-full bg-pink-500 px-4 py-2 font-medium text-white transition-colors hover:bg-pink-600'
-                >
-                    Got it
+                <button onClick={() => setIsOpen(false)} className='mt-6 w-full cursor-pointer rounded-full bg-pink-500 px-4 py-2 font-medium text-white transition-colors hover:bg-pink-600'>
+                    got it
                 </button>
             </div>
         </div>
