@@ -17,6 +17,8 @@ import HangulFilterModal from '@/components/filters/HangulFilterModal'
 import { useHangulGameController } from '@/hooks/useHangulGameController'
 import { getHangulGame, runAwaitingPlayAgain } from '@/lib/player'
 import { getImageUrl } from '@/lib/supabase'
+import { useSavedGameBoot } from '@/hooks/useSavedGameBoot'
+import SavedGameGate from '@/components/game/SavedGameGate'
 
 type GroupFilter = 'boy-group' | 'girl-group' | 'both'
 
@@ -24,6 +26,7 @@ export default function HangulPage() {
     const router = useRouter()
     const startingRef = useRef(false)
     const [startOpen, setStartOpen] = useState(false)
+    const [resumeTick, setResumeTick] = useState(0)
     const [showFilterModal, setShowFilterModal] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
     const {
@@ -66,6 +69,9 @@ export default function HangulPage() {
         handleStart,
         roundNotice,
     } = useHangulGameController()
+    const boot = useSavedGameBoot(() => {
+        setResumeTick((value) => value + 1)
+    })
 
     const onStartGame = async (filter: GroupFilter) => {
         if (startingRef.current) return
@@ -79,12 +85,17 @@ export default function HangulPage() {
     }
 
     useEffect(() => {
+        if (boot.status !== 'ready') return
         if (runAwaitingPlayAgain('hangul')) {
             setStartOpen(false)
             return
         }
         setStartOpen(!getHangulGame())
-    }, [])
+    }, [boot.status, resumeTick])
+
+    if (boot.status !== 'ready') {
+        return <SavedGameGate status={boot.status} onRetry={() => void boot.retry()} />
+    }
 
     return (
         <div className='fixed inset-0 flex flex-col justify-center overflow-hidden bg-white dark:bg-zinc-950'>

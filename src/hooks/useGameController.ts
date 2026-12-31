@@ -5,6 +5,10 @@ import { usePathname } from 'next/navigation'
 import posthog from 'posthog-js'
 import {
     clearRunEnded,
+    getSavedVisualFilters,
+    getVisualResumeSlot,
+    playerReady,
+    subscribePlayer,
     focusIssuedIdol,
     consumeRoundHint,
     consumeRoundSkip,
@@ -45,7 +49,6 @@ import {
     emptyGuesses,
     getDifficultyConfig,
     saveDifficulty,
-    loadSavedDifficulty,
     loadSavedImageMode,
     saveImageMode,
     type ImageMode,
@@ -115,10 +118,15 @@ export function useGameController(
     const [imageMode, setImageModeState] = useState<ImageMode>('pixelated')
     const setImageMode = useCallback((mode: ImageMode) => {
         setImageModeState(mode)
-        saveImageMode(mode)
+        if (playerReady()) saveImageMode(mode)
     }, [])
     useEffect(() => {
-        setImageModeState(loadSavedImageMode())
+        const sync = () => {
+            if (!playerReady()) return
+            setImageModeState(loadSavedImageMode())
+        }
+        sync()
+        return subscribePlayer(sync)
     }, [])
     const {
         maxGuesses,
@@ -1485,19 +1493,25 @@ export function useGameController(
         }
 
         if (pathname === '/visual/infinite') {
-            loadGenFilter()
-            const savedDifficulty = loadSavedDifficulty()
-            const savedImageMode = loadSavedImageMode()
-            if (runAwaitingPlayAgain('infinite', savedDifficulty, savedImageMode)) {
-                setGameMode('unlimited')
-                setDifficulty(savedDifficulty)
-                setImageMode(savedImageMode)
-                setLostStreak(endedRunStreak('infinite', savedDifficulty, savedImageMode))
-                setGameLost(true)
-                setShowGameOver(true)
-                setIsLoading(false)
+            const applyVisualSlot = () => {
+                if (!playerReady()) return
+                const slot = getVisualResumeSlot()
+                const savedFilters = getSavedVisualFilters()
+                setGroupFilter(savedFilters.group)
+                if (savedFilters.gens) setGenFilter(savedFilters.gens)
+                else loadGenFilter()
+                if (runAwaitingPlayAgain('infinite', slot.difficulty, slot.imageMode)) {
+                    setGameMode('unlimited')
+                    setDifficulty(slot.difficulty)
+                    setImageMode(slot.imageMode)
+                    setLostStreak(endedRunStreak('infinite', slot.difficulty, slot.imageMode))
+                    setGameLost(true)
+                    setShowGameOver(true)
+                    setIsLoading(false)
+                }
             }
-            return
+            applyVisualSlot()
+            return subscribePlayer(applyVisualSlot)
         }
 
         if (getProfile()?.game_mode === 'unlimited') {
@@ -1507,6 +1521,17 @@ export function useGameController(
         }
         loadGenFilter()
     }, [pathname, setGameLost, setImageMode])
+
+    useEffect(() => {
+        if (pathname !== '/visual/infinite') return
+        const sync = () => {
+            if (!playerReady()) return
+            const savedFilters = getSavedVisualFilters()
+            setGroupFilter(savedFilters.group)
+            if (savedFilters.gens) setGenFilter(savedFilters.gens)
+        }
+        return subscribePlayer(sync)
+    }, [pathname])
 
     useEffect(() => {
         // Don't auto-load on infinite page - let the page handle it via handleGameModeChange
@@ -1560,15 +1585,20 @@ export function useGameController(
     }, [])
 
     useEffect(() => {
-        try {
-            const seen = getProfile()?.seen_notices?.welcome
-            if (!seen) {
-                setShowHelp(true)
-                void savePlayerSettings({ seen_notices: { welcome: true } })
+        const check = () => {
+            if (!playerReady()) return
+            try {
+                const seen = getProfile()?.seen_notices?.welcome
+                if (!seen) {
+                    setShowHelp(true)
+                    void savePlayerSettings({ seen_notices: { welcome: true } })
+                }
+            } catch (error) {
+                console.error('Error checking first visit:', error)
             }
-        } catch (error) {
-            console.error('Error checking first visit:', error)
         }
+        check()
+        return subscribePlayer(check)
     }, [])
 
     useEffect(() => {

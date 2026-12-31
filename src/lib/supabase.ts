@@ -361,7 +361,7 @@ export async function getMultipleRandomUnlimitedImages(
             imageMode: options?.imageMode || 'pixelated',
             group: specificGroups ? null : (groupFilter ?? null),
             gens: isFilteringByGen ? (genFilter ?? null) : null,
-            groups: specificGroups ? selectedGroups : null,
+            groups: selectedGroups,
             count,
             exclude,
             bind,

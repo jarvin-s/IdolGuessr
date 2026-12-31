@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import posthog from 'posthog-js'
 import { revealHangulGroup } from '@/lib/game/actions'
-import { clearRunEnded, consumeRoundSkip, endedRunStreak, flushPlayerSettingsNow, focusIssuedIdol, getHangulGame, getProfile, judgeRoundGuess, markRunEnded, readActiveRound, refreshOverview, releaseRound, runAwaitingPlayAgain, savePlayerSettings, takeHangulImages, type GuessVerdict, type RoundGuessFailure } from '@/lib/player'
+import { clearRunEnded, consumeRoundSkip, endedRunStreak, flushPlayerSettingsNow, focusIssuedIdol, getHangulGame, getHangulSavedFilter, judgeRoundGuess, markRunEnded, playerReady, readActiveRound, refreshOverview, releaseRound, runAwaitingPlayAgain, savePlayerSettings, subscribePlayer, takeHangulImages, type GuessVerdict, type RoundGuessFailure } from '@/lib/player'
 import { lostRoundNeedsFreshBind } from '@/lib/roundRestart'
 import {
     type HangulImage,
@@ -766,35 +766,42 @@ export function useHangulGameController() {
 
     // Initial load
     const hasLoadedInitialRef = useRef(false)
+    const hangulResumeKeyRef = useRef('')
 
     useEffect(() => {
-        if (hasLoadedInitialRef.current) return
-        hasLoadedInitialRef.current = true
+        const resume = () => {
+            if (!playerReady()) return
+            const resumedFilter = getHangulSavedFilter()
+            setGroupFilter(resumedFilter)
 
-        const savedFilter = getProfile()?.hangul_group_filter
-        const resumedFilter =
-            savedFilter === 'boy-group' || savedFilter === 'girl-group' || savedFilter === 'both'
-                ? (savedFilter as GroupFilter)
-                : undefined
-        if (resumedFilter) setGroupFilter(resumedFilter)
+            if (runAwaitingPlayAgain('hangul')) {
+                setIsLoading(false)
+                setFinalStreak(endedRunStreak('hangul'))
+                setGameLost(true)
+                setShowGameOver(true)
+                hasLoadedInitialRef.current = true
+                return
+            }
 
-        if (runAwaitingPlayAgain('hangul')) {
-            setIsLoading(false)
-            setFinalStreak(endedRunStreak('hangul'))
-            setGameLost(true)
-            setShowGameOver(true)
-            return
+            if (!getHangulGame()) {
+                setIsLoading(false)
+                hasLoadedInitialRef.current = true
+                return
+            }
+
+            const saved = getHangulGame()
+            const resumeKey = `${saved?.imgBucket ?? ''}:${(saved?.guesses ?? []).join(',')}`
+            if (hasLoadedInitialRef.current && resumeKey === hangulResumeKeyRef.current) return
+            hangulResumeKeyRef.current = resumeKey
+            hasLoadedInitialRef.current = true
+            loadHangulRef.current = false
+            if (loadHangulRefFunc.current) {
+                void loadHangulRefFunc.current(resumedFilter)
+            }
+            resetGuessTimer()
         }
-
-        if (!getHangulGame()) {
-            setIsLoading(false)
-            return
-        }
-
-        if (loadHangulRefFunc.current) {
-            void loadHangulRefFunc.current(resumedFilter)
-        }
-        resetGuessTimer()
+        resume()
+        return subscribePlayer(resume)
     }, [])
 
     // Window dimensions for confetti

@@ -21,19 +21,20 @@ import { useGameController } from '@/hooks/useGameController'
 import {
     clearRunEnded,
     flushPlayerSettingsNow,
-    getProfile,
+    getSavedVisualFilters,
     getUnlimitedGame,
+    getVisualResumeSlot,
     runAwaitingPlayAgain,
     savePlayerSettings,
 } from '@/lib/player'
+import { useSavedGameBoot } from '@/hooks/useSavedGameBoot'
+import SavedGameGate from '@/components/game/SavedGameGate'
 import { getImageUrl } from '@/lib/supabase'
 import IdolTextInput from '@/components/input/IdolTextInput'
 import InputModeTip from '@/components/input/InputModeTip'
 import { useInputModeTip } from '@/hooks/useInputModeTip'
 import { useInputMode } from '@/utils/inputMode'
 import {
-    loadSavedDifficulty,
-    loadSavedImageMode,
     saveDifficulty,
     saveImageMode,
     type ImageMode,
@@ -49,7 +50,9 @@ type GroupFilter = 'boy-group' | 'girl-group' | 'both'
 export default function InfinitePage() {
     const router = useRouter()
     const startingRef = useRef(false)
+    const resumedKey = useRef('')
     const [startOpen, setStartOpen] = useState(false)
+    const [resumeTick, setResumeTick] = useState(0)
     const [showFilterModal, setShowFilterModal] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
     const [inputMode, setInputMode, inputModeReady] = useInputMode()
@@ -106,6 +109,10 @@ export default function InfinitePage() {
         guesses,
         guessNames,
     } = useGameController()
+    const boot = useSavedGameBoot(() => {
+        resumedKey.current = ''
+        setResumeTick((value) => value + 1)
+    })
 
     const inputTip = useInputModeTip({
         notInList,
@@ -148,41 +155,53 @@ export default function InfinitePage() {
     }
 
     useEffect(() => {
-        const savedDifficulty = loadSavedDifficulty()
-        const savedImageMode = loadSavedImageMode()
-        setImageMode(savedImageMode)
+        if (boot.status !== 'ready') return
 
-        if (runAwaitingPlayAgain('infinite', savedDifficulty, savedImageMode)) {
+        const slot = getVisualResumeSlot()
+        setImageMode(slot.imageMode)
+
+        if (runAwaitingPlayAgain('infinite', slot.difficulty, slot.imageMode)) {
             setStartOpen(false)
             return
         }
 
-        const inProgress = getUnlimitedGame(savedDifficulty, savedImageMode)
+        const inProgress = getUnlimitedGame(slot.difficulty, slot.imageMode)
         if (!inProgress) {
             setStartOpen(true)
+            resumedKey.current = ''
             return
         }
 
-        const savedGroupFilter = getProfile()?.group_filter
-        const savedGenFilter = getProfile()?.gen_filter
-        const parsedGenFilter = isValidInfiniteGenFilter(savedGenFilter)
-            ? savedGenFilter
-            : DEFAULT_INFINITE_GEN_FILTER
-        const group =
-            savedGroupFilter === 'boy-group' ||
-            savedGroupFilter === 'girl-group' ||
-            savedGroupFilter === 'both'
-                ? savedGroupFilter
-                : 'both'
+        const resumeKey = `${slot.difficulty}:${slot.imageMode}:${inProgress.imgBucket}:${inProgress.guesses.join(',')}`
+        if (resumedKey.current === resumeKey) {
+            setStartOpen(false)
+            return
+        }
+        resumedKey.current = resumeKey
 
-        handleGameModeChange('unlimited', group, parsedGenFilter, savedDifficulty, savedImageMode)
+        const savedFilters = getSavedVisualFilters()
+        const parsedGenFilter = isValidInfiniteGenFilter(savedFilters.gens)
+            ? savedFilters.gens
+            : DEFAULT_INFINITE_GEN_FILTER
+
+        handleGameModeChange(
+            'unlimited',
+            savedFilters.group,
+            parsedGenFilter,
+            slot.difficulty,
+            slot.imageMode
+        )
         setStartOpen(false)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [boot.status, resumeTick])
 
     useEffect(() => {
         if (poolExhausted) setShowFilterModal(true)
     }, [poolExhausted])
+
+    if (boot.status !== 'ready') {
+        return <SavedGameGate status={boot.status} onRetry={() => void boot.retry()} />
+    }
 
     return (
         <div className='fixed inset-0 flex flex-col justify-center overflow-hidden bg-white dark:bg-zinc-950'>

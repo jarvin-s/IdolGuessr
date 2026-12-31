@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getProfile, savePlayerSettings } from '@/lib/player'
+import { getHangulSavedFilter, savePlayerSettings } from '@/lib/player'
 import PinkButton from '@/components/ui/PinkButton'
 
 type GroupFilter = 'boy-group' | 'girl-group' | 'both'
@@ -20,16 +20,7 @@ export default function HangulFilterModal({
     useEffect(() => {
         if (isOpen) {
             try {
-                const savedFilter = getProfile()?.hangul_group_filter
-                if (
-                    savedFilter === 'boy-group' ||
-                    savedFilter === 'girl-group' ||
-                    savedFilter === 'both'
-                ) {
-                    setSelectedFilter(savedFilter as GroupFilter)
-                } else {
-                    setSelectedFilter('both')
-                }
+                setSelectedFilter(getHangulSavedFilter())
             } catch {
                 setSelectedFilter('both')
             }
