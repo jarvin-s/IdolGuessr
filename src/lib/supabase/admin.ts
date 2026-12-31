@@ -1,14 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
-import { supabaseUrl } from '@/lib/supabase/env'
-
-function isTestDatabase(): boolean {
-    const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
-    if (vercelEnv) return vercelEnv !== 'production'
-    return process.env.NODE_ENV !== 'production'
-}
+import { supabaseUrl, usesTestDatabase } from '@/lib/supabase/env'
 
 function serviceRoleKey(): string {
-    if (isTestDatabase()) {
+    if (usesTestDatabase()) {
         const testKey = process.env.SUPABASE_SERVICE_ROLE_KEY_TEST
         if (!testKey) {
             throw new Error(

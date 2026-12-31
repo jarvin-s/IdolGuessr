@@ -1,4 +1,20 @@
-function UseTestDatabase(): boolean {
+const PRODUCTION_DATABASE_HOST = 'j390jefj890wef.vercel.app'
+
+function isProductionDatabaseHost(value: string | undefined): boolean {
+    return value?.includes('j390jefj890wef') ?? false
+}
+
+export function usesTestDatabase(): boolean {
+    if (
+        isProductionDatabaseHost(process.env.VERCEL_URL) ||
+        isProductionDatabaseHost(process.env.VERCEL_BRANCH_URL) ||
+        isProductionDatabaseHost(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+        (typeof window !== 'undefined' &&
+            window.location.hostname === PRODUCTION_DATABASE_HOST)
+    ) {
+        return false
+    }
+
     const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV
     if (vercelEnv) return vercelEnv !== 'production'
     return process.env.NODE_ENV !== 'production'
@@ -9,7 +25,7 @@ function fromTestOrProduction(
     productionValue: string | undefined,
     productionName: string
 ): string {
-    if (UseTestDatabase() && testValue) return testValue
+    if (usesTestDatabase() && testValue) return testValue
     if (!productionValue) throw new Error(`${productionName} is not set`)
     return productionValue
 }
@@ -31,7 +47,7 @@ export function supabaseAnonKey(): string {
 }
 
 export function imageCdnUrl(): string | null {
-    const value = UseTestDatabase()
+    const value = usesTestDatabase()
         ? process.env.NEXT_PUBLIC_IMAGE_CDN_URL_TEST
         : process.env.NEXT_PUBLIC_IMAGE_CDN_URL
     const trimmed = value?.trim().replace(/\/+$/, '')
