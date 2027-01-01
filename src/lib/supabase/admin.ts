@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
-import { supabaseUrl, usesTestDatabase } from '@/lib/supabase/env'
+import { supabaseUrlFor } from '@/lib/supabase/env'
+import { usesTestDatabaseServer } from '@/lib/supabase/env.server'
 
-function serviceRoleKey(): string {
-    if (usesTestDatabase()) {
+function serviceRoleKey(useTest: boolean): string {
+    if (useTest) {
         const testKey = process.env.SUPABASE_SERVICE_ROLE_KEY_TEST
         if (!testKey) {
             throw new Error(
@@ -16,11 +17,12 @@ function serviceRoleKey(): string {
     return value
 }
 
-export function createAdminSupabase() {
+export async function createAdminSupabase() {
     if (typeof window !== 'undefined') {
         throw new Error('The admin client is server-only')
     }
-    return createClient(supabaseUrl(), serviceRoleKey(), {
+    const useTest = await usesTestDatabaseServer()
+    return createClient(supabaseUrlFor(useTest), serviceRoleKey(useTest), {
         auth: {
             persistSession: false,
             autoRefreshToken: false,

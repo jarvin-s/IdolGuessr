@@ -9,7 +9,9 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { AuthProvider } from '@/components/auth/AuthProvider'
 import { FeedbackNoticeProvider } from '@/components/feedback/FeedbackNoticeProvider'
 import GuestSavePrompt from '@/components/auth/GuestSavePrompt'
+import DatabaseSwitch from '@/components/debug/DatabaseSwitch'
 import { themeInitScript } from '@/components/theme/theme'
+import { usesTestDatabaseServer } from '@/lib/supabase/env.server'
 
 const proximaNovaRegular = localFont({
     src: '../../public/fonts/proximanova_regular.ttf',
@@ -114,11 +116,12 @@ export const metadata: Metadata = {
     },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: Readonly<{
     children: React.ReactNode
 }>) {
+    await usesTestDatabaseServer()
     return (
         <html lang='en' suppressHydrationWarning>
             <body
@@ -133,6 +136,7 @@ export default function RootLayout({
                                 {children}
                                 <GuestSavePrompt />
                                 <LiveAnnouncementBanner />
+                                <DatabaseSwitch />
                             </FeedbackNoticeProvider>
                         </AuthProvider>
                     </ColorblindProvider>

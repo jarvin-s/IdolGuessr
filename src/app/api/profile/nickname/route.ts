@@ -26,7 +26,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'nickname_blocked' }, { status: 400 })
     }
 
-    const admin = createAdminSupabase()
+    const admin = await createAdminSupabase()
     const { error } = await admin.rpc('_set_nickname', {
         p_uid: user.id,
         p_nickname: nickname,

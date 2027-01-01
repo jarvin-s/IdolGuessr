@@ -34,3 +34,7 @@ Store each game's filters, including hand-picked Visual groups, in its saved gam
 Give Encore a resume option that brings back the current song, stage and guesses instead of starting a new song.
 
 Implement this
+
+## 2027-01-01 — Test deployment database switch
+
+On the test deployment at j390jefj890wef.vercel.app only, add a visible button that lets Jarvin switch the whole site between the PRODUCTION Supabase project and the TEST project. The switch must stay off on idolguessr.fun and every other host, persist the choice, keep auth sessions from clashing, follow the image host when possible, and keep service-role keys server-side.
