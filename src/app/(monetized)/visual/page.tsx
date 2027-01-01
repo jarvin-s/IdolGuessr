@@ -1,13 +1,19 @@
 import DailyClient from '../daily-client'
 import { createClient } from '@supabase/supabase-js'
-import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/env'
+import {
+    supabaseAnonKeyServer,
+    supabaseUrlServer,
+} from '@/lib/supabase/env.server'
 
 export const revalidate = 300
 
 type Row = Record<string, unknown>
 
 async function loadCurrentDailyCached() {
-    const supabase = createClient(supabaseUrl(), supabaseAnonKey())
+    const supabase = createClient(
+        await supabaseUrlServer(),
+        await supabaseAnonKeyServer()
+    )
     const { data, error } = await supabase.rpc('get_current_daily')
     if (error || !Array.isArray(data) || !data.length) {
         if (error) console.error('get_current_daily error:', error)

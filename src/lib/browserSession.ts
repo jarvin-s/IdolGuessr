@@ -1,6 +1,14 @@
 import type { Session } from '@supabase/supabase-js'
 
-const STORAGE_KEY = 'idolguessr-auth-backup'
+import { usesTestDatabase } from '@/lib/supabase/env'
+
+const LEGACY_STORAGE_KEY = 'idolguessr-auth-backup'
+
+function storageKey() {
+    return usesTestDatabase()
+        ? 'idolguessr-auth-backup-test'
+        : 'idolguessr-auth-backup-production'
+}
 
 let memory: Session | null = null
 
@@ -24,8 +32,9 @@ export function rememberBrowserSession(session: Session | null) {
     const store = storage()
     if (!store) return
     try {
-        if (!session) store.removeItem(STORAGE_KEY)
-        else store.setItem(STORAGE_KEY, JSON.stringify(session))
+        const key = storageKey()
+        if (!session) store.removeItem(key)
+        else store.setItem(key, JSON.stringify(session))
     } catch {
         // Private mode and some in-app browsers reject storage. Memory still covers this page.
     }
@@ -35,12 +44,25 @@ export function clearBrowserSession() {
     rememberBrowserSession(null)
 }
 
+export function clearAllBrowserSessions() {
+    memory = null
+    const store = storage()
+    if (!store) return
+    try {
+        store.removeItem(LEGACY_STORAGE_KEY)
+        store.removeItem('idolguessr-auth-backup-test')
+        store.removeItem('idolguessr-auth-backup-production')
+    } catch {
+        // Private mode and some in-app browsers reject storage.
+    }
+}
+
 export function readBrowserSession(): Session | null {
     if (memory?.access_token) return memory
     const store = storage()
     if (!store) return null
     try {
-        const raw = store.getItem(STORAGE_KEY)
+        const raw = store.getItem(storageKey())
         if (!raw) return null
         const parsed: unknown = JSON.parse(raw)
         if (!isSession(parsed)) return null
