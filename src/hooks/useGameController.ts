@@ -803,6 +803,7 @@ export function useGameController(
                 setShowConfetti(false)
                 setGameWon(false)
                 setGameLost(false)
+                setShowGameOver(false)
                 setShowWinModal(false)
                 resetGuessTimer()
                 if (overrideSkipsRemaining !== undefined)
@@ -1494,7 +1495,8 @@ export function useGameController(
 
         if (pathname === '/visual/infinite') {
             const applyVisualSlot = () => {
-                if (!playerReady()) return
+                // Play Again releases the lost round first, which still reads as lost.
+                if (!playerReady() || restartingRef.current) return
                 const slot = getVisualResumeSlot()
                 const savedFilters = getSavedVisualFilters()
                 setGroupFilter(savedFilters.group)

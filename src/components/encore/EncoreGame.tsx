@@ -19,7 +19,8 @@ import StageBar from '@/components/encore/StageBar'
 import GuessDistribution from '@/components/stats/GuessDistribution'
 import { useSnippetPlayer } from '@/hooks/useSnippetPlayer'
 import { MUSIC_GAMES, type PlayMode } from '@/lib/music'
-import { getEncoreStreak, refreshOverview, subscribePlayer } from '@/lib/player'
+import { getEncoreStreak, joinOverviewRefresh, refreshOverview, subscribePlayer } from '@/lib/player'
+import { subscribeTabVisible } from '@/utils/tabVisible'
 import {
     deriveStageStatuses,
     getAvailableEncoreDailyDates,
@@ -156,6 +157,13 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
     const failureReportedRef = useRef<string | null>(null)
     const todaySession = useRef<TodayEncoreSession | null>(null)
     const inHistory = historyDate !== null && historyDaily !== null
+    // Lets a background refresh see whether the player moved on while it ran.
+    const roundRef = useRef({ busy: false, previewUrl, guesses })
+    roundRef.current = {
+        busy: submitting || roundLoading || inHistory,
+        previewUrl,
+        guesses,
+    }
 
     const handlePreviewLoadError = useCallback(() => {
         if (!previewUrl || failureReportedRef.current === previewUrl) return
@@ -276,8 +284,6 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
     // Initial load
     useEffect(() => {
         let cancelled = false
-        setLoading(true)
-        setError('')
 
         const applyInfiniteRound = (
             round: Awaited<ReturnType<typeof startEncoreRound>>,
@@ -285,8 +291,11 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                 groups: string[]
                 group: EncoreGroupType
                 gens: number[]
-            }
+            },
+            background = false
         ) => {
+            const sameSong =
+                background && roundRef.current.previewUrl === round.preview_url
             setSelectedGroups(filters.groups)
             setGroupType(filters.group)
             setGens(filters.gens)
@@ -300,17 +309,42 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
             setStage(round.stage ?? 1)
             setGuesses(round.guesses ?? [])
             setAnswer(round.answer ?? null)
-            setResultDismissed(round.status !== 'won' && round.status !== 'lost')
-            setHasPlayedFirstClip(false)
-            failureReportedRef.current = null
+            if (!sameSong) {
+                setResultDismissed(false)
+                setHasPlayedFirstClip(false)
+                failureReportedRef.current = null
+            }
         }
 
+        let loaded = false
+        let firstLoadActive = false
         const loadEncore = async () => {
+            if (firstLoadActive) return
+            const background = loaded
+            const before = roundRef.current
+            if (background && before.busy) return
+            const outdated = () => {
+                if (cancelled) return true
+                if (!background) return false
+                const now = roundRef.current
+                return (
+                    now.busy ||
+                    now.previewUrl !== before.previewUrl ||
+                    now.guesses !== before.guesses
+                )
+            }
+            if (!background) {
+                firstLoadActive = true
+                setLoading(true)
+                setError('')
+            }
             try {
-                await refreshOverview().catch(() => undefined)
+                await (
+                    background ? refreshOverview() : joinOverviewRefresh()
+                ).catch(() => undefined)
                 if (mode === 'daily') {
                     const daily = await getEncoreDaily()
-                    if (cancelled) return
+                    if (outdated()) return
                     setDailyInfo({
                         dailyId: daily.daily_id,
                         number: daily.number,
@@ -336,7 +370,7 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                     if (cancelled) return
                     setEncoreGroups(groups)
                     const resumed = await resumeEncoreRound()
-                    if (cancelled) return
+                    if (outdated()) return
                     if (resumed) {
                         const known = new Set(groups.map((group) => group.name))
                         const savedGroups = (
@@ -358,9 +392,11 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                             groups: savedGroups,
                             group: savedGroupType,
                             gens: savedGens,
-                        })
+                        }, background)
                         const items = await getEncoreCatalog(resumed.catalog_version)
                         if (!cancelled) setCatalog(items)
+                    } else if (background) {
+                        return
                     } else {
                         const savedGroups = loadGroups('encore')
                         const known = new Set(groups.map((group) => group.name))
@@ -393,8 +429,9 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                         if (!cancelled) setCatalog(items)
                     }
                 }
+                loaded = true
             } catch (err) {
-                if (!cancelled) {
+                if (!cancelled && !background) {
                     setError(
                         err instanceof Error
                             ? err.message
@@ -402,22 +439,19 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                     )
                 }
             } finally {
-                if (!cancelled) setLoading(false)
+                if (!background) {
+                    firstLoadActive = false
+                    if (!cancelled) setLoading(false)
+                }
             }
         }
 
         void loadEncore()
-        const reload = () => {
-            if (document.visibilityState !== 'visible') return
-            void loadEncore()
-        }
-        document.addEventListener('visibilitychange', reload)
-        window.addEventListener('pageshow', reload)
+        const unsubscribe = subscribeTabVisible(() => void loadEncore())
 
         return () => {
             cancelled = true
-            document.removeEventListener('visibilitychange', reload)
-            window.removeEventListener('pageshow', reload)
+            unsubscribe()
         }
     }, [mode])
 

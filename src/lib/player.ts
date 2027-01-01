@@ -162,7 +162,8 @@ export interface GuessVerdict {
 const listeners = new Set<() => void>()
 let overview: Overview | null = null
 let ready = false
-let userId: string | null = null
+let overviewRequest: Promise<Overview | null> | null = null
+let queuedOverviewRequest: Promise<Overview | null> | null = null
 
 function emit() {
     listeners.forEach((listener) => listener())
@@ -177,10 +178,6 @@ export function subscribePlayer(listener: () => void) {
 
 export function playerReady() {
     return ready
-}
-
-export function playerUserId() {
-    return userId
 }
 
 export function getProfile(): PlayerProfile | null {
@@ -622,7 +619,7 @@ function mapVerdict(data: Record<string, unknown>, mode: string, difficulty: str
     }
 }
 
-export async function refreshOverview() {
+async function refreshOverviewOnce() {
     const { data, error } = await supabase.rpc('get_my_overview')
     if (error) throw error
     overview = data as Overview
@@ -632,11 +629,32 @@ export async function refreshOverview() {
     syncVisualGroupsFromOverview()
     applySettingsLocally(pendingSettings)
     ready = true
-    const { data: userData } = await supabase.auth.getUser()
-    userId = userData.user?.id ?? overview?.profile?.id ?? null
     emit()
     if (Object.keys(unverifiedSettings).length > 0) scheduleSettingsFlush()
     return overview
+}
+
+export function joinOverviewRefresh(): Promise<Overview | null> {
+    if (!overviewRequest) {
+        const request = refreshOverviewOnce().finally(() => {
+            if (overviewRequest === request) overviewRequest = null
+        })
+        overviewRequest = request
+    }
+    return overviewRequest
+}
+
+export function refreshOverview(): Promise<Overview | null> {
+    if (!overviewRequest) return joinOverviewRefresh()
+    if (!queuedOverviewRequest) {
+        queuedOverviewRequest = overviewRequest
+            .catch(() => null)
+            .then(() => {
+                queuedOverviewRequest = null
+                return joinOverviewRefresh()
+            })
+    }
+    return queuedOverviewRequest
 }
 
 export async function prepareVisualNextIdol(
@@ -1335,9 +1353,8 @@ export async function signInWithEmail(email: string): Promise<'sent' | 'signed-i
 export async function signOutToGuest() {
     clearBrowserSession()
     await supabase.auth.signOut()
-    const { data, error } = await supabase.auth.signInAnonymously()
+    const { error } = await supabase.auth.signInAnonymously()
     if (error) throw error
-    userId = data.user?.id ?? null
     await refreshOverview()
 }
 

@@ -47,6 +47,7 @@ import {
 } from '@/lib/classic'
 import { usePostGameSurvey } from '@/hooks/usePostGameSurvey'
 import { ensureBrowserSession } from '@/lib/supabase'
+import { subscribeTabVisible } from '@/utils/tabVisible'
 import { formatGenFilter, isActiveInfiniteGenFilter } from '@/utils/genFilter'
 import {
     loadClassicInfiniteSettings,
@@ -58,6 +59,7 @@ import {
     getProfile,
     getStreaks,
     playerReady,
+    joinOverviewRefresh,
     refreshOverview,
     savePlayerSettings,
     subscribePlayer,
@@ -214,26 +216,35 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
 
     useEffect(() => {
         let cancel = false
+        let loadId = 0
+        let loaded = false
+        let firstLoadActive = false
         const load = async () => {
-            setLoading(true)
-            setError('')
+            if (firstLoadActive) return
+            const background = loaded
+            const currentLoad = ++loadId
+            if (!background) {
+                firstLoadActive = true
+                setLoading(true)
+                setError('')
+            }
             try {
                 await ensureBrowserSession()
-                await refreshOverview()
+                await (background ? refreshOverview() : joinOverviewRefresh())
                 if (mode === 'daily') {
                     const [idols, daily] = await Promise.all([
                         getClassicPool(),
                         loadClassicDaily(),
                     ])
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     let list =
                         daily.poolVersion &&
                         classicPoolVersion(idols) !== daily.poolVersion
                             ? await getClassicPool(daily.poolVersion)
                             : idols
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     const fresh = await syncClassicPool()
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     if (fresh) list = fresh
                     setPool(list)
                     setEndAt(daily.endAt)
@@ -252,26 +263,24 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                 } else {
                     const fresh = await syncClassicPool()
                     const idols = fresh ?? (await getClassicPool())
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     setPool(idols)
                 }
+                loaded = true
             } catch (err) {
-                if (!cancel) setError(friendly(err))
+                if (!cancel && !background) setError(friendly(err))
             } finally {
-                if (!cancel) setLoading(false)
+                if (!background) {
+                    firstLoadActive = false
+                    if (!cancel) setLoading(false)
+                }
             }
         }
         void load()
-        const reload = () => {
-            if (document.visibilityState !== 'visible') return
-            void load()
-        }
-        document.addEventListener('visibilitychange', reload)
-        window.addEventListener('pageshow', reload)
+        const unsubscribe = subscribeTabVisible(() => void load())
         return () => {
             cancel = true
-            document.removeEventListener('visibilitychange', reload)
-            window.removeEventListener('pageshow', reload)
+            unsubscribe()
         }
     }, [mode])
 

@@ -2,25 +2,28 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ensureBrowserSession } from '@/lib/supabase'
-import { refreshOverview } from '@/lib/player'
+import { joinOverviewRefresh, refreshOverview } from '@/lib/player'
+import { subscribeTabVisible } from '@/utils/tabVisible'
 
 export type SavedGameBootStatus = 'loading' | 'ready' | 'error'
 
-export async function refreshSavedGame() {
+async function requireSession() {
     const session = await ensureBrowserSession()
     if (!session) throw new Error('Could not start a session')
-    await refreshOverview()
 }
 
 export function useSavedGameBoot(onVisibleRefresh?: () => void | Promise<void>) {
     const [status, setStatus] = useState<SavedGameBootStatus>('loading')
     const refreshRef = useRef(onVisibleRefresh)
+    const statusRef = useRef(status)
     refreshRef.current = onVisibleRefresh
+    statusRef.current = status
 
     const boot = useCallback(async () => {
         setStatus('loading')
         try {
-            await refreshSavedGame()
+            await requireSession()
+            await joinOverviewRefresh()
             setStatus('ready')
         } catch {
             setStatus('error')
@@ -32,28 +35,22 @@ export function useSavedGameBoot(onVisibleRefresh?: () => void | Promise<void>) 
     }, [boot])
 
     useEffect(() => {
-        let timer: number | null = null
-        const reload = () => {
-            if (document.visibilityState !== 'visible') return
-            if (timer != null) window.clearTimeout(timer)
-            timer = window.setTimeout(() => {
-                void (async () => {
-                    try {
-                        await refreshSavedGame()
-                        await refreshRef.current?.()
-                    } catch {
-                        // Keep the current screen if a background refresh fails.
-                    }
-                })()
-            }, 150)
-        }
-        document.addEventListener('visibilitychange', reload)
-        window.addEventListener('pageshow', reload)
-        return () => {
-            if (timer != null) window.clearTimeout(timer)
-            document.removeEventListener('visibilitychange', reload)
-            window.removeEventListener('pageshow', reload)
-        }
+        let refreshing = false
+        return subscribeTabVisible(() => {
+            if (statusRef.current !== 'ready' || refreshing) return
+            refreshing = true
+            void (async () => {
+                try {
+                    await requireSession()
+                    await refreshOverview()
+                    await refreshRef.current?.()
+                } catch {
+                    // Keep the current screen if a background refresh fails.
+                } finally {
+                    refreshing = false
+                }
+            })()
+        })
     }, [])
 
     return { status, retry: boot }

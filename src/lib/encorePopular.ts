@@ -1,15 +1,11 @@
-import { supabase } from '@/lib/supabase'
+import { ensureBrowserSession, supabase } from '@/lib/supabase'
 import type { EncorePopularChartItem } from '@/lib/encorePopularChart'
 
 export type { EncorePopularChartItem }
 
 async function ensureAuthenticated(): Promise<void> {
-    const {
-        data: { session },
-    } = await supabase.auth.getSession()
-    if (session) return
-    const { error } = await supabase.auth.signInAnonymously()
-    if (error) throw error
+    const session = await ensureBrowserSession()
+    if (!session) throw new Error('Could not start a session')
 }
 
 export async function getEncorePopularChart(): Promise<EncorePopularChartItem[]> {

@@ -45,7 +45,6 @@ export default function VisualGroupField({
     const [catalog, setCatalog] = useState<VisualGroup[]>([])
     const [loaded, setLoaded] = useState(false)
     const [failed, setFailed] = useState(false)
-    const skippedCategory = useRef(true)
     const onChangeRef = useRef(onChange)
     onChangeRef.current = onChange
 
@@ -54,16 +53,6 @@ export default function VisualGroupField({
         setGroups(saved)
         onChangeRef.current?.(saved)
     }, [])
-
-    useEffect(() => {
-        if (skippedCategory.current) {
-            skippedCategory.current = false
-            return
-        }
-        saveVisualGroups([])
-        setGroups([])
-        onChangeRef.current?.([])
-    }, [category])
 
     useEffect(() => {
         if (!open || loaded) return

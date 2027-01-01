@@ -310,6 +310,7 @@ export function useHangulGameController() {
             setShowConfetti(false)
             setGameWon(false)
             setGameLost(false)
+            setShowGameOver(false)
             setShowWinModal(false)
             resetGuessTimer()
             lossRecordedRef.current = false
@@ -770,7 +771,8 @@ export function useHangulGameController() {
 
     useEffect(() => {
         const resume = () => {
-            if (!playerReady()) return
+            // Play Again releases the lost round first, which still reads as lost.
+            if (!playerReady() || restartingRef.current) return
             const resumedFilter = getHangulSavedFilter()
             setGroupFilter(resumedFilter)
 
@@ -793,6 +795,9 @@ export function useHangulGameController() {
             const resumeKey = `${saved?.imgBucket ?? ''}:${(saved?.guesses ?? []).join(',')}`
             if (hasLoadedInitialRef.current && resumeKey === hangulResumeKeyRef.current) return
             hangulResumeKeyRef.current = resumeKey
+            // The guess handler applies this player's own guess. Reloading it
+            // here as well would count it twice.
+            if (hasLoadedInitialRef.current && hangulGuessLock.current) return
             hasLoadedInitialRef.current = true
             loadHangulRef.current = false
             if (loadHangulRefFunc.current) {

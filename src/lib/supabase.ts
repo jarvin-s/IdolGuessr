@@ -18,7 +18,7 @@ import {
     startHangulRound,
     startInfiniteRound,
 } from '@/lib/game/actions'
-import { loadVisualGroups } from '@/utils/visualGroups'
+import { confirmVisualGroups, loadVisualGroups } from '@/utils/visualGroups'
 
 let cookieHealStarted = false
 
@@ -97,6 +97,12 @@ export function ensureBrowserSession(): Promise<Session | null> {
     return ensuringSession
 }
 
+function sessionRejected(error: { status?: number } | null) {
+    if (!error) return true
+    const status = error.status ?? 0
+    return status >= 400 && status < 500 && status !== 429
+}
+
 async function ensureBrowserSessionOnce(): Promise<Session | null> {
     if (typeof window === 'undefined') return null
     const { data } = await supabase.auth.getSession()
@@ -107,16 +113,22 @@ async function ensureBrowserSessionOnce(): Promise<Session | null> {
 
     const saved = readBrowserSession()
     if (saved?.access_token && saved.refresh_token) {
+        const restored = await supabase.auth.setSession({
+            access_token: saved.access_token,
+            refresh_token: saved.refresh_token,
+        })
+        if (restored.data.session?.access_token) {
+            rememberBrowserSession(restored.data.session)
+            return restored.data.session
+        }
         if (accessTokenStillValid(saved)) {
             rememberBrowserSession(saved)
             scheduleCookieHeal()
             return saved
         }
-        const refreshed = await supabase.auth.refreshSession({ refresh_token: saved.refresh_token })
-        if (refreshed.data.session?.access_token) {
-            rememberBrowserSession(refreshed.data.session)
-            return refreshed.data.session
-        }
+        // A new guest would lose this player's progress, so only replace the
+        // session when the server rejected it, not when it was unreachable.
+        if (!sessionRejected(restored.error)) return null
         clearBrowserSession()
     }
 
@@ -366,6 +378,7 @@ export async function getMultipleRandomUnlimitedImages(
             exclude,
             bind,
         })
+        if (bind && result.rows?.length) confirmVisualGroups(selectedGroups)
         return {
             data: result.rows as DailyImage[] | null,
             error: result.error ? { message: result.error } : null,
