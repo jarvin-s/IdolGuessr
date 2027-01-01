@@ -12,7 +12,8 @@ import type {
 } from '@/lib/duels/types'
 
 export const DUEL_CONFIG_KEY = 'idol-guessr-duel-config'
-const DUEL_CONFIG_VERSION = 2
+const DUEL_CONFIG_VERSION = 3
+const DUEL_GAME_MODES: DuelGameMode[] = ['visual', 'classic', 'unshuffled', 'encore']
 
 export const DUEL_MIN_PLAYERS = 2
 export const DUEL_MAX_PLAYERS = 40
@@ -100,6 +101,137 @@ function isMaxPlayers(value: unknown): value is number {
     )
 }
 
+function defaultDuelConfig(mode: DuelGameMode = 'visual'): DuelConfig {
+    return normalizeDuelConfig({
+        ...DEFAULT_DUEL_CONFIG,
+        game_mode: mode,
+        gens: [...INFINITE_GEN_VALUES],
+        groups: [],
+        encore_groups: [],
+        max_guesses:
+            mode === 'visual' ? DEFAULT_DUEL_CONFIG.max_guesses : defaultMaxGuesses(mode),
+    })
+}
+
+function sharedLobbySettings(config: DuelConfig) {
+    return {
+        max_players: config.max_players,
+        round_seconds: config.round_seconds,
+        pressure_seconds: config.pressure_seconds,
+    }
+}
+
+interface StoredDuelConfig {
+    version: number
+    game_mode: DuelGameMode
+    max_players: number
+    round_seconds: DuelRoundSeconds
+    pressure_seconds: DuelPressureSeconds
+    modes: Partial<Record<DuelGameMode, DuelConfig>>
+}
+
+function emptyStoredDuelConfig(from: DuelConfig): StoredDuelConfig {
+    const modes: Partial<Record<DuelGameMode, DuelConfig>> = {}
+    for (const mode of DUEL_GAME_MODES) {
+        modes[mode] = defaultDuelConfig(mode)
+    }
+    modes[from.game_mode] = from
+    return {
+        version: DUEL_CONFIG_VERSION,
+        game_mode: from.game_mode,
+        ...sharedLobbySettings(from),
+        modes,
+    }
+}
+
+function migrateLegacyDuelConfig(value: unknown): StoredDuelConfig {
+    const raw = (value ?? {}) as {
+        version?: number
+        encore_pool?: unknown
+        song_groups?: unknown
+        encore_groups?: unknown
+    }
+    const legacy = normalizeDuelConfig(value)
+    const roundSeconds =
+        raw.version === 2 || raw.version === DUEL_CONFIG_VERSION ? legacy.round_seconds : 0
+    const encorePool = isEncorePool(raw.encore_pool) ? raw.encore_pool : 'all'
+    const encoreGroups = raw.encore_groups ?? raw.song_groups
+    const modes: Partial<Record<DuelGameMode, DuelConfig>> = {}
+    for (const mode of DUEL_GAME_MODES) {
+        modes[mode] = normalizeDuelConfig({
+            ...legacy,
+            game_mode: mode,
+            round_seconds: roundSeconds,
+            encore_groups: mode === 'encore' ? encoreGroups : [],
+            encore_pool: mode === 'encore' ? encorePool : 'all',
+            groups: mode === 'encore' ? [] : legacy.groups,
+            max_guesses: (guessOptionsFor(mode) as readonly number[]).includes(legacy.max_guesses)
+                ? legacy.max_guesses
+                : defaultMaxGuesses(mode),
+        })
+    }
+    return {
+        version: DUEL_CONFIG_VERSION,
+        game_mode: legacy.game_mode,
+        max_players: legacy.max_players,
+        round_seconds: roundSeconds,
+        pressure_seconds: legacy.pressure_seconds,
+        modes,
+    }
+}
+
+function readStoredDuelConfig(): StoredDuelConfig | null {
+    if (typeof window === 'undefined') return null
+    const saved = window.localStorage.getItem(DUEL_CONFIG_KEY)
+    if (!saved) return null
+    const parsed = JSON.parse(saved) as Partial<StoredDuelConfig> & { version?: number }
+    if (parsed.version === DUEL_CONFIG_VERSION && parsed.modes && typeof parsed.modes === 'object') {
+        const lastMode = isGameMode(parsed.game_mode) ? parsed.game_mode : 'visual'
+        const shared = normalizeDuelConfig({
+            ...defaultDuelConfig(lastMode),
+            ...parsed,
+            game_mode: lastMode,
+        })
+        const modes: Partial<Record<DuelGameMode, DuelConfig>> = {}
+        for (const mode of DUEL_GAME_MODES) {
+            const modeConfig = parsed.modes[mode]
+            modes[mode] = modeConfig
+                ? normalizeDuelConfig({
+                      ...modeConfig,
+                      game_mode: mode,
+                      ...sharedLobbySettings(shared),
+                  })
+                : defaultDuelConfig(mode)
+        }
+        return {
+            version: DUEL_CONFIG_VERSION,
+            game_mode: lastMode,
+            ...sharedLobbySettings(shared),
+            modes,
+        }
+    }
+    const migrated = migrateLegacyDuelConfig(parsed)
+    writeStoredDuelConfig(migrated)
+    return migrated
+}
+
+function writeStoredDuelConfig(stored: StoredDuelConfig): void {
+    window.localStorage.setItem(DUEL_CONFIG_KEY, JSON.stringify(stored))
+}
+
+function composeDuelConfig(mode: DuelGameMode, stored: StoredDuelConfig): DuelConfig {
+    return normalizeDuelConfig({
+        ...(stored.modes[mode] ?? defaultDuelConfig(mode)),
+        game_mode: mode,
+        ...sharedLobbySettings({
+            ...defaultDuelConfig(mode),
+            max_players: stored.max_players,
+            round_seconds: stored.round_seconds,
+            pressure_seconds: stored.pressure_seconds,
+        }),
+    })
+}
+
 export function normalizeDuelConfig(value: unknown): DuelConfig {
     const raw = (value ?? {}) as Omit<Partial<DuelConfig>, 'game_mode'> & {
         song_groups?: unknown
@@ -137,28 +269,55 @@ export function normalizeDuelConfig(value: unknown): DuelConfig {
     }
 }
 
-export function loadDuelConfig(): DuelConfig {
-    if (typeof window === 'undefined') return DEFAULT_DUEL_CONFIG
+export function loadDuelConfig(mode?: DuelGameMode): DuelConfig {
+    if (typeof window === 'undefined') {
+        return mode ? defaultDuelConfig(mode) : DEFAULT_DUEL_CONFIG
+    }
     try {
-        const saved = window.localStorage.getItem(DUEL_CONFIG_KEY)
-        if (!saved) return DEFAULT_DUEL_CONFIG
-        const parsed = JSON.parse(saved) as { version?: number }
-        const config = normalizeDuelConfig(parsed)
-        if (parsed.version === DUEL_CONFIG_VERSION) return config
-        const next = { ...config, round_seconds: 0 as const }
-        saveDuelConfig(next)
-        return next
+        const stored = readStoredDuelConfig()
+        if (!stored) return mode ? defaultDuelConfig(mode) : DEFAULT_DUEL_CONFIG
+        return composeDuelConfig(mode ?? stored.game_mode, stored)
     } catch {
-        return DEFAULT_DUEL_CONFIG
+        return mode ? defaultDuelConfig(mode) : DEFAULT_DUEL_CONFIG
     }
 }
 
 export function saveDuelConfig(config: DuelConfig): void {
     const next = normalizeDuelConfig(config)
-    window.localStorage.setItem(
-        DUEL_CONFIG_KEY,
-        JSON.stringify({ ...next, version: DUEL_CONFIG_VERSION })
-    )
+    let stored: StoredDuelConfig
+    try {
+        stored = readStoredDuelConfig() ?? emptyStoredDuelConfig(next)
+    } catch {
+        stored = emptyStoredDuelConfig(next)
+    }
+    stored.version = DUEL_CONFIG_VERSION
+    stored.game_mode = next.game_mode
+    stored.max_players = next.max_players
+    stored.round_seconds = next.round_seconds
+    stored.pressure_seconds = next.pressure_seconds
+    stored.modes[next.game_mode] = next
+    writeStoredDuelConfig(stored)
+}
+
+export function switchDuelGameMode(current: DuelConfig, nextMode: DuelGameMode): DuelConfig {
+    const currentConfig = normalizeDuelConfig(current)
+    if (currentConfig.game_mode === nextMode) return currentConfig
+    if (typeof window !== 'undefined') {
+        try {
+            saveDuelConfig(currentConfig)
+            return composeDuelConfig(
+                nextMode,
+                readStoredDuelConfig() ?? emptyStoredDuelConfig(currentConfig)
+            )
+        } catch {
+            // Fall through to defaults when storage is unavailable.
+        }
+    }
+    return normalizeDuelConfig({
+        ...defaultDuelConfig(nextMode),
+        ...sharedLobbySettings(currentConfig),
+        game_mode: nextMode,
+    })
 }
 
 export function duelConfigSummary(config: DuelConfig): string {

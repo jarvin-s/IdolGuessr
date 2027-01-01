@@ -21,7 +21,7 @@ export default function DuelSetupModal({
 }) {
     const [config, setConfig] = useState<DuelConfig>(() =>
         normalizeDuelConfig({
-            ...loadDuelConfig(),
+            ...loadDuelConfig('visual'),
             game_mode: 'visual',
             pressure_seconds: PRESSURE_SECONDS,
         })

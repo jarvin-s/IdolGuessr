@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Dropdown, { type DropdownOption } from '@/components/duels/Dropdown'
 import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import { PRESSURE_SECONDS } from '@/lib/duels/constants'
-import { defaultMaxGuesses, guessOptionsFor, pressureSecondsFor } from '@/lib/duels/config'
+import { pressureSecondsFor, switchDuelGameMode } from '@/lib/duels/config'
 import { getClassicPool } from '@/lib/classic'
 import { getEncoreGroups, type EncoreGroup } from '@/lib/encore'
 import { filterEncoreGroups } from '@/lib/encoreFilter'
@@ -188,18 +188,7 @@ export default function DuelConfigForm({
                     options={modes}
                     value={lockVisual ? 'visual' : value.game_mode}
                     onChange={(game_mode) => {
-                        onChange({
-                            ...value,
-                            game_mode,
-                            encore_groups: value.encore_groups,
-                            encore_pool: game_mode === 'encore' ? value.encore_pool : 'all',
-                            groups: value.groups,
-                            max_guesses: (guessOptionsFor(game_mode) as readonly number[]).includes(
-                                value.max_guesses
-                            )
-                                ? value.max_guesses
-                                : defaultMaxGuesses(game_mode),
-                        })
+                        onChange(switchDuelGameMode(value, game_mode))
                     }}
                     disabled={disabled}
                 />
