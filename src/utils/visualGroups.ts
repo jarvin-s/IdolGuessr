@@ -1,6 +1,13 @@
 const GROUPS_KEY = 'idol-guessr-visual-groups'
 
+let rememberedGroups: string[] | null = null
+
+export function rememberVisualGroups(groups: string[] | null): void {
+    rememberedGroups = groups
+}
+
 export function loadVisualGroups(): string[] {
+    if (rememberedGroups !== null) return rememberedGroups
     if (typeof window === 'undefined') return []
     try {
         const parsed = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '[]')
@@ -13,6 +20,7 @@ export function loadVisualGroups(): string[] {
 }
 
 export function saveVisualGroups(groups: string[]): void {
+    rememberVisualGroups(groups)
     if (typeof window === 'undefined') return
     if (groups.length === 0) {
         localStorage.removeItem(GROUPS_KEY)

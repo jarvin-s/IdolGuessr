@@ -46,6 +46,7 @@ import {
     type ClassicMode,
 } from '@/lib/classic'
 import { usePostGameSurvey } from '@/hooks/usePostGameSurvey'
+import { ensureBrowserSession } from '@/lib/supabase'
 import { formatGenFilter, isActiveInfiniteGenFilter } from '@/utils/genFilter'
 import {
     loadClassicInfiniteSettings,
@@ -57,6 +58,7 @@ import {
     getProfile,
     getStreaks,
     playerReady,
+    refreshOverview,
     savePlayerSettings,
     subscribePlayer,
     type StreakRow,
@@ -216,6 +218,8 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             setLoading(true)
             setError('')
             try {
+                await ensureBrowserSession()
+                await refreshOverview()
                 if (mode === 'daily') {
                     const [idols, daily] = await Promise.all([
                         getClassicPool(),
@@ -258,8 +262,16 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             }
         }
         void load()
+        const reload = () => {
+            if (document.visibilityState !== 'visible') return
+            void load()
+        }
+        document.addEventListener('visibilitychange', reload)
+        window.addEventListener('pageshow', reload)
         return () => {
             cancel = true
+            document.removeEventListener('visibilitychange', reload)
+            window.removeEventListener('pageshow', reload)
         }
     }, [mode])
 
@@ -493,7 +505,16 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     }
 
     const next = () => {
-        const saved = loadClassicInfiniteSettings()
+        const local = loadClassicInfiniteSettings()
+        const remote = getClassicGame('infinite')
+        const saved = remote
+            ? {
+                  group: remote.groupFilter,
+                  gens: remote.genFilter ?? local.gens,
+                  maxGuesses: remote.maxGuesses,
+                  saved: remote.reuseFilters === true || local.saved,
+              }
+            : local
         setResultOpen(false)
         if (saved.saved) {
             void begin(saved)
@@ -517,7 +538,8 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             const round = await startClassicRound(
                 stored.group,
                 stored.gens,
-                stored.maxGuesses
+                stored.maxGuesses,
+                stored.saved
             )
             setPool(await getClassicPool(round.poolVersion || undefined))
             setNewestId(null)
@@ -540,9 +562,19 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         const decide = () => {
             if (loading || !playerReady() || setupReady.current) return
             setupReady.current = true
-            const saved = loadClassicInfiniteSettings()
+            const local = loadClassicInfiniteSettings()
+            const remote = getClassicGame('infinite')
+            const saved = remote
+                ? {
+                      group: remote.groupFilter,
+                      gens: remote.genFilter ?? local.gens,
+                      maxGuesses: remote.maxGuesses,
+                      saved: remote.reuseFilters === true || local.saved,
+                  }
+                : local
             setSavedSetup(saved)
-            if (getClassicGame('infinite')?.status) return
+            if (saved.saved) saveClassicInfiniteSettings(saved)
+            if (remote?.status) return
             if (saved.saved) void begin(saved)
             else setFilterOpen(true)
         }

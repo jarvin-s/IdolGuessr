@@ -35,6 +35,13 @@ import {
     issuedIdolAllowed,
     type ActiveRoundSnapshot,
 } from '@/lib/roundRestart'
+import {
+    parseGenList,
+    parseGroupFilter,
+    parseNameList,
+    pickVisualResumeSlot,
+} from '@/lib/savedGameResume'
+import { rememberVisualGroups } from '@/utils/visualGroups'
 
 export interface StreakRow {
     mode: string
@@ -81,6 +88,14 @@ interface ActiveGame {
     group_filter?: string | null
     gen_filter?: number[] | null
     max_guesses?: number | null
+    reuse_filters?: boolean | null
+    visual_groups?: string[] | null
+    groups?: string[] | null
+    selected_groups?: string[] | null
+    group_type?: string | null
+    gens?: number[] | null
+    stage?: number | null
+    updated_at?: string | null
     daily_id?: number | null
     answer?: ClassicAnswer | null
     hints_remaining: number | null
@@ -355,6 +370,71 @@ export function getUnlimitedGame(difficulty: InfiniteDifficulty, mode: ImageMode
     }
 }
 
+function findInfiniteGame(difficulty: string, imageMode: string) {
+    return overview?.active_games.find(
+        (row) => row.mode === 'infinite' && row.difficulty === difficulty && row.image_mode === imageMode,
+    )
+}
+
+function syncVisualGroupsFromOverview() {
+    const slot = getVisualResumeSlot()
+    const game = findInfiniteGame(slot.difficulty, slot.imageMode)
+    if (game && Array.isArray(game.visual_groups)) {
+        rememberVisualGroups(parseNameList(game.visual_groups))
+        return
+    }
+    rememberVisualGroups(null)
+}
+
+export function getVisualResumeSlot(): { difficulty: InfiniteDifficulty; imageMode: ImageMode } {
+    const profileDifficulty = overview?.profile.difficulty
+    const profileImageMode = overview?.profile.image_mode
+    const difficulty =
+        profileDifficulty === 'easy' ||
+        profileDifficulty === 'normal' ||
+        profileDifficulty === 'hard' ||
+        profileDifficulty === 'challenger'
+            ? profileDifficulty
+            : 'normal'
+    const imageMode = profileImageMode === 'zoom' ? 'zoom' : 'pixelated'
+    return pickVisualResumeSlot(overview?.active_games ?? [], difficulty, imageMode)
+}
+
+export function getSavedVisualGroups(
+    difficulty?: InfiniteDifficulty,
+    imageMode?: ImageMode,
+): string[] | null {
+    const slot = difficulty && imageMode ? { difficulty, imageMode } : getVisualResumeSlot()
+    const game = findInfiniteGame(slot.difficulty, slot.imageMode)
+    if (!game || !Array.isArray(game.visual_groups)) return null
+    return parseNameList(game.visual_groups)
+}
+
+export function getSavedVisualFilters(): {
+    group: 'boy-group' | 'girl-group' | 'both'
+    gens: number[] | null
+} {
+    const slot = getVisualResumeSlot()
+    const game = findInfiniteGame(slot.difficulty, slot.imageMode)
+    return {
+        group: parseGroupFilter(game?.group_filter) ?? parseGroupFilter(overview?.profile.group_filter) ?? 'both',
+        gens: parseGenList(game?.gen_filter) ?? parseGenList(overview?.profile.gen_filter),
+    }
+}
+
+export function getHangulSavedFilter(): 'boy-group' | 'girl-group' | 'both' {
+    const game = overview?.active_games.find((row) => row.mode === 'hangul')
+    return (
+        parseGroupFilter(game?.group_filter) ??
+        parseGroupFilter(overview?.profile.hangul_group_filter) ??
+        'both'
+    )
+}
+
+export function getEncoreSavedGame() {
+    return overview?.active_games.find((row) => row.mode === 'encore' && row.difficulty === 'infinite') ?? null
+}
+
 export function getHangulGame(): HangulGameState | null {
     try {
         const game = overview?.active_games.find((row) => row.mode === 'hangul')
@@ -429,6 +509,7 @@ export function getClassicGame(difficulty: 'daily' | 'infinite'): ClassicGame | 
         maxGuesses: classicMaxGuesses(game.max_guesses),
         dailyId: classicId(game.daily_id),
         answer: game.answer?.name ? game.answer : null,
+        reuseFilters: game.reuse_filters === true,
     }
 }
 
@@ -463,6 +544,7 @@ export function applyClassicGame(
         group_filter: patch.groupFilter === undefined ? (current?.group_filter ?? null) : patch.groupFilter,
         gen_filter: patch.genFilter === undefined ? (current?.gen_filter ?? null) : patch.genFilter,
         max_guesses: patch.maxGuesses === undefined ? (current?.max_guesses ?? null) : patch.maxGuesses,
+        reuse_filters: current?.reuse_filters ?? null,
         daily_id: patch.dailyId === undefined ? classicId(current?.daily_id) : patch.dailyId,
         answer: patch.answer === undefined ? (current?.answer ?? null) : patch.answer,
     }
@@ -547,6 +629,7 @@ export async function refreshOverview() {
     if (overview?.profile) {
         overview.profile.badges = parsePlayerAwards(overview.profile.badges)
     }
+    syncVisualGroupsFromOverview()
     applySettingsLocally(pendingSettings)
     ready = true
     const { data: userData } = await supabase.auth.getUser()
@@ -1117,14 +1200,11 @@ export async function takeHangulImages(
 // has and batch the rest into a single update_my_settings call.
 export async function savePlayerSettings(patch: SettingsPatch) {
     if (Object.keys(patch).length === 0) return
-    if (overview) {
-        const changes = changedSettings(patch)
-        if (Object.keys(changes).length === 0) return
-        applySettingsLocally(changes)
-        pendingSettings = mergeSettings(pendingSettings, changes)
-    } else {
-        unverifiedSettings = mergeSettings(unverifiedSettings, patch)
-    }
+    if (!overview) return
+    const changes = changedSettings(patch)
+    if (Object.keys(changes).length === 0) return
+    applySettingsLocally(changes)
+    pendingSettings = mergeSettings(pendingSettings, changes)
     scheduleSettingsFlush()
 }
 
