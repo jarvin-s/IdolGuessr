@@ -58,7 +58,7 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabase = createAdminSupabase()
+    const supabase = await createAdminSupabase()
 
     // 1. Ensure the next 3 days of Encore dailies exist (today + next 2 days).
     const upcomingDates = [0, 1, 2].map(amsterdamDateOffset)

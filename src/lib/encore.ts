@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase'
+import { ensureBrowserSession, supabase } from '@/lib/supabase'
 import { noteEncoreStreak } from '@/lib/player'
 import type { PlayMode } from '@/lib/music'
 import type { EncoreCatalogItem } from '@/lib/encoreSearch'
@@ -69,6 +69,14 @@ export interface EncoreInfiniteRound {
     clip_start_ms: number
     next: { preview_url: string; clip_start_ms: number } | null
     catalog_version: number
+    status?: 'playing' | 'won' | 'lost'
+    stage?: number
+    guesses?: EncoreGuessEntry[]
+    groups?: string[]
+    selected_groups?: string[]
+    group_type?: string
+    gens?: number[]
+    answer?: EncoreAnswer | null
 }
 
 export interface EncoreStreakPayload {
@@ -95,12 +103,8 @@ let memoryGroups: EncoreGroup[] | null = null
 let memoryPopularGroups: EncoreGroup[] | null = null
 
 async function ensureAuthenticated(): Promise<void> {
-    const {
-        data: { session },
-    } = await supabase.auth.getSession()
-    if (session) return
-    const { error } = await supabase.auth.signInAnonymously()
-    if (error) throw error
+    const session = await ensureBrowserSession()
+    if (!session) throw new Error('Could not start a session')
 }
 
 export async function getMusicCatalogVersion(): Promise<number> {
@@ -252,14 +256,30 @@ export async function submitEncoreHistoryGuess(
 
 export async function startEncoreRound(
     groups: string[] = [],
-    exclude: number[] = []
+    exclude: number[] = [],
+    filters?: {
+        groupType?: string
+        gens?: number[]
+        selectedGroups?: string[]
+    }
 ): Promise<EncoreInfiniteRound> {
     await ensureAuthenticated()
     const { data, error } = await supabase.rpc('start_encore_round', {
         p_groups: groups.length > 0 ? groups : null,
         p_exclude: exclude,
+        p_group_type: filters?.groupType ?? null,
+        p_gens: filters?.gens ?? null,
+        p_selected_groups: filters?.selectedGroups ?? null,
     })
     if (error) throw error
+    return data as EncoreInfiniteRound
+}
+
+export async function resumeEncoreRound(): Promise<EncoreInfiniteRound | null> {
+    await ensureAuthenticated()
+    const { data, error } = await supabase.rpc('resume_encore_round')
+    if (error) throw error
+    if (!data || typeof data !== 'object') return null
     return data as EncoreInfiniteRound
 }
 

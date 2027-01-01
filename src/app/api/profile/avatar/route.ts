@@ -40,7 +40,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'unsupported_type' }, { status: 400 })
     }
 
-    const admin = createAdminSupabase()
+    const admin = await createAdminSupabase()
     const path = `${user.id}.${kind.ext}`
     const { error: uploadError } = await admin.storage.from('avatars').upload(path, Buffer.from(bytes), {
         contentType: kind.mime,

@@ -46,6 +46,8 @@ import {
     type ClassicMode,
 } from '@/lib/classic'
 import { usePostGameSurvey } from '@/hooks/usePostGameSurvey'
+import { ensureBrowserSession } from '@/lib/supabase'
+import { subscribeTabVisible } from '@/utils/tabVisible'
 import { formatGenFilter, isActiveInfiniteGenFilter } from '@/utils/genFilter'
 import {
     loadClassicInfiniteSettings,
@@ -57,6 +59,8 @@ import {
     getProfile,
     getStreaks,
     playerReady,
+    joinOverviewRefresh,
+    refreshOverview,
     savePlayerSettings,
     subscribePlayer,
     type StreakRow,
@@ -212,24 +216,35 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
 
     useEffect(() => {
         let cancel = false
+        let loadId = 0
+        let loaded = false
+        let firstLoadActive = false
         const load = async () => {
-            setLoading(true)
-            setError('')
+            if (firstLoadActive) return
+            const background = loaded
+            const currentLoad = ++loadId
+            if (!background) {
+                firstLoadActive = true
+                setLoading(true)
+                setError('')
+            }
             try {
+                await ensureBrowserSession()
+                await (background ? refreshOverview() : joinOverviewRefresh())
                 if (mode === 'daily') {
                     const [idols, daily] = await Promise.all([
                         getClassicPool(),
                         loadClassicDaily(),
                     ])
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     let list =
                         daily.poolVersion &&
                         classicPoolVersion(idols) !== daily.poolVersion
                             ? await getClassicPool(daily.poolVersion)
                             : idols
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     const fresh = await syncClassicPool()
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     if (fresh) list = fresh
                     setPool(list)
                     setEndAt(daily.endAt)
@@ -248,18 +263,24 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
                 } else {
                     const fresh = await syncClassicPool()
                     const idols = fresh ?? (await getClassicPool())
-                    if (cancel) return
+                    if (cancel || currentLoad !== loadId) return
                     setPool(idols)
                 }
+                loaded = true
             } catch (err) {
-                if (!cancel) setError(friendly(err))
+                if (!cancel && !background) setError(friendly(err))
             } finally {
-                if (!cancel) setLoading(false)
+                if (!background) {
+                    firstLoadActive = false
+                    if (!cancel) setLoading(false)
+                }
             }
         }
         void load()
+        const unsubscribe = subscribeTabVisible(() => void load())
         return () => {
             cancel = true
+            unsubscribe()
         }
     }, [mode])
 
@@ -493,7 +514,16 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
     }
 
     const next = () => {
-        const saved = loadClassicInfiniteSettings()
+        const local = loadClassicInfiniteSettings()
+        const remote = getClassicGame('infinite')
+        const saved = remote
+            ? {
+                  group: remote.groupFilter,
+                  gens: remote.genFilter ?? local.gens,
+                  maxGuesses: remote.maxGuesses,
+                  saved: remote.reuseFilters === true || local.saved,
+              }
+            : local
         setResultOpen(false)
         if (saved.saved) {
             void begin(saved)
@@ -517,7 +547,8 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
             const round = await startClassicRound(
                 stored.group,
                 stored.gens,
-                stored.maxGuesses
+                stored.maxGuesses,
+                stored.saved
             )
             setPool(await getClassicPool(round.poolVersion || undefined))
             setNewestId(null)
@@ -540,9 +571,19 @@ export default function ClassicGame({ mode }: { mode: ClassicMode }) {
         const decide = () => {
             if (loading || !playerReady() || setupReady.current) return
             setupReady.current = true
-            const saved = loadClassicInfiniteSettings()
+            const local = loadClassicInfiniteSettings()
+            const remote = getClassicGame('infinite')
+            const saved = remote
+                ? {
+                      group: remote.groupFilter,
+                      gens: remote.genFilter ?? local.gens,
+                      maxGuesses: remote.maxGuesses,
+                      saved: remote.reuseFilters === true || local.saved,
+                  }
+                : local
             setSavedSetup(saved)
-            if (getClassicGame('infinite')?.status) return
+            if (saved.saved) saveClassicInfiniteSettings(saved)
+            if (remote?.status) return
             if (saved.saved) void begin(saved)
             else setFilterOpen(true)
         }

@@ -20,7 +20,7 @@ export async function POST(request: Request) {
         ? [...new Set(body.ids.filter((id): id is string => typeof id === 'string' && id.length > 0))].slice(0, 20)
         : []
 
-    const admin = createAdminSupabase()
+    const admin = await createAdminSupabase()
     const flags: Record<string, boolean> = {}
     await Promise.all(
         ids.map(async (id) => {

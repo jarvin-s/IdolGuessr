@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     for (const id of ids) badges[id] = []
     if (ids.length === 0) return NextResponse.json({ badges })
 
-    const admin = createAdminSupabase()
+    const admin = await createAdminSupabase()
     const { data, error } = await admin
         .from('player_badges')
         .select('user_id, badges!inner(id, slug, label, color)')

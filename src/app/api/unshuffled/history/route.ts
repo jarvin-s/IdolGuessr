@@ -36,9 +36,9 @@ export async function GET(request: NextRequest) {
     const date = request.nextUrl.searchParams.get('date')
     const today = amsterdamToday()
 
-    let admin: ReturnType<typeof createAdminSupabase>
+    let admin: Awaited<ReturnType<typeof createAdminSupabase>>
     try {
-        admin = createAdminSupabase()
+        admin = await createAdminSupabase()
     } catch (error) {
         const message =
             error instanceof Error ? error.message : 'Admin client unavailable'

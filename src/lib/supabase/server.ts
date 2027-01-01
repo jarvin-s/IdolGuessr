@@ -1,10 +1,17 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { supabaseAnonKey, supabaseUrl } from './env'
+import {
+    supabaseAnonKeyServer,
+    supabaseUrlServer,
+} from '@/lib/supabase/env.server'
 
 export async function createServerSupabase() {
     const cookieStore = await cookies()
-    return createServerClient(supabaseUrl(), supabaseAnonKey(), {
+    const [url, anonKey] = await Promise.all([
+        supabaseUrlServer(),
+        supabaseAnonKeyServer(),
+    ])
+    return createServerClient(url, anonKey, {
         cookies: {
             getAll() {
                 return cookieStore.getAll()

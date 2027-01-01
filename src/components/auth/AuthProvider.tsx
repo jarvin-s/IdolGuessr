@@ -18,7 +18,7 @@ import { ensureBrowserSession, setAccountId, supabase } from '@/lib/supabase'
 import {
     getProfile,
     importLegacyProgress,
-    refreshOverview,
+    joinOverviewRefresh,
     signInWithGoogle,
     signOutToGuest,
     subscribePlayer,
@@ -137,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 return
             }
             setAccountId(user?.id ?? null)
-            await refreshOverview()
+            await joinOverviewRefresh()
             if (posthogConfigured && user && !user.is_anonymous) {
                 const profile = getProfile()
                 posthog.identify(user.id, {

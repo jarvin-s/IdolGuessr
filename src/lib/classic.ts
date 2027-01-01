@@ -76,6 +76,7 @@ export interface ClassicGame {
     maxGuesses: number | null
     dailyId: number | null
     answer: ClassicAnswer | null
+    reuseFilters?: boolean
 }
 
 export interface ClassicDaily {
@@ -326,6 +327,7 @@ export async function startClassicRound(
     group: ClassicGroup = 'both',
     gens?: number[] | null,
     maxGuesses?: number | null,
+    reuseFilters?: boolean,
 ) {
     const genFilter = activeGenFilter(gens)
     const guessLimit = classicMaxGuesses(maxGuesses)
@@ -333,6 +335,7 @@ export async function startClassicRound(
         p_group: group,
         p_gens: genFilter,
         p_max_guesses: guessLimit,
+        p_reuse: reuseFilters ?? null,
     })
     if (error || !isRecord(data)) throw new Error(error?.message ?? 'Could not start a round')
     remember('infinite', data, {
