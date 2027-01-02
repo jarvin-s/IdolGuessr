@@ -25,6 +25,7 @@ interface GameHeaderProps {
     showModeToggle?: boolean
     currentStreak?: number
     onLogoClick?: () => void
+    onEndRun?: () => void
     isChallenge?: boolean
     className?: string
 }
@@ -43,6 +44,7 @@ export default function GameHeader({
     showModeToggle = true,
     currentStreak,
     onLogoClick,
+    onEndRun,
     isChallenge = false,
     className = '',
 }: GameHeaderProps) {
@@ -92,6 +94,7 @@ export default function GameHeader({
                     onMenuActiveChange={setMenuActive}
                     gameMode={gameMode}
                     currentStreak={isChallenge ? undefined : currentStreak}
+                    onEndRun={onEndRun}
                 />
             </div>
 

@@ -76,14 +76,6 @@ export const IMAGE_MODE_LABELS: Record<ImageMode, string> = {
     zoom: 'Zoomed',
 }
 
-export function shouldShowZoomedNotice(mode: ImageMode): boolean {
-    if (mode !== 'zoom') return false
-    const notices = getProfile()?.seen_notices ?? {}
-    if (notices.zoomed) return false
-    void savePlayerSettings({ seen_notices: { zoomed: true } })
-    return true
-}
-
 export function isImageMode(value: unknown): value is ImageMode {
     return value === 'pixelated' || value === 'zoom'
 }

@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from 'react'
-import ZoomedModeModal from '@/components/modals/ZoomedModeModal'
 import {
     DIFFICULTIES,
     DIFFICULTY_DESCRIPTIONS,
@@ -8,7 +7,6 @@ import {
     getDifficultyConfig,
     loadSavedDifficulty,
     loadSavedImageMode,
-    shouldShowZoomedNotice,
     type ImageMode,
     type InfiniteDifficulty,
 } from '@/utils/difficulty'
@@ -19,6 +17,11 @@ import {
     INFINITE_GEN_VALUES,
 } from '@/utils/genFilter'
 import PinkButton from '@/components/ui/PinkButton'
+import { getUnfinishedVisualRuns } from '@/lib/player'
+import {
+    firstAvailableVisualDifficulty,
+    visualSlotInProgress,
+} from '@/lib/savedGameResume'
 
 type GroupFilter = 'boy-group' | 'girl-group' | 'both'
 
@@ -30,6 +33,7 @@ interface InfiniteStartModalProps {
         difficulty: InfiniteDifficulty,
         imageMode: ImageMode
     ) => void
+    onBack?: () => void
 }
 
 const IMAGE_MODES: ImageMode[] = ['pixelated', 'zoom']
@@ -43,6 +47,7 @@ const GROUP_OPTIONS: { value: GroupFilter; label: string }[] = [
 export default function InfiniteStartModal({
     isOpen,
     onStart,
+    onBack,
 }: InfiniteStartModalProps) {
     const [selectedGroupFilter, setSelectedGroupFilter] =
         useState<GroupFilter>('both')
@@ -58,7 +63,6 @@ export default function InfiniteStartModal({
     const [genDropdownOpen, setGenDropdownOpen] = useState(false)
     const [difficultyDropdownOpen, setDifficultyDropdownOpen] = useState(false)
     const [imageModeDropdownOpen, setImageModeDropdownOpen] = useState(false)
-    const [showZoomedNotice, setShowZoomedNotice] = useState(false)
     const [specificGroups, setSpecificGroups] = useState(false)
 
     const groupDropdownRef = useRef<HTMLDivElement>(null)
@@ -106,10 +110,29 @@ export default function InfiniteStartModal({
         setGenDropdownOpen(false)
     }, [specificGroups])
 
+    const unfinishedRuns = getUnfinishedVisualRuns()
+    const selectedSlotLocked = visualSlotInProgress(
+        unfinishedRuns,
+        selectedDifficulty,
+        selectedImageMode,
+    )
+
+    useEffect(() => {
+        if (!isOpen) return
+        setSelectedDifficulty((current) => {
+            const next = firstAvailableVisualDifficulty(
+                getUnfinishedVisualRuns(),
+                selectedImageMode,
+                current,
+            )
+            return next ?? current
+        })
+    }, [isOpen, selectedImageMode])
+
     if (!isOpen) return null
 
     const handleStart = () => {
-        if (selectedGens.length === 0) return // Require at least one gen
+        if (selectedGens.length === 0 || selectedSlotLocked) return
         onStart(selectedGroupFilter, selectedGens, selectedDifficulty, selectedImageMode)
     }
 
@@ -137,10 +160,34 @@ export default function InfiniteStartModal({
     }
 
     return (
-        <>
-        <div className='fixed top-14 right-0 bottom-0 left-0 z-[300] overflow-y-auto bg-black/40 p-4'>
+        <div className='fixed top-14 right-0 bottom-0 left-0 z-[300] overflow-y-auto p-4'>
             <div className='flex min-h-full items-center justify-center'>
             <div className='modal-fade-in relative w-full max-w-sm rounded-md bg-white p-10 dark:bg-zinc-900'>
+                {onBack && (
+                    <button
+                        type='button'
+                        onClick={onBack}
+                        className='mb-4 flex h-8 w-fit cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-3 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                        aria-label='Go back'
+                    >
+                        <svg
+                            className='h-4 w-4 text-gray-600 dark:text-zinc-400'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                        >
+                            <path
+                                strokeLinecap='round'
+                                strokeLinejoin='round'
+                                strokeWidth={2}
+                                d='M10 19l-7-7m0 0l7-7m-7 7h18'
+                            />
+                        </svg>
+                        <span className='text-sm text-gray-600 dark:text-zinc-400'>
+                            Go back
+                        </span>
+                    </button>
+                )}
                 <div className='mb-4 flex items-center justify-center gap-2'>
                     <InfiniteIcon />
                     <h2 className='text-xl font-bold uppercase md:text-2xl'>
@@ -148,32 +195,34 @@ export default function InfiniteStartModal({
                     </h2>
                 </div>
 
-                <div className='mb-6 bg-purple-100 p-3 text-sm'>
-                    <p className='mb-2 text-lg text-gray-700 dark:text-zinc-800'>
-                        <strong>How to play:</strong>
-                    </p>
-                    <ul className='space-y-1 text-sm text-gray-700 dark:text-zinc-800'>
-                        <li className='flex items-start gap-2'>
-                            <span>•</span>
-                            <span>
-                                Guess the {selectedImageMode === 'zoom' ? 'zoomed-in' : 'pixelated'} idol&apos;s name in{' '}
-                                {getDifficultyConfig(selectedDifficulty).maxGuesses}{' '}
-                                tries.
-                            </span>
-                        </li>
-                        <li className='flex items-start gap-2'>
-                            <span>•</span>
-                            <span>
-                                After guessing correctly, instantly move on to the
-                                next idol.
-                            </span>
-                        </li>
-                        <li className='flex items-start gap-2'>
-                            <span>•</span>
-                            <span>Enjoy the endless idols!</span>
-                        </li>
-                    </ul>
-                </div>
+                {!onBack && (
+                    <div className='mb-6 bg-purple-100 p-3 text-sm'>
+                        <p className='mb-2 text-lg text-gray-700 dark:text-zinc-800'>
+                            <strong>How to play:</strong>
+                        </p>
+                        <ul className='space-y-1 text-sm text-gray-700 dark:text-zinc-800'>
+                            <li className='flex items-start gap-2'>
+                                <span>•</span>
+                                <span>
+                                    Guess the {selectedImageMode === 'zoom' ? 'zoomed-in' : 'pixelated'} idol&apos;s name in{' '}
+                                    {getDifficultyConfig(selectedDifficulty).maxGuesses}{' '}
+                                    tries.
+                                </span>
+                            </li>
+                            <li className='flex items-start gap-2'>
+                                <span>•</span>
+                                <span>
+                                    After guessing correctly, instantly move on to the
+                                    next idol.
+                                </span>
+                            </li>
+                            <li className='flex items-start gap-2'>
+                                <span>•</span>
+                                <span>Enjoy the endless idols!</span>
+                            </li>
+                        </ul>
+                    </div>
+                )}
 
                 <div className='mb-4'>
                     <h2 className='text-center text-xl font-bold uppercase md:text-2xl'>
@@ -202,15 +251,27 @@ export default function InfiniteStartModal({
                         </button>
                         {difficultyDropdownOpen && (
                             <div className='absolute z-10 mt-1 w-full border-2 border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg'>
-                                {DIFFICULTIES.map((option) => (
+                                {DIFFICULTIES.map((option) => {
+                                    const locked = visualSlotInProgress(
+                                        unfinishedRuns,
+                                        option,
+                                        selectedImageMode,
+                                    )
+                                    return (
                                     <button
                                         key={option}
                                         type='button'
+                                        disabled={locked}
                                         onClick={() => {
+                                            if (locked) return
                                             setSelectedDifficulty(option)
                                             setDifficultyDropdownOpen(false)
                                         }}
-                                        className={`w-full cursor-pointer px-3 py-2 text-left transition-all hover:bg-gray-50 dark:hover:bg-zinc-800 ${
+                                        className={`w-full px-3 py-2 text-left transition-all ${
+                                            locked
+                                                ? 'cursor-not-allowed opacity-50'
+                                                : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800'
+                                        } ${
                                             selectedDifficulty === option
                                                 ? 'bg-gray-100 dark:bg-zinc-800'
                                                 : ''
@@ -218,12 +279,14 @@ export default function InfiniteStartModal({
                                     >
                                         <span className='block font-medium'>
                                             {DIFFICULTY_LABELS[option]}
+                                            {locked ? ' · In progress' : ''}
                                         </span>
                                         <span className='block text-xs text-gray-500 dark:text-zinc-400'>
                                             {DIFFICULTY_DESCRIPTIONS[option]}
                                         </span>
                                     </button>
-                                ))}
+                                    )
+                                })}
                             </div>
                         )}
                     </div>
@@ -261,9 +324,6 @@ export default function InfiniteStartModal({
                                         onClick={() => {
                                             setSelectedImageMode(option)
                                             setImageModeDropdownOpen(false)
-                                            if (shouldShowZoomedNotice(option)) {
-                                                setShowZoomedNotice(true)
-                                            }
                                         }}
                                         className={`w-full cursor-pointer px-3 py-2 text-left transition-all hover:bg-gray-50 dark:hover:bg-zinc-800 ${
                                             selectedImageMode === option
@@ -407,7 +467,7 @@ export default function InfiniteStartModal({
                 <div className='flex justify-center'>
                     <PinkButton
                         onClick={handleStart}
-                        disabled={selectedGens.length === 0}
+                        disabled={selectedGens.length === 0 || selectedSlotLocked}
                         className='w-[200px]'
                     >
                         START!
@@ -416,11 +476,6 @@ export default function InfiniteStartModal({
             </div>
             </div>
         </div>
-        <ZoomedModeModal
-            isOpen={showZoomedNotice}
-            onClose={() => setShowZoomedNotice(false)}
-        />
-        </>
     )
 }
 

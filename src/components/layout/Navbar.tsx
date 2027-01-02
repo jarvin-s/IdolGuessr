@@ -31,6 +31,7 @@ interface NavbarProps {
     onMenuActiveChange?: (active: boolean) => void
     gameMode?: NavGameMode
     currentStreak?: number
+    onEndRun?: () => void
 }
 
 export default function Navbar({
@@ -44,6 +45,7 @@ export default function Navbar({
     onMenuActiveChange,
     gameMode = 'daily',
     currentStreak,
+    onEndRun,
 }: NavbarProps) {
     const router = useRouter()
     const pathname = usePathname()
@@ -58,7 +60,7 @@ export default function Navbar({
         ? 'Sign in'
         : profile?.nickname?.trim() || 'Account'
     const showTools =
-        tools != null || currentStreak !== undefined || Boolean(timer)
+        tools != null || currentStreak !== undefined || Boolean(timer) || Boolean(onEndRun)
 
     const go = (href: string) => {
         menu.setPicker(null)
@@ -109,6 +111,7 @@ export default function Navbar({
                                     tools={tools}
                                     timer={timer}
                                     currentStreak={currentStreak}
+                                    onEndRun={onEndRun}
                                 />
                             ) : null}
                             <AccountPill
