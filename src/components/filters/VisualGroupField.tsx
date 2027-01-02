@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import InfoTooltip from '@/components/ui/InfoTooltip'
 import GroupFilterModal from '@/components/filters/GroupFilterModal'
 import { getVisualGroups, type VisualGroup } from '@/lib/visualGroups'
+import { persistVisualGroups } from '@/lib/player'
 import { loadVisualGroups, saveVisualGroups } from '@/utils/visualGroups'
 
 function formatGroupSelection(groups: string[]) {
@@ -109,6 +110,7 @@ export default function VisualGroupField({
                     const allowed = new Set(visible.map((group) => group.name))
                     const saved = next.filter((name) => allowed.has(name))
                     saveVisualGroups(saved)
+                    void persistVisualGroups(saved)
                     setGroups(saved)
                     onChangeRef.current?.(saved)
                     setOpen(false)

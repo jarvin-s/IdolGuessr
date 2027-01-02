@@ -23,4 +23,11 @@ export function decodeIdolName(encoded: string): string {
     }
 }
 
+/** Visual payloads hide the real name behind this placeholder. */
+export const HIDDEN_IDOL_NAME = '\u200b'
+
+export function visibleIdolName(name?: string | null): string {
+    return (name ?? '').split(HIDDEN_IDOL_NAME).join('').trim()
+}
+
 

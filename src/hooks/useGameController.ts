@@ -49,7 +49,7 @@ import {
 } from '@/lib/supabase'
 import { useGameProgress } from '@/hooks/useGameProgress'
 import { useUnlimitedStats } from '@/components/stats/UserStats'
-import { encodeIdolName, decodeIdolName } from '@/utils/encoding'
+import { encodeIdolName, decodeIdolName, visibleIdolName } from '@/utils/encoding'
 import {
     emptyGuesses,
     getDifficultyConfig,
@@ -375,8 +375,7 @@ export function useGameController(
                         setSkipsRemaining(activeConfig.skips)
                         setHintsRemaining(activeConfig.hints)
                         setHintUsedOnIdol(null)
-                        if (newImages[0].name)
-                            setCorrectAnswer(newImages[0].name.toUpperCase())
+                        setCorrectAnswer(visibleIdolName(newImages[0].name).toUpperCase())
                     }
                     loadUnlimitedRef.current = false
                     return
@@ -422,8 +421,7 @@ export function useGameController(
                         setSkipsRemaining(activeConfig.skips)
                         setHintsRemaining(activeConfig.hints)
                         setHintUsedOnIdol(null)
-                        if (newImages[0].name)
-                            setCorrectAnswer(newImages[0].name.toUpperCase())
+                        setCorrectAnswer(visibleIdolName(newImages[0].name).toUpperCase())
                     }
                     loadUnlimitedRef.current = false
                     return
@@ -455,7 +453,7 @@ export function useGameController(
 
                 Promise.resolve().then(() => {
                     setDailyImage(savedImage)
-                    setCorrectAnswer(decodedName.toUpperCase())
+                    setCorrectAnswer(visibleIdolName(decodedName).toUpperCase())
                     setHintsRemaining(
                         restoredHints(savedGameState, activeConfig.hints)
                     )
@@ -532,8 +530,7 @@ export function useGameController(
                     setSkipsRemaining(activeConfig.skips)
                     setHintsRemaining(activeConfig.hints)
                     setHintUsedOnIdol(null)
-                    if (newImages[0].name)
-                        setCorrectAnswer(newImages[0].name.toUpperCase())
+                    setCorrectAnswer(visibleIdolName(newImages[0].name).toUpperCase())
                 }
             }
 
@@ -823,6 +820,7 @@ export function useGameController(
                 if (overrideHintsRemaining !== undefined)
                     setHintsRemaining(overrideHintsRemaining)
                 setHintUsedOnIdol(null)
+                setCorrectAnswer('')
                 setIsLoading(false)
             }
 
@@ -876,7 +874,7 @@ export function useGameController(
                 guessesLoadedRef.current = true
                 justLoadedGuessesRef.current = true
                 setDailyImage(row)
-                if (row.name) setCorrectAnswer(row.name.toUpperCase())
+                setCorrectAnswer(visibleIdolName(row.name).toUpperCase())
                 setCurrentImageIndex(nextImageIndex)
                 setTimeout(() => {
                     justLoadedGuessesRef.current = false
@@ -945,7 +943,7 @@ export function useGameController(
                 guessesLoadedRef.current = true
                 justLoadedGuessesRef.current = true
                 setDailyImage(row)
-                if (row.name) setCorrectAnswer(row.name.toUpperCase())
+                setCorrectAnswer(visibleIdolName(row.name).toUpperCase())
                 setCurrentImageIndex(nextImageIndex + 1)
                 setTimeout(() => {
                     justLoadedGuessesRef.current = false
@@ -994,8 +992,9 @@ export function useGameController(
         if (givingUpRef.current || gameMode !== 'unlimited' || gameLost) return false
         givingUpRef.current = true
         try {
-            const ended = await giveUpVisualRound(difficulty, imageMode)
-            setLostStreak(ended)
+            const ended = await giveUpVisualRound(difficulty, imageMode, dailyImage?.id)
+            setCorrectAnswer(ended.answer)
+            setLostStreak(ended.endedStreak)
             setGameLost(true)
             setShowGameOver(true)
             setIsLoading(false)
@@ -1006,7 +1005,7 @@ export function useGameController(
         } finally {
             givingUpRef.current = false
         }
-    }, [difficulty, gameLost, gameMode, imageMode, setGameLost, showRoundNotice])
+    }, [dailyImage?.id, difficulty, gameLost, gameMode, imageMode, setGameLost, showRoundNotice])
 
     const handlePlayAgain = useCallback(
         (
@@ -1015,7 +1014,7 @@ export function useGameController(
             overrideDifficulty?: InfiniteDifficulty,
             overrideImageMode?: ImageMode
         ) => {
-            if (restartingRef.current) return
+            if (restartingRef.current) return Promise.resolve(false)
             if (overrideImageMode) setImageMode(overrideImageMode)
             advancingRef.current = false
             setShowGameOver(false)
@@ -1066,7 +1065,7 @@ export function useGameController(
             }
 
             restartingRef.current = true
-            void (async () => {
+            return (async () => {
                 try {
                     if (lostRestart) {
                         await releaseRound('unlimited', difficulty, imageMode, 'lost')
@@ -1097,9 +1096,10 @@ export function useGameController(
                         }
                         setIsLoading(false)
                         showRoundNotice("COULDN'T START ROUND")
-                    } else {
-                        setLostStreak(0)
+                        return false
                     }
+                    setLostStreak(0)
+                    return true
                 } catch {
                     if (lostRestart) {
                         markRunEnded('infinite', nextDifficulty, nextImageMode, keptStreak)
@@ -1109,6 +1109,7 @@ export function useGameController(
                     }
                     setIsLoading(false)
                     showRoundNotice("COULDN'T START ROUND")
+                    return false
                 } finally {
                     restartingRef.current = false
                 }
@@ -1731,7 +1732,7 @@ export function useGameController(
 
                     Promise.resolve().then(() => {
                         setDailyImage(savedImage)
-                        setCorrectAnswer(decodedName.toUpperCase())
+                        setCorrectAnswer(visibleIdolName(decodedName).toUpperCase())
                     })
 
                     setTimeout(() => {

@@ -48,12 +48,13 @@ export async function startInfiniteRound(input: {
     group: string | null
     gens: number[] | null
     groups: string[] | null
+    clearGroups?: boolean
     count: number
     exclude: string[] | null
     bind: boolean
 }) {
     const supabase = await createServerSupabase()
-    const { data, error } = await supabase.rpc('start_infinite_round', {
+    const payload: Record<string, unknown> = {
         p_difficulty: input.difficulty,
         p_image_mode: input.imageMode,
         p_group: input.group,
@@ -61,10 +62,22 @@ export async function startInfiniteRound(input: {
         p_count: input.count,
         p_exclude: input.exclude,
         p_bind: input.bind,
-        p_groups: input.groups,
-    })
+    }
+    if (input.groups !== null) payload.p_groups = input.groups
+    if (input.clearGroups) payload.p_clear_groups = true
+    const { data, error } = await supabase.rpc('start_infinite_round', payload)
     if (error) return { rows: null as Row[] | null, error: error.message }
     return { rows: asRows(data).map(stripRound), error: null as string | null }
+}
+
+export async function setVisualGroups(input: { groups: string[]; clear: boolean }) {
+    const supabase = await createServerSupabase()
+    const payload: Record<string, unknown> = {}
+    if (input.clear) payload.p_clear_groups = true
+    else payload.p_groups = input.groups
+    const { error } = await supabase.rpc('set_visual_groups', payload)
+    if (error) return { error: error.message }
+    return { error: null as string | null }
 }
 
 export async function startHangulRound(input: {

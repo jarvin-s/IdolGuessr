@@ -14,6 +14,7 @@ interface MusicStartModalProps {
     onChooseGroups?: () => void
     onPastSongs?: () => void
     past?: boolean
+    completedCount?: number | null
     onStart: () => void
 }
 
@@ -27,6 +28,7 @@ export default function MusicStartModal({
     onChooseGroups,
     onPastSongs,
     past = false,
+    completedCount = null,
     onStart,
 }: MusicStartModalProps) {
     if (!open) return null
@@ -37,6 +39,18 @@ export default function MusicStartModal({
                 <h2 className='text-2xl font-bold'>
                     {MUSIC_GAMES[game].title}
                 </h2>
+                {mode === 'daily' &&
+                    !past &&
+                    completedCount !== null &&
+                    completedCount !== undefined && (
+                        <p className='mt-2 text-sm text-gray-500 italic dark:text-zinc-400'>
+                            <span className='font-semibold text-pink-600 not-italic'>
+                                {completedCount.toLocaleString()}
+                            </span>{' '}
+                            {completedCount === 1 ? 'person has' : 'people have'}{' '}
+                            completed today&apos;s {MUSIC_GAMES[game].title}
+                        </p>
+                    )}
                 <MusicRules game={game} mode={mode} past={past} />
                 {mode === 'infinite' && onChooseGroups && (
                     <div className='mt-5 text-left'>

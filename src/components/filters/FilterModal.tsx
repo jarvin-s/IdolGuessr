@@ -33,13 +33,13 @@ interface FilterModalProps {
         genFilter: number[],
         difficulty: InfiniteDifficulty,
         imageMode: ImageMode
-    ) => void
+    ) => void | Promise<void>
     onPlayAgain?: (
         groupFilter: 'boy-group' | 'girl-group' | 'both',
         genFilter: number[],
         difficulty: InfiniteDifficulty,
         imageMode: ImageMode
-    ) => void
+    ) => void | Promise<void>
 }
 
 const IMAGE_MODES: ImageMode[] = ['pixelated', 'zoom']
@@ -75,6 +75,8 @@ export default function FilterModal({
     const [difficultyDropdownOpen, setDifficultyDropdownOpen] = useState(false)
     const [imageModeDropdownOpen, setImageModeDropdownOpen] = useState(false)
     const [specificGroups, setSpecificGroups] = useState(false)
+    const [starting, setStarting] = useState(false)
+    const startingRef = useRef(false)
 
     const groupDropdownRef = useRef<HTMLDivElement>(null)
     const genDropdownRef = useRef<HTMLDivElement>(null)
@@ -117,6 +119,8 @@ export default function FilterModal({
             setGenDropdownOpen(false)
             setDifficultyDropdownOpen(false)
             setImageModeDropdownOpen(false)
+            setStarting(false)
+            startingRef.current = false
         }
     }, [isOpen])
 
@@ -181,33 +185,45 @@ export default function FilterModal({
 
     if (!isOpen) return null
 
-    const handleConfirm = () => {
-        if (selectedGens.length === 0 || selectedSlotLocked) return
-
-        try {
-            void savePlayerSettings({
-                group_filter: selectedGroupFilter,
-                gen_filter: selectedGens,
-                difficulty: selectedDifficulty,
-            })
-            saveImageMode(selectedImageMode)
-        } catch {
-            // Ignore settings errors
-        }
-
-        onConfirm(
-            selectedGroupFilter,
-            selectedGens,
-            selectedDifficulty,
-            selectedImageMode
+    const handleConfirm = async () => {
+        if (
+            startingRef.current ||
+            selectedGens.length === 0 ||
+            selectedSlotLocked
         )
-        if (onPlayAgain) {
-            onPlayAgain(
+            return
+
+        startingRef.current = true
+        setStarting(true)
+        try {
+            try {
+                void savePlayerSettings({
+                    group_filter: selectedGroupFilter,
+                    gen_filter: selectedGens,
+                    difficulty: selectedDifficulty,
+                })
+                saveImageMode(selectedImageMode)
+            } catch {
+                // Ignore settings errors
+            }
+
+            await onConfirm(
                 selectedGroupFilter,
                 selectedGens,
                 selectedDifficulty,
                 selectedImageMode
             )
+            if (onPlayAgain) {
+                await onPlayAgain(
+                    selectedGroupFilter,
+                    selectedGens,
+                    selectedDifficulty,
+                    selectedImageMode
+                )
+            }
+        } finally {
+            startingRef.current = false
+            setStarting(false)
         }
     }
 
@@ -241,7 +257,8 @@ export default function FilterModal({
                 {/* Close button in top right of modal */}
                 <button
                     onClick={onClose}
-                    className='absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800 transition-colors hover:bg-gray-200 dark:hover:bg-zinc-700'
+                    disabled={starting}
+                    className='absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gray-100 dark:bg-zinc-800 transition-colors hover:bg-gray-200 dark:hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50'
                     aria-label='Close Change Group Type'
                 >
                     <svg
@@ -512,11 +529,18 @@ export default function FilterModal({
 
                 <div className='flex justify-center'>
                     <PinkButton
-                        onClick={handleConfirm}
-                        disabled={selectedGens.length === 0 || selectedSlotLocked}
+                        onClick={() => {
+                            void handleConfirm()
+                        }}
+                        disabled={
+                            starting ||
+                            selectedGens.length === 0 ||
+                            selectedSlotLocked
+                        }
+                        aria-busy={starting}
                         className='w-full md:w-[150px]'
                     >
-                        START!
+                        {starting ? 'STARTING...' : 'START!'}
                     </PinkButton>
                 </div>
             </div>

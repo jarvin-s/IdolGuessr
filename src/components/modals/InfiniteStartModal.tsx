@@ -32,7 +32,7 @@ interface InfiniteStartModalProps {
         genFilter: number[],
         difficulty: InfiniteDifficulty,
         imageMode: ImageMode
-    ) => void
+    ) => void | Promise<void>
     onBack?: () => void
 }
 
@@ -64,6 +64,8 @@ export default function InfiniteStartModal({
     const [difficultyDropdownOpen, setDifficultyDropdownOpen] = useState(false)
     const [imageModeDropdownOpen, setImageModeDropdownOpen] = useState(false)
     const [specificGroups, setSpecificGroups] = useState(false)
+    const [starting, setStarting] = useState(false)
+    const startingRef = useRef(false)
 
     const groupDropdownRef = useRef<HTMLDivElement>(null)
     const genDropdownRef = useRef<HTMLDivElement>(null)
@@ -129,11 +131,35 @@ export default function InfiniteStartModal({
         })
     }, [isOpen, selectedImageMode])
 
+    useEffect(() => {
+        if (!isOpen) return
+        setStarting(false)
+        startingRef.current = false
+    }, [isOpen])
+
     if (!isOpen) return null
 
-    const handleStart = () => {
-        if (selectedGens.length === 0 || selectedSlotLocked) return
-        onStart(selectedGroupFilter, selectedGens, selectedDifficulty, selectedImageMode)
+    const handleStart = async () => {
+        if (
+            startingRef.current ||
+            selectedGens.length === 0 ||
+            selectedSlotLocked
+        )
+            return
+
+        startingRef.current = true
+        setStarting(true)
+        try {
+            await onStart(
+                selectedGroupFilter,
+                selectedGens,
+                selectedDifficulty,
+                selectedImageMode
+            )
+        } finally {
+            startingRef.current = false
+            setStarting(false)
+        }
     }
 
     const toggleGen = (gen: number) => {
@@ -167,7 +193,8 @@ export default function InfiniteStartModal({
                     <button
                         type='button'
                         onClick={onBack}
-                        className='mb-4 flex h-8 w-fit cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-3 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700'
+                        disabled={starting}
+                        className='mb-4 flex h-8 w-fit cursor-pointer items-center justify-center gap-2 rounded-full bg-gray-100 px-3 transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:hover:bg-zinc-700'
                         aria-label='Go back'
                     >
                         <svg
@@ -466,11 +493,18 @@ export default function InfiniteStartModal({
 
                 <div className='flex justify-center'>
                     <PinkButton
-                        onClick={handleStart}
-                        disabled={selectedGens.length === 0 || selectedSlotLocked}
+                        onClick={() => {
+                            void handleStart()
+                        }}
+                        disabled={
+                            starting ||
+                            selectedGens.length === 0 ||
+                            selectedSlotLocked
+                        }
+                        aria-busy={starting}
                         className='w-[200px]'
                     >
-                        START!
+                        {starting ? 'STARTING...' : 'START!'}
                     </PinkButton>
                 </div>
             </div>

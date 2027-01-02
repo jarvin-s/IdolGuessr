@@ -643,17 +643,21 @@ export default function InfinitePage() {
                 isOpen={showFilterModal}
                 notice={poolExhausted ? POOL_EXHAUSTED_MESSAGE : undefined}
                 onClose={() => setShowFilterModal(false)}
-                onConfirm={() => {
-                    setShowFilterModal(false)
-                }}
-                onPlayAgain={(groupFilter, genFilter, difficulty, mode) => {
+                onConfirm={() => undefined}
+                onPlayAgain={async (groupFilter, genFilter, difficulty, mode) => {
                     if (visualSlotUnfinished(difficulty, mode)) return
                     playingSlotRef.current = { difficulty, imageMode: mode }
                     skipLostGameOverRef.current = false
                     setSuppressVisualGameOver(false)
                     setFocusedVisualSlot({ difficulty, imageMode: mode })
                     setImageMode(mode)
-                    handlePlayAgain(groupFilter, genFilter, difficulty, mode)
+                    const started = await handlePlayAgain(
+                        groupFilter,
+                        genFilter,
+                        difficulty,
+                        mode
+                    )
+                    if (started) setShowFilterModal(false)
                 }}
             />
 

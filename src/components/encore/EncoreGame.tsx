@@ -89,6 +89,7 @@ interface TodayEncoreSession {
         number: number
         endAt: string
         serverNow: string
+        completedCount: number | null
     } | null
     resultDismissed: boolean
     hasPlayedFirstClip: boolean
@@ -117,6 +118,7 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
         number: number
         endAt: string
         serverNow: string
+        completedCount: number | null
     } | null>(null)
 
     const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing')
@@ -350,6 +352,7 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                         number: daily.number,
                         endAt: daily.end_at,
                         serverNow: daily.server_now,
+                        completedCount: daily.completed_count,
                     })
                     setPreviewUrl(daily.preview_url)
                     setClipStartMs(daily.clip_start_ms ?? 0)
@@ -521,6 +524,16 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                 if (mode === 'infinite' && res.status === 'won') {
                     setSessionPoints((p) => p + pts)
                 }
+                if (mode === 'daily' && !inHistory) {
+                    setDailyInfo((info) =>
+                        info && info.completedCount !== null
+                            ? {
+                                  ...info,
+                                  completedCount: info.completedCount + 1,
+                              }
+                            : info
+                    )
+                }
                 try {
                     posthog.capture('encore_game_round_completed', {
                         mode,
@@ -678,6 +691,7 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
             number: daily.number,
             endAt: daily.end_at,
             serverNow: daily.server_now,
+            completedCount: daily.completed_count,
         })
         setPreviewUrl(daily.preview_url)
         setClipStartMs(daily.clip_start_ms ?? 0)
@@ -845,6 +859,20 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                             ? ` #${dailyInfo.number}`
                             : ''}
                     </h1>
+                    {mode === 'daily' &&
+                        !inHistory &&
+                        dailyInfo?.completedCount !== null &&
+                        dailyInfo?.completedCount !== undefined && (
+                            <p className='mt-2 text-sm text-gray-500 italic dark:text-zinc-400'>
+                                <span className='font-semibold text-pink-600 not-italic'>
+                                    {dailyInfo.completedCount.toLocaleString()}
+                                </span>{' '}
+                                {dailyInfo.completedCount === 1
+                                    ? 'person has'
+                                    : 'people have'}{' '}
+                                completed today&apos;s Encore
+                            </p>
+                        )}
                     {mode === 'infinite' && (
                         <p className='mt-1 text-sm text-gray-500 dark:text-zinc-400'>
                             Points:{' '}
@@ -1039,6 +1067,9 @@ export default function EncoreGame({ mode }: { mode: PlayMode }) {
                     loading={loading || roundLoading}
                     error={error}
                     past={inHistory}
+                    completedCount={
+                        inHistory ? null : (dailyInfo?.completedCount ?? null)
+                    }
                     onPastSongs={() => setShowHistory(true)}
                     onStart={() => {
                         if (!inHistory) saveMusicStartSeen('encore')

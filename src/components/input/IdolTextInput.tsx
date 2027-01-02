@@ -110,7 +110,7 @@ export default function IdolTextInput({
     }
 
     const showingCorrect = revealOnWin && gameWon
-    const answer = correctAnswer.trim()
+    const answer = correctAnswer.replace(/\u200b/g, '').trim()
     const showingLoss = gameLost
     const lossMessage = `Nice try! It was ${answer}`
 

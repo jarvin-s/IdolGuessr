@@ -21,7 +21,7 @@ interface GameHeaderProps {
         genFilter?: number[],
         difficulty?: InfiniteDifficulty,
         imageMode?: ImageMode
-    ) => void
+    ) => void | Promise<unknown>
     showModeToggle?: boolean
     currentStreak?: number
     onLogoClick?: () => void
@@ -102,15 +102,15 @@ export default function GameHeader({
                 <FilterModal
                     isOpen={showFilterModal}
                     onClose={() => setShowFilterModal(false)}
-                    onConfirm={(filter, genFilter, difficulty, imageMode) => {
-                        setShowFilterModal(false)
-                        onGameModeChange(
+                    onConfirm={async (filter, genFilter, difficulty, imageMode) => {
+                        await onGameModeChange(
                             'unlimited',
                             filter,
                             genFilter,
                             difficulty,
                             imageMode
                         )
+                        setShowFilterModal(false)
                     }}
                 />
             ) : null}

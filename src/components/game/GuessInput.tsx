@@ -44,7 +44,7 @@ export default function GuessInput({
         }
         if (gameLost) {
             return {
-                text: `Nice try! It was ${correctAnswer}`,
+                text: `Nice try! It was ${correctAnswer.replace(/\u200b/g, '').trim()}`,
                 subText: '',
                 textColor: 'text-white',
                 bgColor: palette.bannerWrong,

@@ -62,6 +62,7 @@ export interface EncoreDailyRound {
     state: EncoreRoundState
     answer: EncoreAnswer | null
     catalog_version: number
+    completed_count: number | null
 }
 
 export interface EncoreInfiniteRound {
@@ -200,11 +201,30 @@ export async function getEncoreGroups(popular = false): Promise<EncoreGroup[]> {
     return groups
 }
 
+function asCompletedCount(value: unknown): number | null {
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+    if (typeof value === 'string' && value.trim() !== '') {
+        const count = Number(value)
+        return Number.isFinite(count) ? count : null
+    }
+    return null
+}
+
+function asEncoreDailyRound(data: unknown): EncoreDailyRound {
+    const round = data as EncoreDailyRound
+    return {
+        ...round,
+        completed_count: asCompletedCount(
+            (data as { completed_count?: unknown } | null)?.completed_count
+        ),
+    }
+}
+
 export async function getEncoreDaily(): Promise<EncoreDailyRound> {
     await ensureAuthenticated()
     const { data, error } = await supabase.rpc('get_encore_daily')
     if (error) throw error
-    return data as EncoreDailyRound
+    return asEncoreDailyRound(data)
 }
 
 export interface EncoreDailyDates {
@@ -236,7 +256,7 @@ export async function getEncoreDailyByDate(
         p_play_date: date,
     })
     if (error) throw error
-    return data as EncoreDailyRound
+    return asEncoreDailyRound(data)
 }
 
 export async function submitEncoreHistoryGuess(

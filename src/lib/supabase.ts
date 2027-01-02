@@ -18,7 +18,7 @@ import {
     startHangulRound,
     startInfiniteRound,
 } from '@/lib/game/actions'
-import { confirmVisualGroups, loadVisualGroups } from '@/utils/visualGroups'
+import { confirmVisualGroups, loadVisualGroups, visualGroupsRequest } from '@/utils/visualGroups'
 
 let cookieHealStarted = false
 
@@ -364,6 +364,7 @@ export async function getMultipleRandomUnlimitedImages(
     options?: { difficulty?: string; imageMode?: string; bind?: boolean }
 ): Promise<UnlimitedImageBatch> {
     const selectedGroups = loadVisualGroups()
+    const pick = visualGroupsRequest()
     const specificGroups = selectedGroups.length > 0
     const isFilteringByGen = !specificGroups && isActiveInfiniteGenFilter(genFilter)
     const bind = options?.bind ?? false
@@ -373,7 +374,8 @@ export async function getMultipleRandomUnlimitedImages(
             imageMode: options?.imageMode || 'pixelated',
             group: specificGroups ? null : (groupFilter ?? null),
             gens: isFilteringByGen ? (genFilter ?? null) : null,
-            groups: selectedGroups,
+            groups: pick.groups,
+            clearGroups: pick.clear,
             count,
             exclude,
             bind,

@@ -8,8 +8,8 @@ import {
     type DailyImage,
     type HangulImage,
 } from '@/lib/supabase'
-import { revealInfiniteGroup } from '@/lib/game/actions'
-import { encodeIdolName } from '@/utils/encoding'
+import { revealInfiniteGroup, setVisualGroups } from '@/lib/game/actions'
+import { encodeIdolName, HIDDEN_IDOL_NAME, visibleIdolName } from '@/utils/encoding'
 import type { ImageMode, InfiniteDifficulty } from '@/utils/difficulty'
 import type {
     DailyCompletion,
@@ -43,7 +43,13 @@ import {
     pickVisualResumeSlot,
     type UnfinishedVisualRun,
 } from '@/lib/savedGameResume'
-import { rememberVisualGroups } from '@/utils/visualGroups'
+import {
+    confirmVisualGroups,
+    loadVisualGroups,
+    rememberVisualGroups,
+    resolveVisualGroupsSync,
+    visualGroupsKnown,
+} from '@/utils/visualGroups'
 
 export interface StreakRow {
     mode: string
@@ -335,7 +341,7 @@ export function getUnlimitedGame(difficulty: InfiniteDifficulty, mode: ImageMode
             groupCategory: idol.group_category,
             base64Group: idol.base64_group,
             base64Idol: idol.base64_idol,
-            encodedIdolName: encodeIdolName('\u200b'),
+            encodedIdolName: encodeIdolName(HIDDEN_IDOL_NAME),
             groupName: idol.group_name,
             zoomX: idol.zoom_x,
             zoomY: idol.zoom_y,
@@ -460,14 +466,41 @@ function activeVisualSlot() {
     return focusedVisualSlot ?? getVisualResumeSlot()
 }
 
-function syncVisualGroupsFromOverview() {
+let pushingVisualGroups = false
+
+function serverVisualGroups(): string[] | null {
     const slot = activeVisualSlot()
-    const game = findInfiniteGame(slot.difficulty, slot.imageMode)
-    if (game && Array.isArray(game.visual_groups)) {
-        rememberVisualGroups(parseNameList(game.visual_groups))
-        return
+    const focused = findInfiniteGame(slot.difficulty, slot.imageMode)
+    if (focused && Array.isArray(focused.visual_groups)) {
+        const parsed = parseNameList(focused.visual_groups)
+        if (parsed.length > 0) return parsed
     }
-    rememberVisualGroups(null)
+    const nonempty = overview?.active_games.find(
+        (row) => row.mode === 'infinite' && Array.isArray(row.visual_groups) && parseNameList(row.visual_groups).length > 0,
+    )
+    if (nonempty) return parseNameList(nonempty.visual_groups)
+    if (focused && Array.isArray(focused.visual_groups)) return parseNameList(focused.visual_groups)
+    return null
+}
+
+function syncVisualGroupsFromOverview() {
+    const resolved = resolveVisualGroupsSync(serverVisualGroups(), loadVisualGroups(), visualGroupsKnown())
+    rememberVisualGroups(resolved.known ? resolved.groups : null)
+    if (resolved.pushLocal) void persistVisualGroups(resolved.groups)
+}
+
+export async function persistVisualGroups(groups: string[]) {
+    if (pushingVisualGroups) return
+    pushingVisualGroups = true
+    try {
+        const result = await setVisualGroups({
+            groups,
+            clear: groups.length === 0,
+        })
+        if (!result.error) confirmVisualGroups(groups)
+    } finally {
+        pushingVisualGroups = false
+    }
 }
 
 export function getVisualResumeSlot(): { difficulty: InfiniteDifficulty; imageMode: ImageMode } {
@@ -547,7 +580,7 @@ export function getHangulGame(): HangulGameState | null {
             groupCategory: idol.group_category,
             base64Group: idol.base64_group,
             base64Idol: idol.base64_idol,
-            encodedIdolName: encodeIdolName('\u200b'),
+            encodedIdolName: encodeIdolName(HIDDEN_IDOL_NAME),
             hangulName: resumed.idol.hangul_name,
             groupName: idol.group_name,
             skipsRemaining: game.skips_remaining ?? undefined,
@@ -1125,14 +1158,21 @@ function applyLocalLoss(pool: 'unlimited' | 'hangul', difficulty: string, imageM
     emit()
 }
 
+export type GiveUpVisualResult = {
+    endedStreak: number
+    answer: string
+}
+
 export async function giveUpVisualRound(
     difficulty: InfiniteDifficulty,
     imageMode: ImageMode,
-) {
+    idolId?: number,
+): Promise<GiveUpVisualResult> {
     const streakBefore = findStreak('infinite', difficulty, imageMode)?.current_streak ?? 0
     const { data, error } = await supabase.rpc('give_up_visual_round', {
         p_difficulty: difficulty,
         p_image_mode: imageMode,
+        ...(idolId && idolId > 0 ? { p_idol_id: idolId } : {}),
     })
     if (error) {
         console.error('give_up_visual_round', error)
@@ -1146,10 +1186,12 @@ export async function giveUpVisualRound(
         typeof payload.ended_streak === 'number' && Number.isFinite(payload.ended_streak)
             ? payload.ended_streak
             : streakBefore
+    const answer =
+        typeof payload.answer === 'string' ? visibleIdolName(payload.answer).toUpperCase() : ''
     markRunEnded('infinite', difficulty, imageMode, ended)
     applyLocalLoss('unlimited', difficulty, imageMode)
     await refreshOverview().catch(() => undefined)
-    return ended
+    return { endedStreak: ended, answer }
 }
 
 export async function releaseRound(
