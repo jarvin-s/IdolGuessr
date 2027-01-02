@@ -11,12 +11,14 @@ export default function NavTools({
     tools,
     timer,
     currentStreak,
+    onEndRun,
 }: {
     open: boolean
     inert: boolean
     tools?: ReactNode
     timer?: string
     currentStreak?: number
+    onEndRun?: () => void
 }) {
     const reduced = useReducedMotion() === true
     const shown = !open
@@ -52,6 +54,15 @@ export default function NavTools({
             }
         >
             {tools}
+            {onEndRun ? (
+                <button
+                    type='button'
+                    onClick={onEndRun}
+                    className='cursor-pointer px-1 text-[10px] font-semibold tracking-wide text-gray-500 uppercase hover:text-gray-800 min-[600px]:text-xs dark:text-zinc-400 dark:hover:text-zinc-200'
+                >
+                    END RUN
+                </button>
+            ) : null}
             {timer ? (
                 <div
                     className='flex flex-col items-end leading-none'

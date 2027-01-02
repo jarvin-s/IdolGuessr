@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import { getProfile, savePlayerSettings } from '@/lib/player'
-import ZoomedModeModal from '@/components/modals/ZoomedModeModal'
+import { getProfile, getUnfinishedVisualRuns, savePlayerSettings } from '@/lib/player'
+import {
+    firstAvailableVisualDifficulty,
+    visualSlotInProgress,
+} from '@/lib/savedGameResume'
 import {
     DIFFICULTIES,
     DIFFICULTY_DESCRIPTIONS,
@@ -9,7 +12,6 @@ import {
     loadSavedDifficulty,
     loadSavedImageMode,
     saveImageMode,
-    shouldShowZoomedNotice,
     type ImageMode,
     type InfiniteDifficulty,
 } from '@/utils/difficulty'
@@ -72,7 +74,6 @@ export default function FilterModal({
     const [genDropdownOpen, setGenDropdownOpen] = useState(false)
     const [difficultyDropdownOpen, setDifficultyDropdownOpen] = useState(false)
     const [imageModeDropdownOpen, setImageModeDropdownOpen] = useState(false)
-    const [showZoomedNotice, setShowZoomedNotice] = useState(false)
     const [specificGroups, setSpecificGroups] = useState(false)
 
     const groupDropdownRef = useRef<HTMLDivElement>(null)
@@ -119,6 +120,25 @@ export default function FilterModal({
         }
     }, [isOpen])
 
+    const unfinishedRuns = getUnfinishedVisualRuns()
+    const selectedSlotLocked = visualSlotInProgress(
+        unfinishedRuns,
+        selectedDifficulty,
+        selectedImageMode,
+    )
+
+    useEffect(() => {
+        if (!isOpen) return
+        setSelectedDifficulty((current) => {
+            const next = firstAvailableVisualDifficulty(
+                getUnfinishedVisualRuns(),
+                selectedImageMode,
+                current,
+            )
+            return next ?? current
+        })
+    }, [isOpen, selectedImageMode])
+
     // Close dropdowns when clicking outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -162,7 +182,7 @@ export default function FilterModal({
     if (!isOpen) return null
 
     const handleConfirm = () => {
-        if (selectedGens.length === 0) return // Require at least one gen
+        if (selectedGens.length === 0 || selectedSlotLocked) return
 
         try {
             void savePlayerSettings({
@@ -215,7 +235,6 @@ export default function FilterModal({
     }
 
     return (
-        <>
         <div className='fixed inset-0 z-[300] overflow-y-auto bg-black/40 p-4'>
             <div className='flex min-h-full items-center justify-center'>
             <div className='modal-fade-in relative w-full max-w-sm rounded-md bg-white p-10 dark:bg-zinc-900'>
@@ -278,15 +297,27 @@ export default function FilterModal({
                         </button>
                         {difficultyDropdownOpen && (
                             <div className='absolute z-10 mt-1 w-full border-2 border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg'>
-                                {DIFFICULTIES.map((option) => (
+                                {DIFFICULTIES.map((option) => {
+                                    const locked = visualSlotInProgress(
+                                        unfinishedRuns,
+                                        option,
+                                        selectedImageMode,
+                                    )
+                                    return (
                                     <button
                                         key={option}
                                         type='button'
+                                        disabled={locked}
                                         onClick={() => {
+                                            if (locked) return
                                             setSelectedDifficulty(option)
                                             setDifficultyDropdownOpen(false)
                                         }}
-                                        className={`w-full cursor-pointer px-3 py-2 text-left transition-all hover:bg-gray-50 dark:hover:bg-zinc-800 ${
+                                        className={`w-full px-3 py-2 text-left transition-all ${
+                                            locked
+                                                ? 'cursor-not-allowed opacity-50'
+                                                : 'cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800'
+                                        } ${
                                             selectedDifficulty === option
                                                 ? 'bg-gray-100 dark:bg-zinc-800'
                                                 : ''
@@ -294,12 +325,14 @@ export default function FilterModal({
                                     >
                                         <span className='block font-medium'>
                                             {DIFFICULTY_LABELS[option]}
+                                            {locked ? ' · In progress' : ''}
                                         </span>
                                         <span className='block text-xs text-gray-500 dark:text-zinc-400'>
                                             {DIFFICULTY_DESCRIPTIONS[option]}
                                         </span>
                                     </button>
-                                ))}
+                                    )
+                                })}
                             </div>
                         )}
                     </div>
@@ -337,9 +370,6 @@ export default function FilterModal({
                                         onClick={() => {
                                             setSelectedImageMode(option)
                                             setImageModeDropdownOpen(false)
-                                            if (shouldShowZoomedNotice(option)) {
-                                                setShowZoomedNotice(true)
-                                            }
                                         }}
                                         className={`w-full cursor-pointer px-3 py-2 text-left transition-all hover:bg-gray-50 dark:hover:bg-zinc-800 ${
                                             selectedImageMode === option
@@ -483,7 +513,7 @@ export default function FilterModal({
                 <div className='flex justify-center'>
                     <PinkButton
                         onClick={handleConfirm}
-                        disabled={selectedGens.length === 0}
+                        disabled={selectedGens.length === 0 || selectedSlotLocked}
                         className='w-full md:w-[150px]'
                     >
                         START!
@@ -492,11 +522,6 @@ export default function FilterModal({
             </div>
             </div>
         </div>
-        <ZoomedModeModal
-            isOpen={showZoomedNotice}
-            onClose={() => setShowZoomedNotice(false)}
-        />
-        </>
     )
 }
 

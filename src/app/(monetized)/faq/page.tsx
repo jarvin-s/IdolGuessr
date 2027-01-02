@@ -220,13 +220,16 @@ const sections: FaqSection[] = [
             {
                 question: 'What is Visual Infinite?',
                 plainAnswer:
-                    'Visual Infinite gives you one idol after another so you can build a streak. You can filter by boy groups, girl groups and generation, choose Pixelated or Zoomed, and pick Easy, Normal, Hard, or Challenger.',
+                    'Visual Infinite gives you one idol after another so you can build a streak. You can filter by boy groups, girl groups and generation, choose Pixelated or Zoomed, and pick Easy, Normal, Hard, or Challenger. Each difficulty and image style keeps its own streak. Opening Infinite lets you continue or end a saved run. Ending a run resets that streak.',
                 answer: (
                     <p>
                         Visual Infinite gives you one idol after another so you
                         can build a streak. You can filter by boy groups, girl
                         groups and generation, choose Pixelated or Zoomed, and
-                        pick Easy, Normal, Hard, or Challenger.
+                        pick Easy, Normal, Hard, or Challenger. Each difficulty
+                        and image style keeps its own streak. Opening Infinite
+                        lets you continue or end a saved run. Ending a run
+                        resets that streak.
                     </p>
                 ),
             },

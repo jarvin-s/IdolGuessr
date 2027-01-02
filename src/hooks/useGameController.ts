@@ -5,8 +5,13 @@ import { usePathname } from 'next/navigation'
 import posthog from 'posthog-js'
 import {
     clearRunEnded,
+    getFocusedVisualSlot,
     getSavedVisualFilters,
+    getUnfinishedVisualRuns,
     getVisualResumeSlot,
+    giveUpVisualRound,
+    setFocusedVisualSlot,
+    visualGameOverSuppressed,
     playerReady,
     subscribePlayer,
     focusIssuedIdol,
@@ -632,6 +637,13 @@ export function useGameController(
                 saveDifficulty(difficultyParam)
             }
 
+            if (mode === 'unlimited') {
+                setFocusedVisualSlot({
+                    difficulty: nextDifficulty,
+                    imageMode: imageModeParam ?? imageMode,
+                })
+            }
+
             const nextConfig = getDifficultyConfig(nextDifficulty)
 
             setDailyImage(null)
@@ -977,6 +989,25 @@ export function useGameController(
         ]
     )
 
+    const givingUpRef = useRef(false)
+    const handleGiveUpVisual = useCallback(async () => {
+        if (givingUpRef.current || gameMode !== 'unlimited' || gameLost) return false
+        givingUpRef.current = true
+        try {
+            const ended = await giveUpVisualRound(difficulty, imageMode)
+            setLostStreak(ended)
+            setGameLost(true)
+            setShowGameOver(true)
+            setIsLoading(false)
+            return true
+        } catch {
+            showRoundNotice("COULDN'T END RUN")
+            return false
+        } finally {
+            givingUpRef.current = false
+        }
+    }, [difficulty, gameLost, gameMode, imageMode, setGameLost, showRoundNotice])
+
     const handlePlayAgain = useCallback(
         (
             overrideGroupFilter?: 'boy-group' | 'girl-group' | 'both',
@@ -1008,6 +1039,10 @@ export function useGameController(
                 setDifficulty(nextDifficulty)
                 saveDifficulty(nextDifficulty)
             }
+            setFocusedVisualSlot({
+                difficulty: nextDifficulty,
+                imageMode: nextImageMode,
+            })
             clearSeenIdols()
 
             if (overrideGroupFilter) {
@@ -1497,12 +1532,23 @@ export function useGameController(
             const applyVisualSlot = () => {
                 // Play Again releases the lost round first, which still reads as lost.
                 if (!playerReady() || restartingRef.current) return
-                const slot = getVisualResumeSlot()
-                const savedFilters = getSavedVisualFilters()
+                const focused = getFocusedVisualSlot()
+                if (!focused && getUnfinishedVisualRuns().length > 0) return
+                const slot = focused ?? getVisualResumeSlot()
+                const savedFilters = getSavedVisualFilters(slot.difficulty, slot.imageMode)
                 setGroupFilter(savedFilters.group)
                 if (savedFilters.gens) setGenFilter(savedFilters.gens)
                 else loadGenFilter()
-                if (runAwaitingPlayAgain('infinite', slot.difficulty, slot.imageMode)) {
+                const slotUnfinished = getUnfinishedVisualRuns().some(
+                    (run) =>
+                        run.difficulty === slot.difficulty &&
+                        run.imageMode === slot.imageMode
+                )
+                if (
+                    !visualGameOverSuppressed() &&
+                    !slotUnfinished &&
+                    runAwaitingPlayAgain('infinite', slot.difficulty, slot.imageMode)
+                ) {
                     setGameMode('unlimited')
                     setDifficulty(slot.difficulty)
                     setImageMode(slot.imageMode)
@@ -1528,7 +1574,10 @@ export function useGameController(
         if (pathname !== '/visual/infinite') return
         const sync = () => {
             if (!playerReady()) return
-            const savedFilters = getSavedVisualFilters()
+            const focused = getFocusedVisualSlot()
+            const savedFilters = focused
+                ? getSavedVisualFilters(focused.difficulty, focused.imageMode)
+                : getSavedVisualFilters()
             setGroupFilter(savedFilters.group)
             if (savedFilters.gens) setGenFilter(savedFilters.gens)
         }
@@ -1886,6 +1935,7 @@ export function useGameController(
         showGameOver,
         lostStreak,
         handlePlayAgain,
+        handleGiveUpVisual,
         handleSkip,
         loadNextUnlimited,
         poolExhausted,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Confetti from 'react-confetti'
 import GameHeader from '@/components/game/GameHeader'
@@ -13,6 +13,8 @@ import FeedbackModal from '@/components/modals/FeedbackModal'
 import InfoModal from '@/components/modals/InfoModal'
 import WinModal from '@/components/modals/WinModal'
 import InfiniteStartModal from '@/components/modals/InfiniteStartModal'
+import SavedVisualRunsModal from '@/components/modals/SavedVisualRunsModal'
+import EndVisualRunModal from '@/components/modals/EndVisualRunModal'
 import FilterModal from '@/components/filters/FilterModal'
 import PoolExhaustedOverlay, {
     POOL_EXHAUSTED_MESSAGE,
@@ -21,11 +23,19 @@ import { useGameController } from '@/hooks/useGameController'
 import {
     clearRunEnded,
     flushPlayerSettingsNow,
+    getFocusedVisualSlot,
     getSavedVisualFilters,
     getUnlimitedGame,
+    getUnfinishedVisualRuns,
     getVisualResumeSlot,
+    giveUpVisualRound,
+    restoreFocusedVisualSlotFromSession,
     runAwaitingPlayAgain,
     savePlayerSettings,
+    setFocusedVisualSlot,
+    setSuppressVisualGameOver,
+    subscribePlayer,
+    visualSlotUnfinished,
 } from '@/lib/player'
 import { useSavedGameBoot } from '@/hooks/useSavedGameBoot'
 import SavedGameGate from '@/components/game/SavedGameGate'
@@ -35,6 +45,7 @@ import InputModeTip from '@/components/input/InputModeTip'
 import { useInputModeTip } from '@/hooks/useInputModeTip'
 import { useInputMode } from '@/utils/inputMode'
 import {
+    DIFFICULTIES,
     saveDifficulty,
     saveImageMode,
     type ImageMode,
@@ -47,11 +58,43 @@ import {
 
 type GroupFilter = 'boy-group' | 'girl-group' | 'both'
 
+const IMAGE_MODES: ImageMode[] = ['pixelated', 'zoom']
+
+let visualInfiniteMountCount = 0
+
+function findLostVisualSlot(): {
+    difficulty: InfiniteDifficulty
+    imageMode: ImageMode
+} | null {
+    const profile = getVisualResumeSlot()
+    if (runAwaitingPlayAgain('infinite', profile.difficulty, profile.imageMode)) {
+        return profile
+    }
+    for (const difficulty of DIFFICULTIES) {
+        for (const imageMode of IMAGE_MODES) {
+            if (runAwaitingPlayAgain('infinite', difficulty, imageMode)) {
+                return { difficulty, imageMode }
+            }
+        }
+    }
+    return null
+}
+
 export default function InfinitePage() {
     const router = useRouter()
     const startingRef = useRef(false)
     const resumedKey = useRef('')
+    const playingSlotRef = useRef<{
+        difficulty: InfiniteDifficulty
+        imageMode: ImageMode
+    } | null>(null)
+    const skipLostGameOverRef = useRef(false)
     const [startOpen, setStartOpen] = useState(false)
+    const [chooserOpen, setChooserOpen] = useState(false)
+    const [savedRuns, setSavedRuns] = useState(getUnfinishedVisualRuns)
+    const [chooserBusy, setChooserBusy] = useState(false)
+    const [endRunOpen, setEndRunOpen] = useState(false)
+    const [endRunBusy, setEndRunBusy] = useState(false)
     const [resumeTick, setResumeTick] = useState(0)
     const [showFilterModal, setShowFilterModal] = useState(false)
     const [showInfo, setShowInfo] = useState(false)
@@ -102,6 +145,7 @@ export default function InfinitePage() {
         showGameOver,
         lostStreak,
         handlePlayAgain,
+        handleGiveUpVisual,
         handleSkip,
         loadNextUnlimited,
         poolExhausted,
@@ -111,8 +155,41 @@ export default function InfinitePage() {
     } = useGameController()
     const boot = useSavedGameBoot(() => {
         resumedKey.current = ''
+        setSavedRuns(getUnfinishedVisualRuns())
         setResumeTick((value) => value + 1)
     })
+
+    useLayoutEffect(() => {
+        restoreFocusedVisualSlotFromSession()
+        const restored = getFocusedVisualSlot()
+        if (restored) playingSlotRef.current = restored
+    }, [])
+
+    useEffect(() => {
+        const sync = () => setSavedRuns(getUnfinishedVisualRuns())
+        sync()
+        return subscribePlayer(sync)
+    }, [])
+
+    useEffect(() => {
+        visualInfiniteMountCount += 1
+        let unloading = false
+        const markUnloading = () => {
+            unloading = true
+        }
+        window.addEventListener('pagehide', markUnloading)
+        return () => {
+            visualInfiniteMountCount -= 1
+            window.removeEventListener('pagehide', markUnloading)
+            setFocusedVisualSlot(null, false)
+            setSuppressVisualGameOver(false)
+            queueMicrotask(() => {
+                if (!unloading && visualInfiniteMountCount === 0) {
+                    setFocusedVisualSlot(null)
+                }
+            })
+        }
+    }, [])
 
     const inputTip = useInputModeTip({
         notInList,
@@ -124,6 +201,30 @@ export default function InfinitePage() {
             !gameLost,
     })
 
+    const resumeVisualSlot = useCallback(
+        (difficulty: InfiniteDifficulty, selectedImageMode: ImageMode) => {
+            const savedFilters = getSavedVisualFilters(difficulty, selectedImageMode)
+            const parsedGenFilter = isValidInfiniteGenFilter(savedFilters.gens)
+                ? savedFilters.gens
+                : DEFAULT_INFINITE_GEN_FILTER
+            playingSlotRef.current = { difficulty, imageMode: selectedImageMode }
+            skipLostGameOverRef.current = false
+            setSuppressVisualGameOver(false)
+            setFocusedVisualSlot({ difficulty, imageMode: selectedImageMode })
+            setImageMode(selectedImageMode)
+            handleGameModeChange(
+                'unlimited',
+                savedFilters.group,
+                parsedGenFilter,
+                difficulty,
+                selectedImageMode
+            )
+            setChooserOpen(false)
+            setStartOpen(false)
+        },
+        [handleGameModeChange, setImageMode]
+    )
+
     const handleStart = async (
         groupFilter: GroupFilter,
         genFilter: number[],
@@ -133,6 +234,10 @@ export default function InfinitePage() {
         if (startingRef.current) return
         startingRef.current = true
         try {
+            if (visualSlotUnfinished(difficulty, selectedImageMode)) {
+                resumeVisualSlot(difficulty, selectedImageMode)
+                return
+            }
             clearRunEnded('infinite', difficulty, selectedImageMode)
             void savePlayerSettings({
                 group_filter: groupFilter,
@@ -141,6 +246,10 @@ export default function InfinitePage() {
             saveDifficulty(difficulty)
             saveImageMode(selectedImageMode)
             await flushPlayerSettingsNow()
+            playingSlotRef.current = { difficulty, imageMode: selectedImageMode }
+            skipLostGameOverRef.current = false
+            setSuppressVisualGameOver(true)
+            setFocusedVisualSlot({ difficulty, imageMode: selectedImageMode })
             await handleGameModeChange(
                 'unlimited',
                 groupFilter,
@@ -148,50 +257,103 @@ export default function InfinitePage() {
                 difficulty,
                 selectedImageMode
             )
+            setChooserOpen(false)
             setStartOpen(false)
+            if (visualSlotUnfinished(difficulty, selectedImageMode)) {
+                setSuppressVisualGameOver(false)
+            } else {
+                setStartOpen(true)
+            }
         } finally {
             startingRef.current = false
+        }
+    }
+
+    const handleTerminateSavedRun = async (
+        difficulty: InfiniteDifficulty,
+        selectedImageMode: ImageMode
+    ) => {
+        if (chooserBusy) return
+        setChooserBusy(true)
+        setSuppressVisualGameOver(true)
+        skipLostGameOverRef.current = true
+        try {
+            await giveUpVisualRound(difficulty, selectedImageMode)
+            const remaining = getUnfinishedVisualRuns()
+            setSavedRuns(remaining)
+            if (remaining.length > 0) {
+                setChooserOpen(true)
+                setStartOpen(false)
+                return
+            }
+            skipLostGameOverRef.current = true
+            setSuppressVisualGameOver(true)
+            playingSlotRef.current = null
+            setFocusedVisualSlot(null)
+            setChooserOpen(false)
+            setStartOpen(true)
+        } catch {
+            setSavedRuns(getUnfinishedVisualRuns())
+            setSuppressVisualGameOver(false)
+            skipLostGameOverRef.current = false
+        } finally {
+            setChooserBusy(false)
         }
     }
 
     useEffect(() => {
         if (boot.status !== 'ready') return
 
-        const slot = getVisualResumeSlot()
-        setImageMode(slot.imageMode)
+        const playing = playingSlotRef.current ?? getFocusedVisualSlot()
+        if (playing) {
+            playingSlotRef.current = playing
+            setFocusedVisualSlot(playing)
+            setImageMode(playing.imageMode)
+            setChooserOpen(false)
 
-        if (runAwaitingPlayAgain('infinite', slot.difficulty, slot.imageMode)) {
-            setStartOpen(false)
-            return
+            if (runAwaitingPlayAgain('infinite', playing.difficulty, playing.imageMode)) {
+                setStartOpen(false)
+                return
+            }
+
+            const inProgress = getUnlimitedGame(playing.difficulty, playing.imageMode)
+            if (!inProgress) {
+                playingSlotRef.current = null
+                setFocusedVisualSlot(null)
+            } else {
+                const resumeKey = `${playing.difficulty}:${playing.imageMode}:${inProgress.imgBucket}:${inProgress.guesses.join(',')}`
+                if (resumedKey.current === resumeKey) {
+                    setStartOpen(false)
+                    return
+                }
+                resumedKey.current = resumeKey
+                resumeVisualSlot(playing.difficulty, playing.imageMode)
+                return
+            }
         }
 
-        const inProgress = getUnlimitedGame(slot.difficulty, slot.imageMode)
-        if (!inProgress) {
-            setStartOpen(true)
+        const runs = getUnfinishedVisualRuns()
+        setSavedRuns(runs)
+        if (runs.length > 0) {
+            setChooserOpen(true)
+            setStartOpen(false)
             resumedKey.current = ''
             return
         }
 
-        const resumeKey = `${slot.difficulty}:${slot.imageMode}:${inProgress.imgBucket}:${inProgress.guesses.join(',')}`
-        if (resumedKey.current === resumeKey) {
+        const lostSlot = skipLostGameOverRef.current ? null : findLostVisualSlot()
+        if (lostSlot) {
+            playingSlotRef.current = lostSlot
+            setFocusedVisualSlot(lostSlot)
+            setImageMode(lostSlot.imageMode)
+            setChooserOpen(false)
             setStartOpen(false)
             return
         }
-        resumedKey.current = resumeKey
 
-        const savedFilters = getSavedVisualFilters()
-        const parsedGenFilter = isValidInfiniteGenFilter(savedFilters.gens)
-            ? savedFilters.gens
-            : DEFAULT_INFINITE_GEN_FILTER
-
-        handleGameModeChange(
-            'unlimited',
-            savedFilters.group,
-            parsedGenFilter,
-            slot.difficulty,
-            slot.imageMode
-        )
-        setStartOpen(false)
+        setChooserOpen(false)
+        setStartOpen(true)
+        resumedKey.current = ''
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [boot.status, resumeTick])
 
@@ -217,6 +379,15 @@ export default function InfinitePage() {
                     showModeToggle={false}
                     currentStreak={unlimitedCurrentStreak}
                     onLogoClick={() => router.push('/', { scroll: false })}
+                    onEndRun={
+                        !gameWon &&
+                        !gameLost &&
+                        dailyImage &&
+                        !chooserOpen &&
+                        !startOpen
+                            ? () => setEndRunOpen(true)
+                            : undefined
+                    }
                 />
 
                 <div className='relative flex min-h-0 w-full flex-1 flex-col px-4'>
@@ -422,9 +593,51 @@ export default function InfinitePage() {
                 onNextUnlimited={loadNextUnlimited}
             />
 
-            {startOpen && (
-                <InfiniteStartModal isOpen={startOpen} onStart={handleStart} />
+            {chooserOpen && savedRuns.length > 0 && (
+                <SavedVisualRunsModal
+                    runs={savedRuns}
+                    busy={chooserBusy}
+                    onContinue={(nextDifficulty, nextImageMode) => {
+                        resumeVisualSlot(nextDifficulty, nextImageMode)
+                    }}
+                    onTerminate={(nextDifficulty, nextImageMode) => {
+                        void handleTerminateSavedRun(nextDifficulty, nextImageMode)
+                    }}
+                    onStartAnother={() => {
+                        setChooserOpen(false)
+                        setStartOpen(true)
+                    }}
+                />
             )}
+
+            {startOpen && (
+                <InfiniteStartModal
+                    isOpen={startOpen}
+                    onStart={handleStart}
+                    onBack={
+                        savedRuns.length > 0
+                            ? () => {
+                                  setStartOpen(false)
+                                  setChooserOpen(true)
+                              }
+                            : undefined
+                    }
+                />
+            )}
+
+            <EndVisualRunModal
+                open={endRunOpen}
+                busy={endRunBusy}
+                onCancel={() => setEndRunOpen(false)}
+                onConfirm={() => {
+                    if (endRunBusy) return
+                    setEndRunBusy(true)
+                    void handleGiveUpVisual().finally(() => {
+                        setEndRunBusy(false)
+                        setEndRunOpen(false)
+                    })
+                }}
+            />
 
             <FilterModal
                 isOpen={showFilterModal}
@@ -434,6 +647,11 @@ export default function InfinitePage() {
                     setShowFilterModal(false)
                 }}
                 onPlayAgain={(groupFilter, genFilter, difficulty, mode) => {
+                    if (visualSlotUnfinished(difficulty, mode)) return
+                    playingSlotRef.current = { difficulty, imageMode: mode }
+                    skipLostGameOverRef.current = false
+                    setSuppressVisualGameOver(false)
+                    setFocusedVisualSlot({ difficulty, imageMode: mode })
                     setImageMode(mode)
                     handlePlayAgain(groupFilter, genFilter, difficulty, mode)
                 }}

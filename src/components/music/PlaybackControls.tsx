@@ -69,13 +69,13 @@ export default function PlaybackControls({
                 disabled={disabled}
                 aria-label={playing ? stopAriaLabel : playAriaLabel}
                 className={`flex cursor-pointer items-center justify-center rounded-full transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${playButtonClassName} ${
-                    largePlayButton ? 'h-12 w-12 shadow-md' : 'h-7 w-7'
+                    largePlayButton ? 'h-20 w-20 shadow-md' : 'h-7 w-7'
                 }`}
             >
                 {playing ? (
-                    <PauseIcon className={largePlayButton ? 'h-5 w-5' : undefined} />
+                    <PauseIcon className={largePlayButton ? 'h-10 w-10' : undefined} />
                 ) : (
-                    <PlayIcon className={largePlayButton ? 'h-5 w-5' : undefined} />
+                    <PlayIcon className={largePlayButton ? 'h-10 w-10' : undefined} />
                 )}
             </button>
             <label className='flex items-center gap-3'>

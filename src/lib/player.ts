@@ -36,10 +36,12 @@ import {
     type ActiveRoundSnapshot,
 } from '@/lib/roundRestart'
 import {
+    listUnfinishedVisualRuns,
     parseGenList,
     parseGroupFilter,
     parseNameList,
     pickVisualResumeSlot,
+    type UnfinishedVisualRun,
 } from '@/lib/savedGameResume'
 import { rememberVisualGroups } from '@/utils/visualGroups'
 
@@ -373,8 +375,93 @@ function findInfiniteGame(difficulty: string, imageMode: string) {
     )
 }
 
+const FOCUSED_VISUAL_SLOT_KEY = 'idol-guessr-visual-focused-slot'
+
+let focusedVisualSlot: { difficulty: InfiniteDifficulty; imageMode: ImageMode } | null = null
+
+function isFocusedVisualDifficulty(value: unknown): value is InfiniteDifficulty {
+    return value === 'easy' || value === 'normal' || value === 'hard' || value === 'challenger'
+}
+
+function isFocusedVisualImageMode(value: unknown): value is ImageMode {
+    return value === 'pixelated' || value === 'zoom'
+}
+
+function readStoredFocusedVisualSlot(): {
+    difficulty: InfiniteDifficulty
+    imageMode: ImageMode
+} | null {
+    if (typeof window === 'undefined') return null
+    try {
+        const raw = sessionStorage.getItem(FOCUSED_VISUAL_SLOT_KEY)
+        if (!raw) return null
+        const parsed = JSON.parse(raw) as { difficulty?: unknown; imageMode?: unknown }
+        if (!isFocusedVisualDifficulty(parsed.difficulty) || !isFocusedVisualImageMode(parsed.imageMode)) {
+            return null
+        }
+        return { difficulty: parsed.difficulty, imageMode: parsed.imageMode }
+    } catch {
+        return null
+    }
+}
+
+function writeStoredFocusedVisualSlot(
+    slot: { difficulty: InfiniteDifficulty; imageMode: ImageMode } | null,
+) {
+    if (typeof window === 'undefined') return
+    try {
+        if (!slot) {
+            sessionStorage.removeItem(FOCUSED_VISUAL_SLOT_KEY)
+            return
+        }
+        sessionStorage.setItem(FOCUSED_VISUAL_SLOT_KEY, JSON.stringify(slot))
+    } catch {
+        // Ignore quota or private-mode storage failures.
+    }
+}
+
+export function setFocusedVisualSlot(
+    slot: { difficulty: InfiniteDifficulty; imageMode: ImageMode } | null,
+    persist = true,
+) {
+    focusedVisualSlot = slot
+    if (persist) writeStoredFocusedVisualSlot(slot)
+}
+
+export function restoreFocusedVisualSlotFromSession() {
+    if (typeof window === 'undefined') return
+    const navigation = performance.getEntriesByType('navigation')[0] as
+        | PerformanceNavigationTiming
+        | undefined
+    if (navigation?.type === 'reload') {
+        const stored = readStoredFocusedVisualSlot()
+        if (stored) focusedVisualSlot = stored
+        return
+    }
+    focusedVisualSlot = null
+    writeStoredFocusedVisualSlot(null)
+}
+
+let suppressVisualGameOver = false
+
+export function setSuppressVisualGameOver(value: boolean) {
+    suppressVisualGameOver = value
+}
+
+export function visualGameOverSuppressed() {
+    return suppressVisualGameOver
+}
+
+export function getFocusedVisualSlot() {
+    return focusedVisualSlot
+}
+
+function activeVisualSlot() {
+    return focusedVisualSlot ?? getVisualResumeSlot()
+}
+
 function syncVisualGroupsFromOverview() {
-    const slot = getVisualResumeSlot()
+    const slot = activeVisualSlot()
     const game = findInfiniteGame(slot.difficulty, slot.imageMode)
     if (game && Array.isArray(game.visual_groups)) {
         rememberVisualGroups(parseNameList(game.visual_groups))
@@ -401,22 +488,35 @@ export function getSavedVisualGroups(
     difficulty?: InfiniteDifficulty,
     imageMode?: ImageMode,
 ): string[] | null {
-    const slot = difficulty && imageMode ? { difficulty, imageMode } : getVisualResumeSlot()
+    const slot = difficulty && imageMode ? { difficulty, imageMode } : activeVisualSlot()
     const game = findInfiniteGame(slot.difficulty, slot.imageMode)
     if (!game || !Array.isArray(game.visual_groups)) return null
     return parseNameList(game.visual_groups)
 }
 
-export function getSavedVisualFilters(): {
+export function getSavedVisualFilters(
+    difficulty?: InfiniteDifficulty,
+    imageMode?: ImageMode,
+): {
     group: 'boy-group' | 'girl-group' | 'both'
     gens: number[] | null
 } {
-    const slot = getVisualResumeSlot()
+    const slot = difficulty && imageMode ? { difficulty, imageMode } : activeVisualSlot()
     const game = findInfiniteGame(slot.difficulty, slot.imageMode)
     return {
         group: parseGroupFilter(game?.group_filter) ?? parseGroupFilter(overview?.profile.group_filter) ?? 'both',
         gens: parseGenList(game?.gen_filter) ?? parseGenList(overview?.profile.gen_filter),
     }
+}
+
+export function getUnfinishedVisualRuns(): UnfinishedVisualRun[] {
+    return listUnfinishedVisualRuns(overview?.active_games ?? [], overview?.streaks ?? [])
+}
+
+export function visualSlotUnfinished(difficulty: InfiniteDifficulty, imageMode: ImageMode) {
+    return getUnfinishedVisualRuns().some(
+        (run) => run.difficulty === difficulty && run.imageMode === imageMode,
+    )
 }
 
 export function getHangulSavedFilter(): 'boy-group' | 'girl-group' | 'both' {
@@ -1023,6 +1123,33 @@ function applyLocalLoss(pool: 'unlimited' | 'hangul', difficulty: string, imageM
     }
     overview = { ...overview, active_games }
     emit()
+}
+
+export async function giveUpVisualRound(
+    difficulty: InfiniteDifficulty,
+    imageMode: ImageMode,
+) {
+    const streakBefore = findStreak('infinite', difficulty, imageMode)?.current_streak ?? 0
+    const { data, error } = await supabase.rpc('give_up_visual_round', {
+        p_difficulty: difficulty,
+        p_image_mode: imageMode,
+    })
+    if (error) {
+        console.error('give_up_visual_round', error)
+        throw new Error(error.message || 'Could not end this run')
+    }
+    const payload = data && typeof data === 'object' ? (data as Record<string, unknown>) : null
+    if (!payload || payload.ok !== true) {
+        throw new Error('Could not end this run')
+    }
+    const ended =
+        typeof payload.ended_streak === 'number' && Number.isFinite(payload.ended_streak)
+            ? payload.ended_streak
+            : streakBefore
+    markRunEnded('infinite', difficulty, imageMode, ended)
+    applyLocalLoss('unlimited', difficulty, imageMode)
+    await refreshOverview().catch(() => undefined)
+    return ended
 }
 
 export async function releaseRound(

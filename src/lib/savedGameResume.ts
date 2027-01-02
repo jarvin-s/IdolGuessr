@@ -16,9 +16,25 @@ export interface VisualSlotGame {
     image_mode: string
     last_outcome?: string | null
     updated_at?: string | null
+    guesses?: unknown
     idol?: { img_bucket?: string; group_category?: string; base64_group?: string } | null
     queue?: Array<{ img_bucket?: string; group_category?: string; base64_group?: string } | null>
     queue_index?: number
+}
+
+export interface VisualStreakRow {
+    mode: string
+    difficulty: string
+    image_mode: string
+    current_streak: number
+}
+
+export interface UnfinishedVisualRun {
+    difficulty: InfiniteDifficulty
+    imageMode: ImageMode
+    currentStreak: number
+    guessesUsed: number
+    updatedAt: string | null
 }
 
 export function parseGroupFilter(value: unknown): GroupFilter | null {
@@ -62,6 +78,42 @@ export function visualGameUnfinished(game: VisualSlotGame): boolean {
     return game.last_outcome === 'won' && playableVisualIdol(queue[cursor + 1])
 }
 
+function guessesUsed(guesses: VisualSlotGame['guesses']): number {
+    if (!Array.isArray(guesses)) return 0
+    return guesses.filter((guess) => guess === 'correct' || guess === 'incorrect').length
+}
+
+export function listUnfinishedVisualRuns(
+    games: VisualSlotGame[],
+    streaks: VisualStreakRow[] = [],
+): UnfinishedVisualRun[] {
+    return games
+        .filter(visualGameUnfinished)
+        .flatMap((game) => {
+            if (!isInfiniteDifficulty(game.difficulty) || !isImageMode(game.image_mode)) return []
+            const streak = streaks.find(
+                (row) =>
+                    row.mode === 'infinite' &&
+                    row.difficulty === game.difficulty &&
+                    row.image_mode === game.image_mode,
+            )
+            return [
+                {
+                    difficulty: game.difficulty,
+                    imageMode: game.image_mode,
+                    currentStreak: streak?.current_streak ?? 0,
+                    guessesUsed: guessesUsed(game.guesses),
+                    updatedAt: game.updated_at ?? null,
+                },
+            ]
+        })
+        .sort((left, right) => {
+            const leftAt = Date.parse(left.updatedAt ?? '') || 0
+            const rightAt = Date.parse(right.updatedAt ?? '') || 0
+            return rightAt - leftAt
+        })
+}
+
 export function pickVisualResumeSlot(
     games: VisualSlotGame[],
     profileDifficulty: InfiniteDifficulty,
@@ -99,4 +151,23 @@ export function pickVisualResumeSlot(
 
 export function encoreResumeAvailable(game: { mode?: string; difficulty?: string; status?: string | null } | null) {
     return Boolean(game && game.mode === 'encore' && game.difficulty === 'infinite' && game.status)
+}
+
+const VISUAL_DIFFICULTIES: InfiniteDifficulty[] = ['easy', 'normal', 'hard', 'challenger']
+
+export function visualSlotInProgress(
+    runs: UnfinishedVisualRun[],
+    difficulty: InfiniteDifficulty,
+    imageMode: ImageMode,
+) {
+    return runs.some((run) => run.difficulty === difficulty && run.imageMode === imageMode)
+}
+
+export function firstAvailableVisualDifficulty(
+    runs: UnfinishedVisualRun[],
+    imageMode: ImageMode,
+    preferred: InfiniteDifficulty,
+): InfiniteDifficulty | null {
+    if (!visualSlotInProgress(runs, preferred, imageMode)) return preferred
+    return VISUAL_DIFFICULTIES.find((difficulty) => !visualSlotInProgress(runs, difficulty, imageMode)) ?? null
 }
